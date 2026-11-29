@@ -27,8 +27,11 @@ export const FOTOS_KEY = 'gymtracker_fotos_v1'; // fotos en base64 (navegador, y
 const FOTOS_NATIVE_KEY = 'gymtracker_fotos_v2'; // móvil: { idEjercicio: ruta del archivo }
 export const NATIVE_AVISO = 'Esta función solo está disponible en la app instalada en el móvil.';
 // Canal del aviso de fin de descanso. Es un id nuevo a propósito: Android no cambia el sonido de un canal ya creado.
-export const NOTIF_CANAL = 'descanso_v2';
-const NOTIF_CANAL_ANTIGUO = 'descanso'; // canal de versiones anteriores (sonido por defecto), se borra al arrancar
+export const NOTIF_CANAL = 'descanso_v3';
+// Canales de versiones anteriores (otros sonidos): se borran al arrancar
+const NOTIF_CANALES_ANTIGUOS = ['descanso', 'descanso_v2'];
+// Sonido del aviso: android/app/src/main/res/raw/descanso_aviso.wav (canal) y public/sonidos/descanso.wav (dentro de la app)
+export const SONIDO_DESCANSO = 'sonidos/descanso.wav';
 export const NOTIF_ID_DESCANSO = 1001;
 export const NOTIF_CANAL_RECORDATORIOS = 'recordatorios';
 
@@ -80,6 +83,18 @@ export function compressImage(input, maxDim, quality) {
 // Audio compartido: se "desbloquea" en un toque del usuario (los móviles no dejan sonar
 // un AudioContext creado fuera de un gesto) y se reutiliza para el pitido del fin del descanso.
 let SHARED_AUDIO = null;
+let BUFFER_DESCANSO = null; // el sonido del aviso ya decodificado
+let CARGANDO_DESCANSO = null;
+
+function cargarSonidoDescanso(ctx) {
+  if (BUFFER_DESCANSO || CARGANDO_DESCANSO || typeof fetch !== 'function') return CARGANDO_DESCANSO;
+  CARGANDO_DESCANSO = fetch(SONIDO_DESCANSO)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('sin sonido'))))
+    .then((ab) => new Promise((ok, mal) => { const p = ctx.decodeAudioData(ab, ok, mal); if (p && p.then) p.then(ok, mal); }))
+    .then((b) => { BUFFER_DESCANSO = b; return b; })
+    .catch(() => { CARGANDO_DESCANSO = null; return null; });
+  return CARGANDO_DESCANSO;
+}
 
 /* ---------- Almacenamiento ----------
    Móvil: Preferences (almacenamiento nativo) + copia espejo en localStorage.
@@ -177,9 +192,11 @@ export const Native = {
     MEM.fotos = mapa;
     // Canal de notificaciones de prioridad alta para el descanso
     try {
-      await LocalNotifications.createChannel({ id: NOTIF_CANAL, name: 'Fin del descanso', description: 'Aviso fuerte cuando termina el descanso entre series', importance: 5, visibility: 1, vibration: true, sound: 'descanso_fin' });
+      await LocalNotifications.createChannel({ id: NOTIF_CANAL, name: 'Fin del descanso', description: 'Aviso fuerte cuando termina el descanso entre series', importance: 5, visibility: 1, vibration: true, sound: 'descanso_aviso' });
     } catch (e) { /* sin canal: Android usa el de por defecto */ }
-    try { await LocalNotifications.deleteChannel({ id: NOTIF_CANAL_ANTIGUO }); } catch (e) { /* ya no existe */ }
+    for (const id of NOTIF_CANALES_ANTIGUOS) {
+      try { await LocalNotifications.deleteChannel({ id }); } catch (e) { /* ya no existe */ }
+    }
     try {
       await LocalNotifications.createChannel({ id: NOTIF_CANAL_RECORDATORIOS, name: 'Recordatorios de entrenamiento', description: 'Aviso los días y a la hora que elijas para entrenar', importance: 4, visibility: 1, vibration: true });
     } catch (e) { /* sin canal: Android usa el de por defecto */ }
@@ -334,18 +351,28 @@ export const Native = {
       if (!AC) return false;
       if (!SHARED_AUDIO) SHARED_AUDIO = new AC();
       if (SHARED_AUDIO.state === 'suspended' && SHARED_AUDIO.resume) SHARED_AUDIO.resume().catch(() => {});
+      cargarSonidoDescanso(SHARED_AUDIO); // se deja listo para el fin del descanso
       return true;
     } catch (e) { return false; }
   },
 
   beep() { // NATIVE-HOOK
-    // Respaldo dentro de la app (cuando no hay notificación): la misma melodía que el sonido del canal
+    // Respaldo dentro de la app (cuando no hay notificación): el mismo sonido que el canal.
+    // Si aún no está cargado, suena la melodía de siempre.
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       const shared = SHARED_AUDIO && SHARED_AUDIO.state !== 'closed';
       const ctx = shared ? SHARED_AUDIO : new AC();
       if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(() => {});
+      if (BUFFER_DESCANSO && shared) {
+        const src = ctx.createBufferSource();
+        src.buffer = BUFFER_DESCANSO;
+        src.connect(ctx.destination);
+        src.start();
+        return true;
+      }
+      if (shared) cargarSonidoDescanso(ctx);
       const t0 = ctx.currentTime + 0.02;
       const notas = [[880, 0], [1108.7, 0.22], [1318.5, 0.44], [1318.5, 0.70]];
       notas.forEach(([f, dt]) => {
