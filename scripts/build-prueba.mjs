@@ -31,7 +31,7 @@ await build({
 let html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
 html = html.replace(/<link rel="stylesheet"[^>]*href="\.\/(assets\/[^"]+\.css)"[^>]*>/g, (m, f) => '<style>' + fs.readFileSync(path.join(OUT, f), 'utf8') + '</style>');
 html = html.replace(/<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"[^>]*><\/script>/g,
-  (m, f) => '<script type="module">' + fs.readFileSync(path.join(OUT, f), 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>');
+  (m, f) => '<script type="module">' + fs.readFileSync(path.join(OUT, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\uFFFD/g, '\\uFFFD') + '</script>');
 // Manifiesto e iconos son archivos sueltos de la web instalable: aquí no hacen falta
 html = html.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*/g, '');
 const sueltos = html.match(/(src|href)="\.\/[^"]+"/g);
