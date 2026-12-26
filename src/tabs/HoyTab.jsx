@@ -31,7 +31,9 @@ export function Portada({ botones, dia }) {
   const { state } = useGym();
   const ahora = new Date();
   const nombre = String(state.formulario.nombre || '').trim().split(' ')[0];
-  const img = IMG_PORTADAS.hoy || portadaDe(dia ? idsDelDia(dia, state.exercises).map((id) => state.exercises[id].cat) : null) || BG_IMAGE;
+  const hoyK = ymd(new Date());
+  const hecho = !!(state.entrenosHechos || {})[hoyK] && (state.entrenosAuto || {})[hoyK] !== 'tocado';
+  const img = IMG_PORTADAS.hoy || (hecho && IMG_PORTADAS.hecho) || portadaDe(dia ? idsDelDia(dia, state.exercises).map((id) => state.exercises[id].cat) : null) || BG_IMAGE;
   return (
     <div style={{ position: 'relative', margin: '0 -16px 14px', padding: 'calc(16px + var(--safe-top)) 16px 34px', minHeight: 176, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderRadius: '0 0 30px 30px', overflow: 'hidden',
       backgroundImage: 'linear-gradient(180deg, rgba(7,14,13,0.35), rgba(7,14,13,0.15) 40%, rgba(11,22,21,0.92)), linear-gradient(120deg, rgba(var(--ac-rgb),0.38), transparent 70%), url(' + img + ')', backgroundSize: 'cover', backgroundPosition: 'center' }}>

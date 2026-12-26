@@ -154,6 +154,7 @@ describe('3) músculos personalizables', () => {
     await tab('Rutina');
     await desbloquear();
     await click(screen.getByText('➕ Añadir ejercicio a este día'));
+    await click(screen.getByText(/Crear uno que no está/));
     await type(screen.getByPlaceholderText('ej. Press militar'), 'Press inclinado con mancuernas');
     await click(btn('Pecho superior'));
     await click(btn('Añadir ejercicio'));

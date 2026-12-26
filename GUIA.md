@@ -236,7 +236,10 @@ Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba,
 
 ### Añadir o cambiar ejercicios
 
-Con el candado abierto, dentro de un día: *Añadir ejercicio a este día* enseña un catálogo por músculo con imágenes. También sale al crear un ejercicio alterno. Si prefieres, escribe el nombre a mano.
+Con el candado abierto, dentro de un día:
+
+- *Añadir ejercicio a este día* abre el listado completo: 206 ejercicios por músculo, con buscador y filtro para los de los dos lados o los de un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
+- *Cambiar por otro ejercicio*, al final de cada ejercicio, pone el nuevo en su sitio. El anterior no se borra: si vuelves a elegirlo, vuelve con su historial, sus pesos y sus notas.
 
 ### El entreno se guarda solo
 

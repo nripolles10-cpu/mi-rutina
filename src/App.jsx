@@ -9,7 +9,7 @@ import { T, aplicarTema } from './data/theme.js';
 import defaultData from './data/defaultData.json';
 import { Native, NOTIF_ID_DESCANSO } from './native/index.js';
 import { handleBack, useBackHandler } from './native/back.js';
-import { migrateState, normalizarEntrenosHechos, normalizeExercise, takePendingPhotos } from './state/migrate.js';
+import { migrateState, normalizarEntrenosHechos, takePendingPhotos } from './state/migrate.js';
 import { BACKUP_KEY, readInitialState } from './state/storage.js';
 import { AjustesScreen } from './tabs/Ajustes.jsx';
 import { ComidaTab } from './tabs/ComidaTab.jsx';
@@ -24,6 +24,7 @@ import { stateFromDefaults } from './utils/defaults.js';
 import { clone, fmt, fmtMS, uid, ymd } from './utils/format.js';
 import { idZonaNueva } from './utils/medidasZonas.js';
 import { aplicarObjetivoPeso, pesoActualDe } from './utils/peso.js';
+import { anadirEjercicio, cambiarEjercicio } from './utils/elegir.js';
 import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
 import { marcaCopia, tocaCopia } from './utils/copias.js';
@@ -208,13 +209,16 @@ export function App() {
     showToast('Cardio quitado');
   }, [commit, showToast]);
 
-  const addExercise = useCallback((dayId, name, cat) => {
-    commit((prev) => {
-      const newId = 'custom_' + uid();
-      const newEx = normalizeExercise({ name, cat, comentario: '', currentSets: [normalizeSet({}, 0), normalizeSet({}, 1)], history: [] });
-      return { ...prev, exercises: { ...prev.exercises, [newId]: newEx }, days: prev.days.map((d) => (d.id === dayId ? { ...d, ids: d.ids.concat([newId]) } : d)) };
-    });
-  }, [commit]);
+  // Desde el listado de ejercicios (utils/elegir.js)
+  const anadirDeCatalogo = useCallback((dayId, e) => {
+    const r = anadirEjercicio(stateRef.current, dayId, e);
+    commit(() => r.state);
+    showToast(r.recuperado ? e.nombre + ' vuelve con tu historial ✓' : e.nombre + ' añadido ✓');
+  }, [commit, showToast]);
+  const cambiarPorOtro = useCallback((dayId, exId, e) => {
+    const r = cambiarEjercicio(stateRef.current, dayId, exId, e);
+    commitDeshacible(() => r.state, 'Cambiado por ' + e.nombre + (r.recuperado ? ', con tu historial' : '') + ' ✓');
+  }, [commitDeshacible]);
   const removeFromDay = useCallback((dayId, exId) => {
     commit((prev) => ({ ...prev, days: prev.days.map((d) => (d.id === dayId ? { ...d, ids: d.ids.filter((i) => i !== exId) } : d)) }));
     showToast('Ejercicio quitado del día');
@@ -728,7 +732,7 @@ export function App() {
     state, commit, fotos, setFoto, delFoto, showToast, askConfirm,
     updateExercise, updateCardio, addCardio, removeCardio,
     setActiveDay, setActiveTab, toggleEditMode, updateDay, addDay, removeDay, moveDay,
-    addExercise, removeFromDay, moveExercise, addSerie, removeSerieAt,
+    anadirDeCatalogo, cambiarPorOtro, removeFromDay, moveExercise, addSerie, removeSerieAt,
     saveEntry, confirmarSerie, actualizarPeso, terminarEntreno, marcarEntrenoHecho, logPeso, guardarFormulario, resetAll, importObj, restoreBackup, restaurarCopiaJson, hasBackup,
     suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,

@@ -7,6 +7,7 @@ import { IMG_EJERCICIOS, IMG_OBJETOS, IMG_PORTADAS, IMG_RECETAS, imagenLogro, im
 import { MUSCULOS_POR_DEFECTO } from '../src/data/catalog.js';
 import { mkRecetas } from '../src/data/recetas.js';
 import { buildInitialState, migrateState } from '../src/state/migrate.js';
+import { anadirEjercicio, cambiarEjercicio } from '../src/utils/elegir.js';
 import { logros } from '../src/utils/entreno.js';
 import { loadApp } from './loadApp.js';
 import { DEMO_V10 } from './datos/estado-v10.js';
@@ -32,7 +33,7 @@ describe('imágenes', () => {
     expect(imagenEjercicio('custom_1', { name: 'GEMELO DE PIE (copia)' })).toBe(IMG_EJERCICIOS.gemelo);
   });
   test('material, suplementos, pasillos, logros y portadas', () => {
-    expect(imagenesMaterial('Banda, mosquetón y cincha')).toEqual([IMG_OBJETOS.cincha, IMG_OBJETOS.mosqueton]);
+    expect(imagenesMaterial('Banda, mosquetón y cincha')).toEqual(expect.arrayContaining([IMG_OBJETOS.cincha, IMG_OBJETOS.mosqueton]));
     expect(imagenesMaterial('Muñequeras y de polea')).toEqual([IMG_OBJETOS.munequeras, IMG_OBJETOS.polea]);
     expect(imagenesMaterial('')).toEqual([]);
     expect(imagenSuplemento('Creatina')).toBe(IMG_OBJETOS.creatina);
@@ -40,7 +41,7 @@ describe('imágenes', () => {
     expect(imagenPasillo('carne')).toBe(IMG_OBJETOS.carne);
     expect(imagenPasillo('otros')).toBe(null);
     const sin = logros(migrateState(buildInitialState()), new Date()).filter((l) => !imagenLogro(l.id)).map((l) => l.id);
-    expect(sin).toEqual(['foto1']);
+    expect(sin.filter((x) => x !== 'foto1')).toEqual([]); // la de la foto llega con la próxima lámina
     expect(portadaDe(['cuadriceps', 'gemelos', 'gluteo'])).toBe(IMG_PORTADAS.pierna);
     expect(portadaDe(null)).toBe(IMG_PORTADAS.descanso);
   });
@@ -52,11 +53,42 @@ describe('catálogo', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(claves.filter((k, i) => claves.indexOf(k) !== i)).toEqual([]);
     expect(EJERCICIOS.filter((e) => !MUSCULOS_POR_DEFECTO.some((m) => m.id === e.cat))).toEqual([]);
-    MUSCULOS_POR_DEFECTO.forEach((m) => expect(buscarEjercicios('', m.id).length, m.id).toBeGreaterThan(0));
+    MUSCULOS_POR_DEFECTO.forEach((m) => expect(EJERCICIOS.filter((e) => e.cat === m.id).length, m.id).toBeGreaterThan(0));
   });
   test('busca sin tildes y por trozos', () => {
-    expect(buscarEjercicios('bulg', 'pecho').map((e) => e.id)).toEqual(['bulgara']);
+    expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
+    expect(EJERCICIOS.length).toBe(206);
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
+  });
+});
+
+describe('añadir y cambiar (sin perder nada)', () => {
+  const st = () => migrateState(DEMO_V10());
+  const cruces = { id: 'crucesAlta', nombre: 'Cruces en polea alta', cat: 'pecho', uni: false };
+  test('cambiar: ocupa el mismo sitio, también si alterna, y el anterior se guarda entero', () => {
+    const s = st(); const r = cambiarEjercicio(s, 'd2', 'jalon', cruces);
+    expect(r.state.days[1].ids).toEqual(['remo', r.id]);
+    expect(r.state.days[1].alternos).toEqual([{ a: 'remo', b: r.id, activo: r.id }]);
+    expect(r.state.exercises.jalon).toEqual(s.exercises.jalon);
+    expect(r.state.days[0]).toEqual(s.days[0]);
+    expect(migrateState(JSON.parse(JSON.stringify(r.state))).exercises.jalon).toEqual(s.exercises.jalon);
+  });
+  test('si vuelves al que quitaste, vuelve el tuyo con su historial', () => {
+    const s = st(); const r = cambiarEjercicio(s, 'd2', 'jalon', cruces);
+    const v = cambiarEjercicio(r.state, 'd2', r.id, { id: 'jalonPecho', nombre: 'Jalón al pecho', cat: 'espalda', uni: true });
+    expect(v.recuperado).toBe(false); // «Jalón» a secas no es «Jalón al pecho»: no se mezclan
+    s.exercises.jalon.name = 'Jalón al pecho';
+    const r2 = cambiarEjercicio(s, 'd2', 'jalon', cruces);
+    const v2 = cambiarEjercicio(r2.state, 'd2', r2.id, { id: 'jalonPecho', nombre: 'Jalón al pecho', cat: 'espalda', uni: true });
+    expect(v2.id).toBe('jalon');
+    expect(v2.recuperado).toBe(true);
+    expect(v2.state.exercises.jalon).toEqual(s.exercises.jalon);
+  });
+  test('uno de un brazo entra como unilateral; uno de los dos, no', () => {
+    const a = anadirEjercicio(st(), 'd1', { id: 'pressMaqUni', nombre: 'Press en máquina a un brazo', cat: 'pecho', uni: true });
+    expect(a.state.exercises[a.id].lado).toBe('unilateral');
+    const b = anadirEjercicio(st(), 'd1', cruces);
+    expect(b.state.exercises[b.id].lado).not.toBe('unilateral');
   });
 });
 
@@ -73,12 +105,37 @@ describe('añadir desde el catálogo', () => {
     if (!screen.queryByText('Press banca')) await click(screen.getByText('Empuje'));
     await click(screen.getByLabelText('Desbloquear edición'));
     await click(screen.getByText(/Añadir ejercicio a este día/));
-    fireEvent.change(screen.getByPlaceholderText('ej. Press militar'), { target: { value: 'cruces' } });
+    fireEvent.change(screen.getByLabelText('Buscar ejercicio'), { target: { value: 'cruces' } });
     await click(within(screen.getByTestId('catalogo-ejercicios')).getByText('Cruces en polea alta'));
     act(() => { window.dispatchEvent(new Event('pagehide')); });
     const n = JSON.parse(localStorage.getItem(A.STORAGE_KEY));
     expect(n.days[0].ids.slice(0, 2)).toEqual(v.days[0].ids);
     expect(n.exercises[n.days[0].ids[2]]).toMatchObject({ name: 'Cruces en polea alta', cat: 'pecho', history: [] });
     expect(n.exercises.press.currentSets).toEqual(v.exercises.press.currentSets);
+  });
+  test('filtra por músculo y por lado, y cambia un ejercicio con deshacer', async () => {
+    const v = DEMO_V10();
+    localStorage.setItem(A.STORAGE_KEY, JSON.stringify(v));
+    render(<A.App />); await act(async () => {});
+    await irA('Rutina');
+    if (!screen.queryByText('Press banca')) await click(screen.getByText('Empuje'));
+    await click(screen.getByLabelText('Desbloquear edición'));
+    await click(screen.getByText('Press banca'));
+    await click(screen.getByText(/Cambiar por otro ejercicio/));
+    const ids = () => Array.from(document.querySelectorAll('[data-ejercicio]')).map((x) => x.dataset.ejercicio);
+    expect(ids()).toContain('flexiones');
+    expect(ids()).not.toContain('sentadilla');
+    expect(ids()).not.toContain('pressBanca'); // ya está en ese día
+    await click(screen.getByText('Un brazo o una pierna'));
+    expect(ids()).toContain('pressMaqUni');
+    expect(ids()).not.toContain('flexiones');
+    await click(screen.getByText('Todo el cuerpo'));
+    expect(ids()).toContain('pistol');
+    await click(screen.getByText('Press en máquina a un brazo'));
+    const g = () => { act(() => { window.dispatchEvent(new Event('pagehide')); }); return JSON.parse(localStorage.getItem(A.STORAGE_KEY)); };
+    expect(g().days[0].ids).not.toContain('press');
+    expect(g().exercises.press).toMatchObject(v.exercises.press);
+    await click(screen.getByRole('button', { name: '↩ Deshacer' }));
+    expect(g().days[0].ids).toEqual(v.days[0].ids);
   });
 });

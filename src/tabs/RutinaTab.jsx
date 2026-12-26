@@ -13,7 +13,7 @@ import { BotonesSemana } from '../components/AutoEntreno.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { imagenesMaterial } from '../data/imagenes.js';
 import { imagenEjercicio } from '../data/ejercicios.js';
-import { CatalogoEjercicios } from '../components/CatalogoEjercicios.jsx';
+import { ElegirEjercicio } from '../components/ElegirEjercicio.jsx';
 import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../utils/auto.js';
 import { TEXTO_ORIGEN, indicePrincipal, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
 import { estadoRegistroHoy, semanaDescarga, serieAzul, pesoAzul } from '../utils/entreno.js';
@@ -75,10 +75,8 @@ export function idsDesdeBloques(bloques) {
 
 /* Opción de edición dentro de cada ejercicio: unirlo con otro, crear uno nuevo para alternar, o separarlos */
 export function AlternoPicker({ day, id }) {
-  const { state, updateDay, addExercise, showToast } = useGym();
-  const [modo, setModo] = useState(null); // null | 'nuevo'
-  const [nombre, setNombre] = useState('');
-  const [cat, setCat] = useState(state.exercises[id] ? state.exercises[id].cat : 'pecho');
+  const { state, updateDay, anadirDeCatalogo, showToast } = useGym();
+  const [eligiendo, setEligiendo] = useState(false);
   const [pend, setPend] = useState(null); // ejercicio nuevo que se acaba de crear y falta unir
 
   const pares = paresValidos(day, state.exercises);
@@ -100,7 +98,7 @@ export function AlternoPicker({ day, id }) {
     const nuevo = day.ids.find((i) => pend.idsAntes.indexOf(i) === -1);
     if (!nuevo) return;
     unir(nuevo);
-    setPend(null); setModo(null); setNombre('');
+    setPend(null);
   }, [day.ids, pend]);
 
   const separar = () => {
@@ -119,27 +117,10 @@ export function AlternoPicker({ day, id }) {
     );
   }
 
-  if (modo === 'nuevo') {
-    return (
-      <div className="card" style={{ padding: 12 }}>
-        <Label>Nombre del ejercicio alterno</Label>
-        <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="ej. Abducción de cadera" className="font-body inp" style={{ marginBottom: 10, fontSize: 13 }} />
-        <Label>Músculo</Label>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-          {CAT_IDS.map((k) => <Chip key={k} active={cat === k} onClick={() => setCat(k)} accent={catInfo(CATS, k).color} style={{ padding: '6px 12px', fontSize: 13 }}>{catInfo(CATS, k).label}</Chip>)}
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => setModo(null)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
-          <button disabled={!nombre.trim() || !!pend} onClick={() => { setPend({ idsAntes: day.ids.slice() }); addExercise(day.id, nombre.trim(), cat); }} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir alterno</button>
-        </div>
-        <CatalogoEjercicios texto={nombre} cat={cat} dayId={day.id} onElegir={(e) => { if (pend) return; setPend({ idsAntes: day.ids.slice() }); addExercise(day.id, e.nombre, e.cat); }} />
-      </div>
-    );
-  }
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <button onClick={() => setModo('nuevo')} className="font-body btn btn-ghost" style={{ padding: '9px 12px', fontSize: 13.5 }}>➕ Crear un ejercicio alterno</button>
+      <button onClick={() => setEligiendo(true)} className="font-body btn btn-ghost" style={{ padding: '9px 12px', fontSize: 13.5 }}>➕ Crear un ejercicio alterno</button>
+      {eligiendo && <ElegirEjercicio titulo="Ejercicio alterno" boton="Añadir alterno" dayId={day.id} catInicial={state.exercises[id] ? state.exercises[id].cat : undefined} onElegir={(e) => { setPend({ idsAntes: day.ids.slice() }); anadirDeCatalogo(day.id, e); setEligiendo(false); }} onClose={() => setEligiendo(false)} />}
     </div>
   );
 }
@@ -424,7 +405,8 @@ function EstadoHoy({ id, dayId, est, mc }) {
 }
 
 export function ExerciseCard({ id, dayId, embedded }) {
-  const { state, updateExercise, updateDay, confirmarSerie, actualizarPeso, suggestObjetivo, removeFromDay, addSerie, removeSerieAt, askConfirm, fotos, setFoto, delFoto, showToast, duplicarEjercicio } = useGym();
+  const { state, updateExercise, updateDay, confirmarSerie, actualizarPeso, suggestObjetivo, removeFromDay, addSerie, removeSerieAt, askConfirm, fotos, setFoto, delFoto, showToast, cambiarPorOtro, duplicarEjercicio } = useGym();
+  const [cambiando, setCambiando] = useState(false);
   const [open, setOpen] = useState(false);
   const [verHistorial, setVerHistorial] = useState(false);
   const [mas, setMas] = useState(false);
@@ -721,7 +703,13 @@ export function ExerciseCard({ id, dayId, embedded }) {
             </div>
           )}
           {editMode && dayId && (
-            <button onClick={() => duplicarEjercicio(dayId, id)} className="font-body btn btn-ghost" style={{ marginTop: 16, width: '100%', fontSize: 13.5 }}>
+            <button onClick={() => setCambiando(true)} className="font-body btn btn-ghost" style={{ marginTop: 16, width: '100%', fontSize: 13.5 }}>
+              🔄 Cambiar por otro ejercicio
+            </button>
+          )}
+          {cambiando && <ElegirEjercicio titulo={'Cambiar ' + ex.name} boton="Cambiar por este" dayId={dayId} catInicial={ex.cat} onElegir={(e) => { setCambiando(false); cambiarPorOtro(dayId, id, e); }} onClose={() => setCambiando(false)} />}
+          {editMode && dayId && (
+            <button onClick={() => duplicarEjercicio(dayId, id)} className="font-body btn btn-ghost" style={{ marginTop: 8, width: '100%', fontSize: 13.5 }}>
               ⧉ Duplicar este ejercicio (sin su historial)
             </button>
           )}
@@ -741,32 +729,15 @@ export function ExerciseCard({ id, dayId, embedded }) {
    ========================================================================= */
 
 export function AddExerciseForm({ dayId }) {
-  const { addExercise } = useGym();
+  const { anadirDeCatalogo } = useGym();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [cat, setCat] = useState('pecho');
-
-  if (!open) {
-    return (
+  return (
+    <>
       <button onClick={() => setOpen(true)} className="font-body btn btn-ghost" style={{ width: '100%', padding: '13px', borderRadius: 14 }}>
         ➕ Añadir ejercicio a este día
       </button>
-    );
-  }
-  return (
-    <Card style={{ marginTop: 4 }}>
-      <Label>Nombre</Label>
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Press militar" className="font-body inp" style={{ marginBottom: 12, fontSize: 15 }} />
-      <Label>Músculo (el ejercicio cuenta solo para este)</Label>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {CAT_IDS.map((k) => <Chip key={k} active={cat === k} onClick={() => setCat(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
-      </div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => setOpen(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
-        <button onClick={() => { if (name.trim()) { addExercise(dayId, name.trim(), cat); setName(''); setOpen(false); } }} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir ejercicio</button>
-      </div>
-      <CatalogoEjercicios texto={name} cat={cat} dayId={dayId} onElegir={(e) => { addExercise(dayId, e.nombre, e.cat); setName(''); setOpen(false); }} />
-    </Card>
+      {open && <ElegirEjercicio titulo="Añadir ejercicio" boton="Añadir ejercicio" dayId={dayId} onElegir={(e) => { anadirDeCatalogo(dayId, e); setOpen(false); }} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

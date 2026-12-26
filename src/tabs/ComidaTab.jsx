@@ -11,7 +11,19 @@ import { Native } from '../native/index.js';
 import { toastResult } from '../utils/clipboard.js';
 import { macrosFromIngredientes, qtyText, recKcal, recTotals, scaleQty, toggleFavorita } from '../utils/comida.js';
 import { addDays, clone, fmt, fmtDateLong, fromYmd, num, stripAcc, uid, ymd } from '../utils/format.js';
+import { imagenMomento } from '../data/imagenes.js';
 import { effNutri, entryTotals, kcalOfMacros } from '../utils/health.js';
+
+// Desayuno, comida, cena o snack: con su imagen si la hay y, si no, con su emoji
+function TituloMomento({ m }) {
+  const img = imagenMomento(m[0]);
+  return (
+    <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 10 }}>
+      {img && <img src={img} alt="" style={{ width: 44, height: 44, borderRadius: 14, objectFit: 'cover' }} />}
+      {img ? m[1].replace(/^\S+\s/, '') : m[1]}
+    </div>
+  );
+}
 
 /* ---------- Elegir receta (para diario y plan) ---------- */
 
@@ -149,7 +161,7 @@ export function DiarioSec({ fecha, setFecha }) {
         return (
           <Card key={m[0]} style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: items.length || pendientes.length ? 8 : 0 }}>
-              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5 }}>{m[1]}</div>
+              <TituloMomento m={m} />
               <div style={{ display: 'flex', gap: 6 }}>
                 <button onClick={() => setAddMomento(m[0])} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13 }}>🍳 Receta</button>
                 <button onClick={() => setManual(m[0])} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13 }}>✍️ A mano</button>
@@ -479,7 +491,7 @@ export function PlanSec() {
       {MOMENTOS.map((m) => (
         <Card key={m[0]} style={{ marginBottom: 10, padding: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: T.muted, fontSize: 14.5, fontWeight: 600 }}>{m[1]}</span>
+            <TituloMomento m={m} />
             <MiniBtn title={'Añadir a ' + m[0]} onClick={() => setPick({ dia: i, momento: m[0] })}>+</MiniBtn>
           </div>
           {d[m[0]].map((it) => {

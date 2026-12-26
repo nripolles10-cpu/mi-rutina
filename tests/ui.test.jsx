@@ -72,6 +72,7 @@ describe('rutina', () => {
     await montar();
     await desbloquear();
     await click(screen.getByText('➕ Añadir ejercicio a este día'));
+    await click(screen.getByText(/Crear uno que no está/));
     await type(screen.getByPlaceholderText('ej. Press militar'), 'Press de prueba');
     await click(screen.getAllByText('Pectoral medio/inferior').find((el) => el.tagName === 'BUTTON'));
     await click(btn('Añadir ejercicio'));

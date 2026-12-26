@@ -57,6 +57,8 @@ export function GlobalStyle() {
       .set-select { box-sizing:border-box; font-weight:650; font-size:13.5px; border-radius:999px; border:0; padding:9px 12px; cursor:pointer; max-width:100%; }
       .tocable { cursor:pointer; border:0; text-align:left; color:inherit; font:inherit; width:100%; }
       .tocable:active { transform: scale(0.985); }
+      .sin-barra { scrollbar-width:none; }
+      .sin-barra::-webkit-scrollbar { display:none; }
       .mayus::first-letter { text-transform: uppercase; }
       span.mayus { display:inline-block; }
       .num { font-variant-numeric: tabular-nums; }
