@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, Card, CheckRow, Chip, Label, MiniBtn, useGym } from '../components/ui.jsx';
 import { Icono } from '../components/Icono.jsx';
+import { imagenPasillo } from '../data/imagenes.js';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
@@ -91,7 +92,9 @@ export function CompraSec() {
         return (
           <section key={g.id} data-testid={'pasillo-' + g.id} className="card" style={{ marginBottom: 10, padding: '14px 14px 6px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 6 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: g.color, background: g.color + '22', flexShrink: 0 }}><Icono n={quedan ? g.id : 'check'} size={22} /></span>
+              {quedan && imagenPasillo(g.id)
+                ? <img src={imagenPasillo(g.id)} alt="" style={{ width: 56, height: 56, borderRadius: 17, objectFit: 'cover', flexShrink: 0 }} />
+                : <span style={{ width: 56, height: 56, borderRadius: 17, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: g.color, background: g.color + '22', flexShrink: 0 }}><Icono n={quedan ? g.id : 'check'} size={26} /></span>}
               <h3 style={{ margin: 0, flex: 1, fontSize: 17, fontWeight: 750, letterSpacing: '-0.01em' }}>{g.label}</h3>
               <span className="num" style={{ color: quedan ? T.muted : '#5EE6A5', fontSize: 14, fontWeight: 650 }}>{quedan || 'Listo'}</span>
             </div>

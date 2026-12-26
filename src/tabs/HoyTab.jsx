@@ -8,7 +8,7 @@ import { AvisoDescarga } from './RutinaTab.jsx';
 import { sumarAgua } from './ComidaTab.jsx';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { BG_IMAGE, T } from '../data/theme.js';
-import { IMG_PORTADAS } from '../data/imagenes.js';
+import { IMG_PORTADAS, portadaDe } from '../data/imagenes.js';
 import { MOMENTOS } from '../data/catalog.js';
 import { Native } from '../native/index.js';
 import { autoDe, diaDeLaFecha, idsDelDia, registroDe, tocadoHoy } from '../utils/auto.js';
@@ -27,14 +27,14 @@ import { effectiveCount } from '../utils/training.js';
 
 function saludo(h) { return h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
 
-export function Portada({ botones }) {
+export function Portada({ botones, dia }) {
   const { state } = useGym();
   const ahora = new Date();
   const nombre = String(state.formulario.nombre || '').trim().split(' ')[0];
-  const img = IMG_PORTADAS.hoy || BG_IMAGE;
+  const img = IMG_PORTADAS.hoy || portadaDe(dia ? idsDelDia(dia, state.exercises).map((id) => state.exercises[id].cat) : null) || BG_IMAGE;
   return (
     <div style={{ position: 'relative', margin: '0 -16px 14px', padding: 'calc(16px + var(--safe-top)) 16px 34px', minHeight: 176, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderRadius: '0 0 30px 30px', overflow: 'hidden',
-      backgroundImage: 'linear-gradient(180deg, rgba(7,14,13,0.35), rgba(7,14,13,0.15) 40%, rgba(11,22,21,0.92)), linear-gradient(120deg, rgba(var(--ac-rgb),0.38), transparent 70%), url(' + img + ')', backgroundSize: 'cover', backgroundPosition: 'center 30%' }}>
+      backgroundImage: 'linear-gradient(180deg, rgba(7,14,13,0.35), rgba(7,14,13,0.15) 40%, rgba(11,22,21,0.92)), linear-gradient(120deg, rgba(var(--ac-rgb),0.38), transparent 70%), url(' + img + ')', backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{botones}</div>
       <div>
         <div style={{ color: '#E3EEEA', fontWeight: 600, fontSize: 15 }}>{mayus(fmtDateLong(ahora.toISOString()))}</div>
@@ -259,7 +259,7 @@ export function HoyTab({ botones }) {
   for (let i = 1; i <= 7 && !dia; i++) { const d = diaDeLaFecha(state, ymd(addDays(new Date(), i))); if (d) { dia = d; cuando = 'Para ' + (i === 1 ? 'mañana' : 'el ' + DIAS_LARGOS[d.semana - 1]); } }
   return (
     <div data-testid="hoy">
-      <Portada botones={botones} />
+      <Portada botones={botones} dia={diaDeLaFecha(state, hoyK)} />
       <div style={{ marginTop: -30, position: 'relative' }}>
         <Hero onVivo={setVivo} onElegir={() => setEligiendo(true)} />
         <AvisoCopiaWeb />

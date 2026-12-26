@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { IMG_PORTADAS, imagenSuplemento } from '../data/imagenes.js';
 import { chipAcento, Card, Chip, EditLockBar, Label, LabeledNum, MiniBtn, SectionTitle, SupRow, TextField, useGym } from '../components/ui.jsx';
 import { ACTIVIDADES, ACTIVIDAD_FACTOR, OBJETIVOS, RITMOS } from '../data/catalog.js';
 import { T } from '../data/theme.js';
@@ -185,6 +186,7 @@ export function MovilidadCard() {
   return (
     <div style={{ marginBottom: 22 }}>
       <div onClick={() => { if (!Native.openUrl(mov.url)) showToast('El enlace del vídeo no es válido (tiene que empezar por https://)', 'warn'); }} className="card" style={{ display: 'block', padding: 16, cursor: 'pointer' }}>
+        {IMG_PORTADAS.movilidad && <img src={IMG_PORTADAS.movilidad} alt="" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 16, display: 'block', marginBottom: 12 }} />}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(135deg, #7C3AED, #F472B6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>🎬</div>
           <div style={{ flex: 1 }}>
@@ -227,7 +229,10 @@ export function SuplementosSection() {
             </>
           ) : (
             <>
-              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{s.nombre}</div>
+              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 16.5, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 12 }}>
+                {imagenSuplemento(s.nombre) && <img src={imagenSuplemento(s.nombre)} alt="" style={{ width: 60, height: 60, borderRadius: 17, objectFit: 'cover', flexShrink: 0 }} />}
+                <span>{s.nombre}</span>
+              </div>
               {s.nota ? <p className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6, margin: '0 0 10px', whiteSpace: 'pre-wrap' }}>{s.nota}</p> : null}
             </>
           )}

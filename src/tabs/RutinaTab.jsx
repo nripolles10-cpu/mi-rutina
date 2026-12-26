@@ -11,7 +11,9 @@ import { EntrenoVivoModal } from '../components/EntrenoVivo.jsx';
 import { HistorialEjercicioModal, SugerenciaProgresion } from '../components/HistorialEjercicio.jsx';
 import { BotonesSemana } from '../components/AutoEntreno.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { IMG_EJERCICIOS } from '../data/imagenes.js';
+import { imagenesMaterial } from '../data/imagenes.js';
+import { imagenEjercicio } from '../data/ejercicios.js';
+import { CatalogoEjercicios } from '../components/CatalogoEjercicios.jsx';
 import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../utils/auto.js';
 import { TEXTO_ORIGEN, indicePrincipal, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
 import { estadoRegistroHoy, semanaDescarga, serieAzul, pesoAzul } from '../utils/entreno.js';
@@ -130,6 +132,7 @@ export function AlternoPicker({ day, id }) {
           <button onClick={() => setModo(null)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
           <button disabled={!nombre.trim() || !!pend} onClick={() => { setPend({ idsAntes: day.ids.slice() }); addExercise(day.id, nombre.trim(), cat); }} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir alterno</button>
         </div>
+        <CatalogoEjercicios texto={nombre} cat={cat} dayId={day.id} onElegir={(e) => { if (pend) return; setPend({ idsAntes: day.ids.slice() }); addExercise(day.id, e.nombre, e.cat); }} />
       </div>
     );
   }
@@ -470,7 +473,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
     if (a > 0 && b > 0) trend = a > b ? 'up' : a < b ? 'down' : 'same';
   }
   const foto = fotos && fotos[id] ? Native.photoSrc(fotos[id]) : null;
-  const imagen = foto || IMG_EJERCICIOS[id] || null;
+  const imagen = foto || imagenEjercicio(id, ex);
   const mc = catInfo(CATS, ex.cat).color; // cada músculo tiene su color; todos los ejercicios del mismo músculo comparten color
   const etq = { fontSize: 13, fontWeight: 650, padding: '4px 9px', borderRadius: 9, background: 'var(--caja2)', color: T.muted, lineHeight: 1.3 };
   const nSeries = (ex.currentSets || []).length;
@@ -533,7 +536,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
           </div>
         )}
         {imagen
-          ? <img src={imagen} alt="" style={{ width: 58, height: 58, borderRadius: 17, objectFit: 'cover', flexShrink: 0 }} />
+          ? <img src={imagen} alt="" style={{ width: 76, height: 88, borderRadius: 18, objectFit: 'cover', flexShrink: 0, filter: foto ? undefined : 'brightness(1.35)' }} />
           : <span style={{ width: 50, height: 50, borderRadius: 16, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: mc + '26', color: mc }}><Icono n="pesa" size={24} /></span>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 16.5, lineHeight: 1.25, letterSpacing: '-0.01em' }}>
@@ -753,7 +756,7 @@ export function AddExerciseForm({ dayId }) {
   return (
     <Card style={{ marginTop: 4 }}>
       <Label>Nombre</Label>
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Press militar" className="font-body inp" style={{ marginBottom: 12, fontSize: 13 }} />
+      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. Press militar" className="font-body inp" style={{ marginBottom: 12, fontSize: 15 }} />
       <Label>Músculo (el ejercicio cuenta solo para este)</Label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
         {CAT_IDS.map((k) => <Chip key={k} active={cat === k} onClick={() => setCat(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
@@ -762,6 +765,7 @@ export function AddExerciseForm({ dayId }) {
         <button onClick={() => setOpen(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
         <button onClick={() => { if (name.trim()) { addExercise(dayId, name.trim(), cat); setName(''); setOpen(false); } }} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir ejercicio</button>
       </div>
+      <CatalogoEjercicios texto={name} cat={cat} dayId={dayId} onElegir={(e) => { addExercise(dayId, e.nombre, e.cat); setName(''); setOpen(false); }} />
     </Card>
   );
 }
@@ -1055,7 +1059,9 @@ export function RutinaTab({ onVolver }) {
       ) : (
         <>
           {day.equipo && (
-            <div className="font-body" style={{ display: 'flex', gap: 9, alignItems: 'center', color: T.text, fontWeight: 600, fontSize: 15, marginBottom: 12, whiteSpace: 'pre-wrap' }}><span style={{ color: '#F5B54A', display: 'inline-flex' }}><Icono n="bolsa" size={20} /></span><span>Llevar: {day.equipo}</span></div>
+            <div className="font-body" style={{ display: 'flex', gap: 9, alignItems: 'center', color: T.text, fontWeight: 600, fontSize: 15, marginBottom: 12, whiteSpace: 'pre-wrap' }}>{imagenesMaterial(day.equipo).length
+              ? <span style={{ display: 'inline-flex', gap: 5, flexShrink: 0 }}>{imagenesMaterial(day.equipo).slice(0, 3).map((x) => <img key={x} src={x} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover' }} />)}</span>
+              : <span style={{ color: '#F5B54A', display: 'inline-flex' }}><Icono n="bolsa" size={20} /></span>}<span>Llevar: {day.equipo}</span></div>
           )}
           {day.nota && (
             <div className="font-body" style={{ color: T.text, fontSize: 14.5, marginBottom: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: '12px 14px', borderRadius: 16, background: 'var(--caja)' }}>📝 {day.nota}</div>

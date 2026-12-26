@@ -10,6 +10,7 @@ import { DESCANSO_SERIES_DEFECTO, descansoTrasSerie, textoDescanso } from '../ut
 import { estadoRegistroHoy, pesoAzul, serieAzul, tieneReps } from '../utils/entreno.js';
 import { pasosUnilateral } from '../utils/lados.js';
 import { bloquesDelDia } from '../tabs/RutinaTab.jsx';
+import { imagenEjercicio } from '../data/ejercicios.js';
 import { SugerenciaProgresion } from './HistorialEjercicio.jsx';
 
 /* =========================================================================
@@ -50,7 +51,7 @@ function Grande({ etiqueta, valor, unidad, pasos, onChange, testid, azul = false
 }
 
 export function EntrenoVivoModal({ dayId, onClose }) {
-  const { state, updateExercise, saveEntry, confirmarSerie, actualizarPeso, terminarEntreno, marcarEntrenoHecho, startTimer, addTimer, stopTimer, timer, nowMs, showToast } = useGym();
+  const { state, fotos, updateExercise, saveEntry, confirmarSerie, actualizarPeso, terminarEntreno, marcarEntrenoHecho, startTimer, addTimer, stopTimer, timer, nowMs, showToast } = useGym();
   const day = (state.days || []).find((d) => d.id === dayId);
   const hoyK = ymd(new Date());
   // Ejercicios del día en orden (de cada pareja de alternos, el que toca esta semana)
@@ -91,6 +92,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
   const nSerie = Math.min(serie, sets.length - 1);
   const s = sets[nSerie];
   const color = catInfo(CATS, ex.cat).color;
+  const imagen = fotos && fotos[exId] ? Native.photoSrc(fotos[exId]) : imagenEjercicio(exId, ex);
   const tipo = SET_TYPES[s.tipo] || SET_TYPES.top;
   const marcadas = hechas[exId] || [];
   const ultimo = (ex.history || []).filter((h) => !h.seed).slice(-1)[0];
@@ -188,6 +190,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
       )}
 
       <div className="card" style={{ padding: 16, borderLeft: '4px solid ' + color }}>
+        {imagen && <img src={imagen} alt="" style={{ float: 'right', width: 92, height: 92, borderRadius: 20, objectFit: 'cover', margin: '0 0 8px 12px' }} />}
         <div className="font-body" style={{ color, fontWeight: 700, fontSize: 13 }}>{catInfo(CATS, ex.cat).label} · ejercicio {idx + 1} de {lista.length}</div>
         <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>{ex.name}</div>
         <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>

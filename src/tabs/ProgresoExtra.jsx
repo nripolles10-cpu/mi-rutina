@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { imagenLogro } from '../data/imagenes.js';
 import { LineChartSVG } from '../components/LineChart.jsx';
 import { Card, Chip, Label, MiniBtn, NumInput, SectionTitle, SupRow, useGym } from '../components/ui.jsx';
 import { T } from '../data/theme.js';
@@ -233,7 +234,9 @@ export function LogrosSec() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
         {L.map((l) => (
           <div key={l.id} data-testid={'logro-' + l.id} className="card" style={{ padding: 12, opacity: l.conseguido ? 1 : 0.62, borderColor: l.conseguido ? 'rgba(245,181,74,0.55)' : undefined }}>
-            <div style={{ fontSize: 24, filter: l.conseguido ? 'none' : 'grayscale(1)' }}>{l.emoji}</div>
+            {imagenLogro(l.id)
+              ? <img src={imagenLogro(l.id)} alt="" loading="lazy" style={{ width: 72, height: 72, borderRadius: 18, objectFit: 'cover', display: 'block', filter: l.conseguido ? 'none' : 'grayscale(1)' }} />
+              : <div style={{ height: 72, display: 'flex', alignItems: 'center', fontSize: 34, filter: l.conseguido ? 'none' : 'grayscale(1)' }}>{l.emoji}</div>}
             <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13, marginTop: 4 }}>{l.titulo}{l.conseguido ? ' ✓' : ''}</div>
             <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginTop: 2, lineHeight: 1.4 }}>{l.desc}</div>
             {!l.conseguido && (

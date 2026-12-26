@@ -234,6 +234,10 @@ Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba,
 - **Progreso:** peso, racha y calendario; debajo Análisis, Cuerpo y Logros.
 - **Más:** Diana, suplementos, 1RM, discos, cardio, movilidad, descanso, glosario y ajustes con las copias.
 
+### Añadir o cambiar ejercicios
+
+Con el candado abierto, dentro de un día: *Añadir ejercicio a este día* enseña un catálogo por músculo con imágenes. También sale al crear un ejercicio alterno. Si prefieres, escribe el nombre a mano.
+
 ### El entreno se guarda solo
 
 - Si cambias pesos o repeticiones, la app detecta qué día estás haciendo y lo va guardando. No hay que pulsar nada.

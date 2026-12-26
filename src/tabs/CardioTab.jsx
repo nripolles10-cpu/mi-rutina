@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { portadaCardio } from '../data/imagenes.js';
 import { Card, Label, TextField, useGym } from '../components/ui.jsx';
 import { CardioPresetsModal } from '../components/Herramientas.jsx';
 import { T } from '../data/theme.js';
@@ -98,6 +99,7 @@ function CardioItem({ c, editMode, updateCardio, askConfirm, removeCardio, showT
   const [editando, setEditando] = useState(false);
   return (
     <Card style={{ marginBottom: 10 }}>
+      {portadaCardio(c.name) && <img src={portadaCardio(c.name)} alt="" style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 16, display: 'block', marginBottom: 12 }} />}
       <div className="fila-cardio" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>🏃 {c.name}</div>
         <button onClick={() => setEditando(!editando)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }} aria-expanded={editando}>
