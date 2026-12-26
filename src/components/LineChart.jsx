@@ -41,8 +41,8 @@ export function LineChartSVG({ points, color, height = 180, onPointClick, select
         const y = yAt(v);
         return (
           <g key={i}>
-            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="rgba(140,170,255,0.14)" strokeWidth="1" strokeDasharray="2,4" />
-            <text x={4} y={y + 4} fontSize="10" fill="#A9B3CC" fontFamily="Inter, sans-serif">{Math.round(v)}</text>
+            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="var(--line)" strokeWidth="1" strokeDasharray="2,4" />
+            <text x={4} y={y + 4} fontSize="10" fill="#AFC2BD" fontFamily="Figtree Variable, sans-serif">{(max - min < 6 ? v.toFixed(1).replace('.', ',') : Math.round(v))}</text>
           </g>
         );
       })}
@@ -53,7 +53,7 @@ export function LineChartSVG({ points, color, height = 180, onPointClick, select
       )}
       {valid.map((p, i) => (
         <circle key={i} cx={xAt(i)} cy={yAt(p.y)} r={i === selectedIndex ? 7 : i === valid.length - 1 ? 5 : 3.5}
-          fill={i === selectedIndex ? '#FFFFFF' : color} stroke={i === selectedIndex ? color : '#060913'} strokeWidth={i === selectedIndex ? 3 : 1.5} />
+          fill={i === selectedIndex ? '#FFFFFF' : color} stroke={i === selectedIndex ? color : '#06201B'} strokeWidth={i === selectedIndex ? 3 : 1.5} />
       ))}
       {onPointClick && valid.map((p, i) => (
         <circle key={'hit' + i} cx={xAt(i)} cy={yAt(p.y)} r={14} fill="transparent"
@@ -61,7 +61,7 @@ export function LineChartSVG({ points, color, height = 180, onPointClick, select
       ))}
       {valid.map((p, i) => {
         if (valid.length > 6 && i % Math.ceil(valid.length / 6) !== 0 && i !== valid.length - 1) return null;
-        return <text key={'t' + i} x={xAt(i)} y={height - 6} fontSize="10" fill="#C9D3EE" fontFamily="Inter, sans-serif" textAnchor="middle">{p.label}</text>;
+        return <text key={'t' + i} x={xAt(i)} y={height - 6} fontSize="10" fill="#D5E2DE" fontFamily="Figtree Variable, sans-serif" textAnchor="middle">{p.label}</text>;
       })}
     </svg>
   );

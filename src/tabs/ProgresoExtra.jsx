@@ -30,11 +30,11 @@ export function RachaCard({ sesiones }) {
           <div key={i}>
             <div style={{ fontSize: 20 }}>{x[0]}</div>
             <div className="font-display" style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{x[1]}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 11 }}>{x[2]}</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 12.5 }}>{x[2]}</div>
           </div>
         ))}
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 10, lineHeight: 1.5, textAlign: 'center' }}>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 10, lineHeight: 1.5, textAlign: 'center' }}>
         La racha cuenta las semanas seguidas en las que entrenas al menos {obj} día{obj === 1 ? '' : 's'} (lo cambias en Ajustes → Entreno). Mejor racha: {r.mejor} semana{r.mejor === 1 ? '' : 's'}.
       </div>
     </Card>
@@ -57,44 +57,44 @@ export function CalendarioCard({ sesiones, cardioFechas = {}, entrenoFechas = {}
     <Card style={{ marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 10 }}>
         <MiniBtn title="Mes anterior" onClick={() => cambiaMes(-1)}>‹</MiniBtn>
-        <span className="font-body" style={{ color: '#E7EAF8', fontSize: 13, fontWeight: 800, textTransform: 'capitalize', minWidth: 140, textAlign: 'center' }}>{monthLabel(mes)}</span>
+        <span className="font-body mayus" style={{ color: '#F4F8F6', fontSize: 13, fontWeight: 700, minWidth: 140, textAlign: 'center' }}>{monthLabel(mes)}</span>
         <MiniBtn title="Mes siguiente" disabled={mes >= hoy.slice(0, 7)} onClick={() => cambiaMes(1)}>›</MiniBtn>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {DIAS_CORTOS.map((d) => <div key={d} className="font-body" style={{ textAlign: 'center', color: T.dim, fontSize: 10.5, fontWeight: 800 }}>{d}</div>)}
+        {DIAS_CORTOS.map((d) => <div key={d} className="font-body" style={{ textAlign: 'center', color: T.dim, fontSize: 12, fontWeight: 700 }}>{d}</div>)}
         {celdas.map((c) => {
           const combo = comboDelDia(c);
           return (
             <button key={c.fecha} data-testid={'cal-' + c.fecha} data-combo={combo ? combo.k : ''} title={combo ? combo.label : ''}
               onClick={() => setSel(combo && sel !== c.fecha ? c.fecha : null)} className="font-body" style={{
-                position: 'relative', aspectRatio: '1 / 1', borderRadius: 9, cursor: combo ? 'pointer' : 'default', fontSize: 12, fontWeight: 800, padding: 0,
+                position: 'relative', aspectRatio: '1 / 1', borderRadius: 9, cursor: combo ? 'pointer' : 'default', fontSize: 13, fontWeight: 700, padding: 0,
                 color: !c.delMes ? 'rgba(255,255,255,0.25)' : combo ? combo.fg : '#FFFFFF',
-                background: combo ? combo.bg : 'rgba(255,255,255,0.03)',
+                background: combo ? combo.bg : 'var(--caja2)',
                 opacity: c.delMes ? 1 : 0.45,
-                border: combo && combo.oro ? '2px solid ' + ORO : c.fecha === hoy ? '1.5px solid #FFFFFF' : sel === c.fecha ? '1.5px solid ' + T.cyan : '1px solid rgba(140,170,255,0.12)',
+                border: combo && combo.oro ? '2px solid ' + ORO : c.fecha === hoy ? '1.5px solid #FFFFFF' : sel === c.fecha ? '1.5px solid ' + T.cyan : '1px solid var(--line)',
                 boxShadow: combo && combo.oro ? '0 0 8px rgba(250,204,21,0.55)' + (c.fecha === hoy || sel === c.fecha ? ', 0 0 0 2px ' + (c.fecha === hoy ? '#FFFFFF' : T.cyan) : '') : undefined,
               }}>
               {c.dia}
-              {combo && combo.fuerte && !combo.oro && <span aria-hidden="true" style={{ position: 'absolute', right: 2, top: 0, fontSize: 9, fontWeight: 900 }}>✓</span>}
-              {combo && combo.oro && <span aria-hidden="true" data-testid="cal-tick-oro" style={{ position: 'absolute', right: -4, top: -5, width: 15, height: 15, borderRadius: '50%', background: ORO, color: '#14532D', fontSize: 10, fontWeight: 900, lineHeight: '15px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.4)', zIndex: 1 }}>✓</span>}
+              {combo && combo.fuerte && !combo.oro && <span aria-hidden="true" style={{ position: 'absolute', right: 2, top: 0, fontSize: 9, fontWeight: 700 }}>✓</span>}
+              {combo && combo.oro && <span aria-hidden="true" data-testid="cal-tick-oro" style={{ position: 'absolute', right: -4, top: -5, width: 15, height: 15, borderRadius: '50%', background: ORO, color: '#14532D', fontSize: 12, fontWeight: 700, lineHeight: '15px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.4)', zIndex: 1 }}>✓</span>}
             </button>
           );
         })}
       </div>
       <div data-testid="cal-leyenda" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px 10px', marginTop: 10 }}>
         {LEYENDA_DIA.map((x) => (
-          <div key={x.label} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 6, color: T.muted, fontSize: 11 }}>
+          <div key={x.label} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 6, color: T.muted, fontSize: 12.5 }}>
             <span style={{ width: 12, height: 12, borderRadius: 4, background: x.bg, flexShrink: 0, border: x.oro ? '2px solid ' + ORO : '1px solid rgba(255,255,255,0.15)', boxSizing: 'border-box' }} />{x.label}
           </div>
         ))}
       </div>
-      <div className="font-body" data-testid="cal-resumen" style={{ color: T.dim, fontSize: 11, marginTop: 8, textAlign: 'center', lineHeight: 1.5 }}>
+      <div className="font-body" data-testid="cal-resumen" style={{ color: T.dim, fontSize: 12.5, marginTop: 8, textAlign: 'center', lineHeight: 1.5 }}>
         Este mes: {plural(cuenta('entreno'), 'día', 'días')} de entreno · {cuenta('cardio')} de cardio · {cuenta('movilidad')} de movilidad{completos ? ' · ' + plural(completos, 'día completo', 'días completos') + ' ✓' : ''}. Toca un día para verlo.
       </div>
       {celSel && comboSel && (
-        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(140,170,255,0.14)' }}>
-          <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 13.5, textTransform: 'capitalize', marginBottom: 2 }}>{fmtDateLong(celSel.fecha + 'T12:00:00')}</div>
-          <div className="font-body" style={{ color: T.muted, fontSize: 12, marginBottom: 6 }}>{comboSel.label}</div>
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+          <div className="font-body mayus" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, marginBottom: 2 }}>{fmtDateLong(celSel.fecha + 'T12:00:00')}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 6 }}>{comboSel.label}</div>
           {celSel.sesion && celSel.sesion.ejercicios.map((e) => (
             <SupRow key={e.id} label={e.nombre} value={fmt(e.volumen, 0) + ' kg'} />
           ))}
@@ -134,21 +134,21 @@ function GestorZonas({ zonas }) {
     setNombre('');
   };
   return (
-    <div style={{ marginBottom: 12, padding: 10, borderRadius: 12, border: '1px solid rgba(140,170,255,0.18)' }}>
+    <div style={{ marginBottom: 12, padding: 10, borderRadius: 12, border: '1px solid var(--line)' }}>
       <Label>Nueva zona</Label>
       <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
         <input type="text" maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="ej. Antebrazo" aria-label="Nombre de la zona nueva" className="font-body inp" style={{ fontSize: 13, flex: 1 }} />
-        <select aria-label="Unidad de la zona nueva" value={unidad} onChange={(e) => setUnidad(e.target.value)} className="font-body inp" style={{ fontSize: 12.5, width: 70 }}>
+        <select aria-label="Unidad de la zona nueva" value={unidad} onChange={(e) => setUnidad(e.target.value)} className="font-body inp" style={{ fontSize: 13.5, width: 70 }}>
           {UNIDADES_MEDIDA.map((u) => <option key={u} value={u}>{u}</option>)}
         </select>
       </div>
-      <button onClick={crear} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 10, fontSize: 12.5 }}>＋ Añadir zona</button>
+      <button onClick={crear} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 10, fontSize: 13.5 }}>＋ Añadir zona</button>
       {zonas.map((z) => (
         <div key={z.id} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6 }}>
           <input type="text" maxLength={40} defaultValue={z.label} aria-label={'Nombre de ' + z.label}
             onBlur={(e) => { const n = e.target.value.trim(); if (!n || n === z.label) { e.target.value = z.label; return; } const others = zonas.filter((x) => x.id !== z.id); const v = validarNombreZona(n, others); if (!v.ok) { showToast(v.error, 'warn'); e.target.value = z.label; return; } renombrarZonaMedida(z.id, v.nombre, z.unidad); }}
-            className="font-body inp" style={{ fontSize: 12.5, flex: 1 }} />
-          <select aria-label={'Unidad de ' + z.label} value={z.unidad} onChange={(e) => renombrarZonaMedida(z.id, z.label, e.target.value)} className="font-body inp" style={{ fontSize: 12, width: 66 }}>
+            className="font-body inp" style={{ fontSize: 13.5, flex: 1 }} />
+          <select aria-label={'Unidad de ' + z.label} value={z.unidad} onChange={(e) => renombrarZonaMedida(z.id, z.label, e.target.value)} className="font-body inp" style={{ fontSize: 13, width: 66 }}>
             {UNIDADES_MEDIDA.map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
           <MiniBtn title={'Quitar ' + z.label} onClick={() => askConfirm({ title: '¿Quitar "' + z.label + '"?', text: 'Se quita la zona y todas sus medidas. Lo puedes deshacer con ↩ Deshacer durante unos segundos.', confirmLabel: 'Quitar', onConfirm: () => quitarZonaMedida(z.id) })}>🗑</MiniBtn>
@@ -177,35 +177,35 @@ export function MedidasCard() {
   return (
     <Card style={{ marginBottom: 14 }}>
       <div className="gt-scroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, marginBottom: 10 }}>
-        {zonas.map((z) => <Chip key={z.id} active={tipo === z.id} onClick={() => { setTipo(z.id); setSelId(null); }} style={{ padding: '6px 12px', fontSize: 12 }}>{z.label}</Chip>)}
+        {zonas.map((z) => <Chip key={z.id} active={tipo === z.id} onClick={() => { setTipo(z.id); setSelId(null); }} style={{ padding: '6px 12px', fontSize: 13 }}>{z.label}</Chip>)}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <div style={{ width: 110 }}><NumInput value={valor} onChange={setValor} placeholder={info[1]} className="font-body inp" /></div>
         <button disabled={valor === null || !(valor > 0)} onClick={() => { addMedida(tipo, valor); setValor(null); }} className="font-body btn btn-primary" style={{ flex: 1 }}>Apuntar {info[0].toLowerCase()} de hoy</button>
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-        {RANGOS.map((r) => <Chip key={r[0]} active={rango === r[0]} onClick={() => { setRango(r[0]); setSelId(null); }} style={{ padding: '5px 10px', fontSize: 11.5 }}>{r[1]}</Chip>)}
+        {RANGOS.map((r) => <Chip key={r[0]} active={rango === r[0]} onClick={() => { setRango(r[0]); setSelId(null); }} style={{ padding: '5px 10px', fontSize: 13 }}>{r[1]}</Chip>)}
       </div>
       {lista.length >= 2
         ? <LineChartSVG points={lista.map((m) => ({ label: fmtDateShort(m.date), y: m.valor }))} height={180} selectedIndex={sel ? lista.indexOf(sel) : null} onPointClick={(i) => setSelId(lista[i].id)} />
-        : <div className="font-body" style={{ color: T.dim, fontSize: 12, textAlign: 'center', padding: '18px 10px' }}>{lista.length === 1 ? 'Una medida apuntada (' + fmt(lista[0].valor) + ' ' + info[1] + '). Con dos o más verás la gráfica.' : 'Aún no hay medidas de ' + info[0].toLowerCase() + ' en este periodo.'}</div>}
-      {lista.length >= 2 && !sel && <div className="font-body" style={{ color: T.dim, fontSize: 11, textAlign: 'center', marginTop: 4 }}>Toca un punto para editarlo o borrarlo</div>}
-      {lista.length === 1 && !sel && <button onClick={() => setSelId(lista[0].id)} className="font-body btn btn-ghost" style={{ width: '100%', fontSize: 12 }}>✏️ Editar o borrar</button>}
+        : <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', padding: '18px 10px' }}>{lista.length === 1 ? 'Una medida apuntada (' + fmt(lista[0].valor) + ' ' + info[1] + '). Con dos o más verás la gráfica.' : 'Aún no hay medidas de ' + info[0].toLowerCase() + ' en este periodo.'}</div>}
+      {lista.length >= 2 && !sel && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', marginTop: 4 }}>Toca un punto para editarlo o borrarlo</div>}
+      {lista.length === 1 && !sel && <button onClick={() => setSelId(lista[0].id)} className="font-body btn btn-ghost" style={{ width: '100%', fontSize: 13 }}>✏️ Editar o borrar</button>}
       {sel && (
         <div className="card" style={{ marginTop: 8, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
-            <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 15 }}>{fmt(sel.valor) + ' ' + info[1]}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 11.5, textTransform: 'capitalize' }}>{fmtDateLong(sel.date)}</div>
+            <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>{fmt(sel.valor) + ' ' + info[1]}</div>
+            <div className="font-body mayus" style={{ color: T.muted, fontSize: 13 }}>{fmtDateLong(sel.date)}</div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={() => setEditando({ id: sel.id, valor: sel.valor, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 12 }}>✏️ Editar</button>
-            <button onClick={() => askConfirm({ title: '¿Borrar esta medida?', text: info[0] + ': ' + fmt(sel.valor) + ' ' + info[1], confirmLabel: 'Borrar', onConfirm: () => { delMedida(sel.id); setSelId(null); } })} className="font-body btn btn-danger" style={{ padding: '7px 10px', fontSize: 12 }}>🗑️</button>
+            <button onClick={() => setEditando({ id: sel.id, valor: sel.valor, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 13 }}>✏️ Editar</button>
+            <button onClick={() => askConfirm({ title: '¿Borrar esta medida?', text: info[0] + ': ' + fmt(sel.valor) + ' ' + info[1], confirmLabel: 'Borrar', onConfirm: () => { delMedida(sel.id); setSelId(null); } })} className="font-body btn btn-danger" style={{ padding: '7px 10px', fontSize: 13 }}>🗑️</button>
           </div>
         </div>
       )}
       {dif !== null && <SupRow label={'Cambio en el periodo (' + info[0].toLowerCase() + ')'} value={(dif > 0 ? '+' : '') + fmt(dif) + ' ' + info[1]} highlight />}
       {editando && <EditRecordModal rec={editando} title={'Editar ' + info[0].toLowerCase()} unit={info[1]} onSave={(v, f) => editMedida(editando.id, v, f)} onClose={() => setEditando(null)} />}
-      <button onClick={() => setGestor(!gestor)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 12 }}>{gestor ? '▴ Cerrar zonas' : '⚙️ Añadir, renombrar o quitar zonas'}</button>
+      <button onClick={() => setGestor(!gestor)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13 }}>{gestor ? '▴ Cerrar zonas' : '⚙️ Añadir, renombrar o quitar zonas'}</button>
       {gestor && <div style={{ marginTop: 10 }}><GestorZonas zonas={zonas} /></div>}
     </Card>
   );
@@ -232,12 +232,12 @@ export function LogrosSec() {
       <SectionTitle emoji="🏅">Logros ({hechos}/{L.length})</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
         {L.map((l) => (
-          <div key={l.id} data-testid={'logro-' + l.id} className="card" style={{ padding: 12, opacity: l.conseguido ? 1 : 0.62, borderColor: l.conseguido ? 'rgba(251,191,36,0.55)' : undefined }}>
+          <div key={l.id} data-testid={'logro-' + l.id} className="card" style={{ padding: 12, opacity: l.conseguido ? 1 : 0.62, borderColor: l.conseguido ? 'rgba(245,181,74,0.55)' : undefined }}>
             <div style={{ fontSize: 24, filter: l.conseguido ? 'none' : 'grayscale(1)' }}>{l.emoji}</div>
-            <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 13, marginTop: 4 }}>{l.titulo}{l.conseguido ? ' ✓' : ''}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 11, marginTop: 2, lineHeight: 1.4 }}>{l.desc}</div>
+            <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13, marginTop: 4 }}>{l.titulo}{l.conseguido ? ' ✓' : ''}</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginTop: 2, lineHeight: 1.4 }}>{l.desc}</div>
             {!l.conseguido && (
-              <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' }}>
+              <div style={{ height: 5, borderRadius: 999, background: 'var(--caja2)', marginTop: 8, overflow: 'hidden' }}>
                 <div style={{ width: Math.round(l.progreso * 100) + '%', height: '100%', background: T.grad }} />
               </div>
             )}

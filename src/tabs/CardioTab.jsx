@@ -6,8 +6,8 @@ import { Native } from '../native/index.js';
 import { alternarHoy, DIAS_CORTOS, DIAS_LARGOS, diasDe, hechoHoy, modoDe, previstosDe, semanaDe, tocaHoy, toggleDia, vecesDe } from '../utils/cardio.js';
 
 const botonModo = (on) => ({
-  flex: 1, height: 36, borderRadius: 12, cursor: 'pointer', fontWeight: 800, fontSize: 12.5,
-  border: '1.5px solid ' + (on ? T.cyan : 'rgba(140,170,255,0.25)'), background: on ? 'rgba(var(--ac-rgb),0.22)' : 'rgba(10,15,30,0.45)', color: on ? T.text : T.muted,
+  flex: 1, height: 36, borderRadius: 12, cursor: 'pointer', fontWeight: 700, fontSize: 13.5,
+  border: '1.5px solid ' + (on ? T.cyan : 'var(--line2)'), background: on ? 'rgba(var(--ac-rgb),0.22)' : 'var(--caja2)', color: on ? T.text : T.muted,
 });
 
 // Elegir cómo se lleva el cardio: días concretos de la semana o cuántos días a la semana
@@ -29,11 +29,11 @@ export function ModoCardio({ c, onChange }) {
           <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
               <button key={n} type="button" onClick={() => onChange({ modo: 'veces', veces: n })} aria-pressed={n === veces} aria-label={n + (n === 1 ? ' día' : ' días') + ' a la semana'} className="font-body"
-                style={{ flex: 1, height: 38, borderRadius: 12, cursor: 'pointer', fontWeight: 800, fontSize: 13,
-                  border: '1.5px solid ' + (n === veces ? T.cyan : 'rgba(140,170,255,0.25)'), background: n === veces ? 'rgba(var(--ac-rgb),0.22)' : 'rgba(10,15,30,0.45)', color: n === veces ? T.text : T.muted }}>{n}</button>
+                style={{ flex: 1, height: 38, borderRadius: 12, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+                  border: '1.5px solid ' + (n === veces ? T.cyan : 'var(--line2)'), background: n === veces ? 'rgba(var(--ac-rgb),0.22)' : 'var(--caja2)', color: n === veces ? T.text : T.muted }}>{n}</button>
             ))}
           </div>
-          <div className="font-body" style={{ color: T.dim, fontSize: 11 }}>{veces ? veces + (veces === 1 ? ' día' : ' días') + ' a la semana, el día que te venga bien.' : 'Elige cuántos días a la semana.'}</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>{veces ? veces + (veces === 1 ? ' día' : ' días') + ' a la semana, el día que te venga bien.' : 'Elige cuántos días a la semana.'}</div>
         </div>
       )}
     </div>
@@ -51,12 +51,12 @@ function DiasCardio({ c, onChange }) {
           const on = dias.indexOf(dia) !== -1;
           return (
             <button key={dia} type="button" onClick={() => onChange(toggleDia(c, dia))} aria-pressed={on} aria-label={DIAS_LARGOS[i]} className="font-body"
-              style={{ flex: 1, height: 38, borderRadius: 12, cursor: 'pointer', fontWeight: 800, fontSize: 13,
-                border: '1.5px solid ' + (on ? T.cyan : 'rgba(140,170,255,0.25)'), background: on ? 'rgba(var(--ac-rgb),0.22)' : 'rgba(10,15,30,0.45)', color: on ? T.text : T.muted }}>{letra}</button>
+              style={{ flex: 1, height: 38, borderRadius: 12, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+                border: '1.5px solid ' + (on ? T.cyan : 'var(--line2)'), background: on ? 'rgba(var(--ac-rgb),0.22)' : 'var(--caja2)', color: on ? T.text : T.muted }}>{letra}</button>
           );
         })}
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11 }}>{dias.length ? dias.length + ' días a la semana' : 'Elige los días; así llevas la cuenta.'}</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>{dias.length ? dias.length + ' días a la semana' : 'Elige los días; así llevas la cuenta.'}</div>
     </div>
   );
 }
@@ -74,19 +74,19 @@ export function Cumplir({ c, onChange, showToast, que = 'cardio' }) {
   };
   if (!sem.previstos) return null;
   return (
-    <div style={{ marginTop: 12, padding: 12, borderRadius: 14, background: sem.cumplida ? 'rgba(163,230,53,0.12)' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (sem.cumplida ? 'rgba(163,230,53,0.5)' : 'rgba(140,170,255,0.18)') }}>
-      <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', color: T.text, fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
+    <div style={{ marginTop: 12, padding: 12, borderRadius: 14, background: sem.cumplida ? 'rgba(94,230,165,0.12)' : 'var(--caja2)', border: '1px solid ' + (sem.cumplida ? 'rgba(94,230,165,0.5)' : 'var(--line)') }}>
+      <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', color: T.text, fontSize: 13.5, fontWeight: 700, marginBottom: 6 }}>
         <span>Esta semana</span>
-        <span style={{ color: sem.cumplida ? '#A3E635' : T.cyan }}>{sem.hechas} de {sem.previstos} {sem.cumplida ? '✓' : ''}</span>
+        <span style={{ color: sem.cumplida ? '#5EE6A5' : T.cyan }}>{sem.hechas} de {sem.previstos} {sem.cumplida ? '✓' : ''}</span>
       </div>
-      <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 10 }}>
-        <div style={{ width: pct + '%', height: '100%', background: sem.cumplida ? '#A3E635' : T.cyan, transition: 'width .3s' }} />
+      <div style={{ height: 8, borderRadius: 999, background: 'var(--caja2)', overflow: 'hidden', marginBottom: 10 }}>
+        <div style={{ width: pct + '%', height: '100%', background: sem.cumplida ? '#5EE6A5' : T.cyan, transition: 'width .3s' }} />
       </div>
       <button onClick={marcar} className={'font-body btn ' + (hecho ? 'btn-ghost' : 'btn-primary')} style={{ width: '100%' }} aria-pressed={hecho}>
         {hecho ? '✓ Cumplido hoy · deshacer' : '✅ He hecho ' + (que === 'cardio' ? 'el cardio' : 'la movilidad') + ' de hoy'}
       </button>
       {!toca && !hecho && (
-        <div className="font-body" style={{ color: T.dim, fontSize: 11.5, textAlign: 'center', marginTop: 6 }}>Hoy no te tocaba. Si lo has hecho igualmente, márcalo.</div>
+        <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', marginTop: 6 }}>Hoy no te tocaba. Si lo has hecho igualmente, márcalo.</div>
       )}
     </div>
   );
@@ -100,7 +100,7 @@ function CardioItem({ c, editMode, updateCardio, askConfirm, removeCardio, showT
     <Card style={{ marginBottom: 10 }}>
       <div className="fila-cardio" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>🏃 {c.name}</div>
-        <button onClick={() => setEditando(!editando)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 12 }} aria-expanded={editando}>
+        <button onClick={() => setEditando(!editando)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }} aria-expanded={editando}>
           {editando ? '✓ Listo' : '✏️ Editar'}
         </button>
       </div>
@@ -108,7 +108,7 @@ function CardioItem({ c, editMode, updateCardio, askConfirm, removeCardio, showT
         <>
           <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 10, lineHeight: 1.5 }}>{c.detalle || 'Sin descripción. Toca Editar para añadirla.'}</div>
           {previstosDe(c) === 0
-            ? <div className="font-body" data-testid="cardio-sin-plan" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5 }}>Elige cuántos días a la semana o qué días lo haces: toca Editar.</div>
+            ? <div className="font-body" data-testid="cardio-sin-plan" style={{ color: T.dim, fontSize: 13.5, lineHeight: 1.5 }}>Elige cuántos días a la semana o qué días lo haces: toca Editar.</div>
             : <Cumplir c={c} showToast={showToast} onChange={(p) => updateCardio(c.id, p)} />}
         </>
       )}
@@ -129,7 +129,7 @@ function CardioItem({ c, editMode, updateCardio, askConfirm, removeCardio, showT
           </div>
           {editMode && (
             <button onClick={() => askConfirm({ title: '¿Quitar este cardio?', text: 'Se quitará "' + c.name + '".', confirmLabel: 'Quitar', onConfirm: () => removeCardio(c.id) })}
-              className="font-body btn btn-danger" style={{ width: '100%', marginTop: 12, fontSize: 12.5 }}>🗑️ Quitar este cardio</button>
+              className="font-body btn btn-danger" style={{ width: '100%', marginTop: 12, fontSize: 13.5 }}>🗑️ Quitar este cardio</button>
           )}
         </>
       )}

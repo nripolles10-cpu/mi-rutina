@@ -1,0 +1,71 @@
+/* Estado de la demo: todo INVENTADO y con fechas alrededor de hoy, para que siempre haya un entreno que toca. */
+import { migrateState } from '../../src/state/migrate.js';
+import { APP_VERSION } from '../../src/data/catalog.js';
+import { mkRecetas } from '../../src/data/recetas.js';
+import { addDays, ymd } from '../../src/utils/format.js';
+
+const s = (tipo, weight, reps, nota) => ({ tipo, weight, reps, nota: nota || null });
+const EJ = {
+  d_press: ['Press banca', 'pecho', 'Codos a 45 grados. 6-10 reps.', [s('warm', 40, 12), s('top', 80, 9), s('backoff', 70, 10)], [[75, 10], [77.5, 8], [77.5, 10], [80, 7], [80, 9]]],
+  d_inclinado: ['Press inclinado con mancuernas', 'pecho', 'Banco en el 3. Bajar en 3 segundos.', [s('top', 30, 12), s('backoff', 26, 12)], [[28, 10], [28, 12], [30, 9], [30, 11], [30, 12]]],
+  d_laterales: ['Elevaciones laterales en polea', 'hombro', '12-15 reps, sin balanceo.', [s('top', 12.5, 13), s('backoff', 10, 15)], [[10, 15], [12.5, 11], [12.5, 13]]],
+  d_triceps: ['Extensión de tríceps en polea', 'triceps', '', [s('top', 35, 12), { tipo: 'drop', drops: [{ weight: 30, reps: 10 }, { weight: 20, reps: 12 }] }], [[30, 12], [32.5, 11], [35, 10], [35, 12]]],
+  d_sentadilla: ['Sentadilla hack', 'cuadriceps', 'Asiento en el 4. No subir hasta controlar la bajada.', [s('warm', 60, 10), s('top', 120, 8), s('backoff', 100, 10)], [[110, 8], [115, 7], [120, 6], [120, 8]]],
+  d_femoral: ['Curl femoral sentado', 'isquios', 'Rodillo en el 2.', [s('top', 59, 12), s('backoff', 52, 12)], [[52, 10], [52, 12], [59, 9], [59, 12]]],
+  d_bulgara: ['Sentadilla búlgara', 'gluteo', 'Tronco inclinado.', [s('top', 22, 10), s('backoff', 18, 12)], [[20, 10], [22, 8], [22, 10]], { lado: 'unilateral' }],
+  d_gemelo: ['Gemelo de pie', 'gemelos', 'Pausa arriba de 1 segundo.', [s('top', 90, 14), s('backoff', 80, 15)], [[80, 14], [85, 13], [90, 14]]],
+  d_jalon: ['Jalón al pecho', 'espalda', '', [s('aprox', 50, 8), s('top', 73, 10), s('backoff', 66, 11)], [[66, 10], [66, 12], [73, 8], [73, 10]]],
+  d_remo: ['Remo en máquina', 'espalda', 'Pecho pegado. Agarre neutro.', [s('top', 65, 12), s('backoff', 55, 12)], [[60, 10], [60, 12], [65, 10], [65, 12]]],
+  d_curl: ['Curl inclinado', 'biceps', '', [s('top', 14, 10), { tipo: 'rp', weight: 12, tandas: [10, 4, 3] }], [[12, 12], [14, 8], [14, 10]]],
+  d_face: ['Face pull', 'hombro', '', [s('top', 25, 15)], [[22.5, 15], [25, 13], [25, 15]]],
+  d_muerto: ['Peso muerto rumano', 'isquios', 'Cinturón a partir de 100 kg.', [s('warm', 60, 8), s('top', 110, 8), s('backoff', 95, 10)], [[100, 9], [105, 8], [110, 7], [110, 8]]],
+  d_hip: ['Hip thrust', 'gluteo', '', [s('top', 140, 10), s('backoff', 120, 12)], [[130, 10], [135, 10], [140, 8], [140, 10]]],
+  d_abs: ['Crunch en máquina', 'core', '', [s('top', 45, 15), s('backoff', 40, 15)], [[40, 15], [45, 12], [45, 15]]],
+};
+const DIAS = [
+  ['demo_a', 'Pecho, hombro y tríceps', 'Muñequeras', ['d_press', 'd_inclinado', 'd_laterales', 'd_triceps'], 0],
+  ['demo_b', 'Pierna, cuádriceps', 'Cinturón y rodilleras', ['d_sentadilla', 'd_bulgara', 'd_femoral', 'd_gemelo'], 2],
+  ['demo_c', 'Espalda y bíceps', 'Straps', ['d_jalon', 'd_remo', 'd_curl', 'd_face'], 4],
+  ['demo_d', 'Pierna, femoral y glúteo', 'Cinturón', ['d_muerto', 'd_hip', 'd_abs'], 5],
+];
+
+export function estadoDemo(ahora) {
+  const hoy = ahora || new Date();
+  const sem = (d) => ((addDays(hoy, d).getDay() + 6) % 7) + 1;
+  const exercises = {}, entrenosHechos = {}, entrenosAuto = {};
+  const fecha = (off) => { const d = addDays(hoy, off); d.setHours(19, 10, 0, 0); return d; };
+  const days = DIAS.map(([id, label, equipo, ids, off]) => ({ id, label, equipo, nota: '', ids, semana: sem(off), semanaDesde: ymd(addDays(hoy, -30)) }));
+  DIAS.forEach(([dayId, , , ids, off]) => {
+    for (let w = 1; w <= 5; w++) entrenosHechos[ymd(fecha(off - 7 * w))] = dayId;
+    ids.forEach((id) => {
+      const [name, cat, comentario, currentSets, prog, extra] = EJ[id];
+      const history = prog.map(([kg, reps], i) => {
+        const dif = kg - prog[prog.length - 1][0];
+        const sets = currentSets.map((x) => (x.tipo === 'drop' || x.tipo === 'rp' ? x : x.tipo === 'top' ? { ...x, weight: kg, reps } : { ...x, weight: Math.max(5, x.weight + dif) }));
+        return { date: fecha(off - 7 * (prog.length - i)).toISOString(), sets };
+      });
+      exercises[id] = { name, cat, comentario, currentSets, history, ...(extra || {}) };
+    });
+  });
+  exercises.d_press.objetivo = { text: '90 kg', value: 90 };
+  exercises.d_muerto.marcaAntigua = { text: '130 kg', value: 130 };
+  // Último entreno, apuntado solo por la app
+  const ult = Object.keys(entrenosHechos).sort().slice(-1)[0];
+  entrenosAuto[ult] = 'solo';
+  const recetas = mkRecetas();
+  const de = (tipo, n) => recetas.filter((r) => r.tipo === tipo)[n].id;
+  const plan = {};
+  [0, 1, 2].forEach((d) => { plan[sem(d) - 1] = { desayuno: [{ id: 'p' + d + 'a', recetaId: de('desayuno', d), raciones: 1 }], comida: [{ id: 'p' + d + 'b', recetaId: de('comida', d), raciones: 1 }], cena: [{ id: 'p' + d + 'c', recetaId: de('cena', d), raciones: 1 }], snack: [] }; });
+  const peso = [81.9, 81.6, 81.7, 81.2, 80.9, 81, 80.6, 80.4].map((kg, i) => ({ date: fecha(-7 * (7 - i)).toISOString(), kg }));
+  return migrateState({
+    version: APP_VERSION, days, exercises, entrenosHechos, entrenosAuto, entrenosNo: {},
+    cardio: [{ id: 'cinta', name: 'Cinta inclinada', modo: 'veces', veces: 3, dias: [], detalle: '20 min, inclinación 12', hechos: [ymd(addDays(hoy, -1))] }],
+    formulario: { nombre: 'Álex', edad: 27, sexo: 'M', alturaCm: 178, pesoInicialKg: 82, actividad: 'moderado' },
+    peso: { historial: peso, objetivoKg: 78, direccion: 'bajar' },
+    diana: { estados: {}, titulos: {} },
+    comida: { recetas, favoritos: [de('comida', 1), de('cena', 2)], plan, diario: {}, compra: {}, agua: { unidad: 'litros', objetivo: 3, dias: { [ymd(hoy)]: 1 } },
+      cocinar: [{ recetaId: de('cena', 4), raciones: 2 }], compraExtra: [{ id: 'x1', n: 'Papel de cocina', cant: '', hecho: false }, { id: 'x2', n: 'Café', cant: '', hecho: true }] },
+    preferencias: { objetivoDiasSemana: 4, auto: { hora: '23:59' }, avisoCopiaHasta: addDays(hoy, 30).toISOString() },
+    meta: { activeTab: 'hoy', activeDay: 'demo_a' },
+  });
+}

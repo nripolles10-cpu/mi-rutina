@@ -3,9 +3,12 @@
    resumen semanal, logros, semana de descarga y duplicar días / ejercicios.
    Todo son funciones puras: reciben el estado (y "hoy") y devuelven datos. Nada cambia solo.
    ========================================================================= */
-import { addDays, fmt, fromYmd, mean, mondayOf, num, uid, ymd } from './format.js';
+import { addDays, fromYmd, mean, mondayOf, num, uid, ymd } from './format.js';
 import { calc1RM, computeScore, effectiveCount, setsVolume } from './training.js';
 import { TIPOS_SIN_SERIE } from '../data/catalog.js';
+import { pesoReps } from './progresion.js';
+
+export { RANGO_REPS, pesoReps, redondeaPeso, sugerenciaProgresion } from './progresion.js';
 
 /* ---------- Sesiones (a partir de los registros guardados de cada ejercicio) ---------- */
 
@@ -134,14 +137,6 @@ export function calendarioMes(mes, sesiones, cardioFechas = {}, extra = {}) {
 
 /* ---------- Historial de un ejercicio: récords y 1RM estimado ---------- */
 
-// Peso y repeticiones "de referencia" de una serie (rest-pause: la primera tanda; dropset: el primer descenso)
-export function pesoReps(s) {
-  if (!s) return { peso: null, reps: null };
-  if (s.tipo === 'rp') return { peso: typeof s.weight === 'number' ? s.weight : null, reps: s.tandas && typeof s.tandas[0] === 'number' ? s.tandas[0] : null };
-  if (s.tipo === 'drop' && s.drops && s.drops[0]) return { peso: typeof s.drops[0].weight === 'number' ? s.drops[0].weight : null, reps: typeof s.drops[0].reps === 'number' ? s.drops[0].reps : null };
-  return { peso: typeof s.weight === 'number' ? s.weight : null, reps: typeof s.reps === 'number' ? s.reps : null };
-}
-
 // Mejor 1RM estimado de una lista de series (sin contar calentamientos)
 export function mejor1RMSeries(sets) {
   let best = null;
@@ -175,40 +170,6 @@ export function historialEjercicio(ex) {
     return { date: h.date, seed: !!h.seed, sets: h.sets || [], volumen: vol, rm, record };
   });
   return { registros, mejor1RM, mejorPeso, mejorVolumen, records: registros.filter((r) => r.record).length };
-}
-
-/* ---------- Sugerencia de progresión (solo es una sugerencia) ---------- */
-
-export const RANGO_REPS = { min: 6, max: 10 };
-
-export function redondeaPeso(kg) {
-  if (kg < 20) return Math.round(kg * 2) / 2; // de 0,5 en 0,5
-  return Math.round(kg / 1.25) * 1.25; // discos de 1,25
-}
-
-// Devuelve { tipo: 'subir'|'mantener'|'bajar'|'sin-datos', texto, peso (sugerido o null), aviso (texto o null) }
-export function sugerenciaProgresion(ex) {
-  const regs = (ex.history || []).filter((h) => h && !h.seed && h.sets && h.sets[0]);
-  if (!regs.length) return { tipo: 'sin-datos', texto: 'Guarda tu registro de hoy y te sugeriré cómo progresar la próxima vez.', peso: null, aviso: null };
-  const ult = pesoReps(regs[regs.length - 1].sets[0]);
-  if (ult.peso === null || ult.reps === null) return { tipo: 'sin-datos', texto: 'Apunta peso y repeticiones en la serie 1 para recibir sugerencias.', peso: null, aviso: null };
-  const scores = regs.slice(-3).map((h) => computeScore(h.sets[0]));
-  const bajando = scores.length === 3 && scores[2] < scores[1] && scores[1] < scores[0];
-  const aviso = bajando ? 'Llevas dos sesiones seguidas bajando: revisa el descanso, el sueño o plantéate una semana de descarga.' : null;
-  if (ult.reps >= RANGO_REPS.max) {
-    const sube = Math.max(ult.peso < 20 ? 1 : 1.25, ult.peso * 0.025);
-    const nuevo = redondeaPeso(ult.peso + sube);
-    return { tipo: 'subir', peso: nuevo, aviso, texto: 'Hiciste ' + ult.reps + ' reps con ' + fmt(ult.peso, 2) + ' kg: sube a ' + fmt(nuevo, 2) + ' kg y busca ' + RANGO_REPS.min + '–' + (RANGO_REPS.min + 2) + ' reps.' };
-  }
-  if (ult.reps >= RANGO_REPS.min) {
-    return { tipo: 'mantener', peso: null, aviso, texto: 'Mantén ' + fmt(ult.peso, 2) + ' kg y busca ' + (ult.reps + 1) + ' reps. Cuando llegues a ' + RANGO_REPS.max + ', sube el peso.' };
-  }
-  const anterior = regs.length > 1 ? pesoReps(regs[regs.length - 2].sets[0]) : null;
-  if (anterior && anterior.reps !== null && anterior.reps < RANGO_REPS.min) {
-    const nuevo = redondeaPeso(ult.peso * 0.9);
-    return { tipo: 'bajar', peso: nuevo, aviso, texto: 'Dos sesiones por debajo de ' + RANGO_REPS.min + ' reps: baja a ' + fmt(nuevo, 2) + ' kg (−10 %) y vuelve a ' + RANGO_REPS.min + '–' + (RANGO_REPS.min + 2) + ' reps.' };
-  }
-  return { tipo: 'mantener', peso: null, aviso, texto: 'Mantén ' + fmt(ult.peso, 2) + ' kg. Si la próxima vez no pasas de ' + ult.reps + ' reps, baja un 5–10 %.' };
 }
 
 /* ---------- Resumen semanal ---------- */

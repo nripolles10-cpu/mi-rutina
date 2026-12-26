@@ -19,9 +19,9 @@ export function Bienvenida() {
   };
 
   return (
-    <div role="dialog" aria-label="Crea tu ficha" style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(6,9,19,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div role="dialog" aria-label="Crea tu ficha" style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(7,14,13,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <Card style={{ width: '100%', maxWidth: 420 }}>
-        <div className="font-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '0.07em', color: '#FFFFFF', marginBottom: 6 }}>MI RUTINA 💪</div>
+        <div className="font-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', color: '#FFFFFF', marginBottom: 6 }}>MI RUTINA 💪</div>
         <p className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 0, marginBottom: 14 }}>Crea tu ficha. Tus datos se quedan solo en tu móvil o navegador.</p>
         <Label>Tu nombre</Label>
         <input type="text" autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Escribe tu nombre" className="font-body inp" style={{ marginBottom: 12 }} />
@@ -35,7 +35,7 @@ export function Bienvenida() {
           <LabeledNum label="Peso actual (kg)" value={pesoKg} onChange={setPesoKg} />
         </div>
         <button disabled={!listo} onClick={empezar} className="font-body btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: 14 }}>Empezar</button>
-        <p className="font-body" style={{ color: T.dim, fontSize: 11, marginBottom: 0, marginTop: 10 }}>Edad, objetivo de peso y lo demás lo puedes cambiar luego en ⚙️ Ajustes.</p>
+        <p className="font-body" style={{ color: T.dim, fontSize: 12.5, marginBottom: 0, marginTop: 10 }}>Edad, objetivo de peso y lo demás lo puedes cambiar luego en ⚙️ Ajustes.</p>
       </Card>
     </div>
   );

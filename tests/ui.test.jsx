@@ -44,14 +44,14 @@ describe('arranque y pestañas', () => {
     for (const t of ['Cardio', 'Progreso', 'Diana', 'Comida', 'Extras', 'Rutina']) await tab(t);
     // secciones de Comida
     await tab('Comida');
-    for (const s of ['Recetas', 'Semana', 'Mi objetivo', 'Hoy']) { await comida(s); sinBasura(); }
+    for (const s of ['Recetas', 'Semana', 'Compra', 'Objetivo', 'Hoy']) { await comida(s); sinBasura(); }
     // Diana: vista de detrás
     await tab('Diana');
     await click(screen.getByText('Detrás'));
     sinBasura();
     // Ajustes
     await click(screen.getByTitle('Ajustes'));
-    expect(screen.getByText('⚙️ Ajustes')).toBeTruthy();
+    expect(screen.getByText('Ajustes')).toBeTruthy();
     sinBasura();
   });
 
@@ -66,7 +66,9 @@ describe('arranque y pestañas', () => {
 });
 
 describe('rutina', () => {
-  test('modo edición: crear ejercicio, series de cada tipo, coma decimal, guardar registro y récord', async () => {
+  test('modo edición: crear ejercicio, series de cada tipo, coma decimal, y se guarda solo', async () => {
+    const ini = A.buildInitialState(); ini.days[0].semana = ((new Date().getDay() + 6) % 7) + 1;
+    localStorage.setItem(A.STORAGE_KEY, JSON.stringify(ini));
     await montar();
     await desbloquear();
     await click(screen.getByText('➕ Añadir ejercicio a este día'));
@@ -100,9 +102,11 @@ describe('rutina', () => {
     fireEvent.change(card.querySelectorAll('select.set-select')[2], { target: { value: 'warm' } }); await tick();
     // las repeticiones pasan a azul al salir del campo; guardar exige que todas las series estén en azul
     for (const r of within(card).queryAllByPlaceholderText('reps')) { if (!r.value) await type(r, '8'); fireEvent.blur(r); await tick(); }
-    // guardar registro: es récord
-    await click(within(card).getByText('💾 Guardar registro de hoy'));
-    expect(texto()).toMatch(/Nuevo récord en Press de prueba/);
+    // se guarda solo, sin pulsar nada
+    await flush();
+    expect(within(card).getByText('Guardado hoy ✓')).toBeTruthy();
+    expect(guardado().exercises[id].history).toHaveLength(1);
+    await click(within(card).getByText('Objetivo y cuándo subir'));
     // sugerir objetivo (+12,5 % de 102,5 = 115,5)
     await click(within(card).getByText(/Sugerir objetivo/));
     expect(within(card).getAllByText(/115,5 kg \(sugerido/).length).toBeGreaterThan(0);
@@ -129,6 +133,7 @@ describe('rutina', () => {
       { date: '2026-10-08T10:00:00.000Z', sets: [{ tipo: 'top', reps: 7, weight: 100 }] },
     ];
     st.exercises.gemelo.currentSets[0].weight = 97.5;
+    st.days[0].semana = ((new Date().getDay() + 6) % 7) + 1;
     localStorage.setItem(A.STORAGE_KEY, JSON.stringify(st));
     await montar();
     const card = () => screen.getByText('Gemelo de pie').closest('.card');
@@ -137,7 +142,7 @@ describe('rutina', () => {
     // al guardar el registro de hoy (con 97,5 en la serie 1), el trofeo pasa a 97,5
     await click(screen.getByText('Gemelo de pie'));
     for (const r of within(card()).getAllByPlaceholderText('reps')) { await type(r, '7'); fireEvent.blur(r); await tick(); }
-    await click(screen.getByText('💾 Guardar registro de hoy'));
+    await flush();
     expect(card().textContent).toContain('🏆 97,5 kg');
   });
 
@@ -233,21 +238,22 @@ describe('comida', () => {
   test('planificador → lista de la compra', async () => {
     await montar();
     await tab('Comida');
-    await comida('Semana'); // plan de la semana y, debajo, la lista de la compra
-    await click(screen.getAllByTitle('Añadir')[0]); // lunes, desayuno
+    await comida('Semana');
+    await click(screen.getByTitle('Añadir a desayuno'));
     await click(screen.getByText('Avena proteica con plátano y canela'));
     await click(btn('Añadir'));
+    await comida('Compra');
     expect(screen.getByText('Copos de avena')).toBeTruthy();
     expect(texto()).toContain('60 g');
     await click(screen.getByText('Copos de avena'));
-    expect(texto()).toMatch(/\d+ por comprar de \d+/);
+    expect(texto()).toMatch(/1 de \d+/);
   });
 
   test('editor de recetas: calcular macros con los ingredientes', async () => {
     await montar();
     await tab('Comida');
     await comida('Recetas');
-    await click(screen.getByText('➕ Crear mi receta'));
+    await click(btn('Crear mi receta'));
     await type(screen.getByText('Nombre').nextSibling, 'Pollo solo');
     await type(screen.getByPlaceholderText('Ingrediente'), 'Pechuga de pollo');
     await type(screen.getByPlaceholderText('cant.'), '200');
@@ -301,7 +307,7 @@ describe('extras', () => {
     expect(texto()).toMatch(/Calorías objetivo al día/);
     // y los macros de arriba ya muestran el objetivo
     expect(screen.getByTestId('macros-dia').textContent).toMatch(/te quedan/);
-    expect(screen.getByTestId('macros-dia').textContent).toMatch(/Objetivo: /);
+    expect(screen.getByTestId('macros-dia').textContent).toMatch(/0 de [\d.]+ kcal/);
     sinBasura();
   });
 });
@@ -438,7 +444,7 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
     expect(screen.getByText('📤 Compartir mi rutina', { selector: 'div' })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
     expect(screen.queryByText('Generar código')).toBeNull(); // se cerró la ventana
-    expect(screen.getByText('⚙️ Ajustes')).toBeTruthy(); // seguimos en Ajustes
+    expect(screen.getByText('Ajustes')).toBeTruthy(); // seguimos en Ajustes
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
     expect(screen.queryByText('⚙️ Ajustes')).toBeNull(); // volvió a la pantalla principal
     expect(screen.getByText('Pierna A')).toBeTruthy();
@@ -452,7 +458,7 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
     expect(screen.getByText('¿Restablecer todo?')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
     expect(screen.queryByText('¿Restablecer todo?')).toBeNull();
-    expect(screen.getByText('⚙️ Ajustes')).toBeTruthy();
+    expect(screen.getByText('Ajustes')).toBeTruthy();
   });
 
   test('importar rutina pegando el CSV de la plantilla', async () => {

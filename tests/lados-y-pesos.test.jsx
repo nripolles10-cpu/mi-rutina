@@ -95,7 +95,7 @@ describe('peso en azul sin bloquear', () => {
     const peso = within(tarjetaGemelo()).getAllByPlaceholderText('kg')[0];
     await type(peso, '105');
     expect(guardado().exercises.gemelo.marcasHoy.pesos).toEqual([0]);
-    expect(peso.style.color).toMatch(/147|93c5fd/i);
+    expect(peso.style.color).toMatch(/ac-claro/);
     await type(peso, '107,5');
     expect(peso.value).toBe('107,5');
     expect(guardado().exercises.gemelo.currentSets[0].weight).toBe(107.5);

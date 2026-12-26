@@ -34,6 +34,9 @@ const NOTIF_CANALES_ANTIGUOS = ['descanso', 'descanso_v2'];
 export const SONIDO_DESCANSO = 'sonidos/descanso.wav';
 export const NOTIF_ID_DESCANSO = 1001;
 export const NOTIF_CANAL_RECORDATORIOS = 'recordatorios';
+// Aviso "¿Has hecho el entreno?" con sus dos botones (utils/auto.js). Ids 4000–4099.
+const TIPO_AVISO_ENTRENO = 'entreno_hecho';
+const IDS_AVISO_ENTRENO = Array.from({ length: 60 }, (_, i) => ({ id: 4000 + i }));
 
 export const isNative = () => { try { return Capacitor.isNativePlatform(); } catch (e) { return false; } };
 
@@ -200,6 +203,9 @@ export const Native = {
     try {
       await LocalNotifications.createChannel({ id: NOTIF_CANAL_RECORDATORIOS, name: 'Recordatorios de entrenamiento', description: 'Aviso los días y a la hora que elijas para entrenar', importance: 4, visibility: 1, vibration: true });
     } catch (e) { /* sin canal: Android usa el de por defecto */ }
+    try {
+      await LocalNotifications.registerActionTypes({ types: [{ id: TIPO_AVISO_ENTRENO, actions: [{ id: 'si', title: 'Sí, hecho' }, { id: 'no', title: 'Hoy no' }] }] });
+    } catch (e) { /* sin botones: el aviso se abre tocándolo */ }
     try { await SystemBars.setStyle({ style: SystemBarsStyle.Dark }); } catch (e) { /* nada */ }
     Native.ajustarTeclado();
   },
@@ -490,7 +496,7 @@ export const Native = {
       await LocalNotifications.schedule({ notifications: [{
         id: o.id, title: o.title, body: o.body, channelId: NOTIF_CANAL,
         schedule: { at: new Date(o.at), allowWhileIdle: true },
-        smallIcon: 'ic_stat_mirutina', iconColor: '#22D3EE',
+        smallIcon: 'ic_stat_mirutina', iconColor: '#2DD4BF',
       }] });
       return { ok: true };
     } catch (e) { return { ok: false, motivo: 'error' }; }
@@ -510,10 +516,63 @@ export const Native = {
       if (p !== 'granted') return { ok: false, motivo: 'permiso' };
       await LocalNotifications.schedule({ notifications: avisos.map((a) => ({
         id: a.id, title: a.title || '🏋️ Hoy toca entrenar', body: a.body || 'Abre Mi Rutina y a por ello.', channelId: NOTIF_CANAL_RECORDATORIOS,
-        schedule: { at: new Date(a.at), allowWhileIdle: true }, smallIcon: 'ic_stat_mirutina', iconColor: '#22D3EE',
+        schedule: { at: new Date(a.at), allowWhileIdle: true }, smallIcon: 'ic_stat_mirutina', iconColor: '#2DD4BF',
       })) });
       return { ok: true, programados: avisos.length };
     } catch (e) { return { ok: false, motivo: 'error' }; }
+  },
+
+  // Avisos "¿Has hecho el entreno?" (avisos = [{ id, at, title, body, extra }]). No pide permiso: si no lo hay, no hace nada.
+  async programarAvisosEntreno(avisos) {
+    if (!isNative()) return { ok: false, motivo: 'web' };
+    try {
+      await LocalNotifications.cancel({ notifications: IDS_AVISO_ENTRENO }).catch(() => {});
+      if (!avisos.length) return { ok: true, programados: 0 };
+      if ((await LocalNotifications.checkPermissions()).display !== 'granted') return { ok: false, motivo: 'permiso' };
+      await LocalNotifications.schedule({ notifications: avisos.map((a) => ({
+        id: a.id, title: a.title, body: a.body, extra: a.extra, channelId: NOTIF_CANAL_RECORDATORIOS, actionTypeId: TIPO_AVISO_ENTRENO,
+        schedule: { at: new Date(a.at), allowWhileIdle: true }, smallIcon: 'ic_stat_mirutina', iconColor: '#2DD4BF',
+      })) });
+      return { ok: true, programados: avisos.length };
+    } catch (e) { return { ok: false, motivo: 'error' }; }
+  },
+  async pedirPermisoAvisos() {
+    if (!isNative()) return false;
+    try { return (await LocalNotifications.requestPermissions()).display === 'granted'; } catch (e) { return false; }
+  },
+  // fn({ accion: 'si' | 'no' | 'tap', extra }) al tocar el aviso o uno de sus botones (también si la app estaba cerrada)
+  onAvisoEntreno(fn) {
+    if (!isNative()) return () => {};
+    let h = null, quitado = false;
+    LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
+      const extra = e && e.notification && e.notification.extra;
+      if (extra && extra.que === 'entreno') fn({ accion: e.actionId, extra });
+    }).then((x) => { h = x; if (quitado) h.remove(); }).catch(() => {});
+    return () => { quitado = true; if (h) h.remove(); };
+  },
+
+  /* ---------- Copia de seguridad automática ----------
+     Se escribe un archivo en Documentos/Mi Rutina, que se conserva aunque se desinstale la app.
+     Si el móvil no deja escribir ahí, se usa la carpeta propia de la app. Devuelve { ok, ruta, error }. */
+  async guardarCopia(nombre, texto) {
+    if (!isNative()) return { ok: false, motivo: 'web' };
+    let error = '';
+    for (const directory of [Directory.Documents, Directory.External]) {
+      const path = 'Mi Rutina/' + nombre;
+      try {
+        await Filesystem.writeFile({ path, data: texto, directory, encoding: Encoding.UTF8, recursive: true });
+        // Se vuelve a leer para estar seguros de que la copia está entera
+        const r = await Filesystem.readFile({ path, directory, encoding: Encoding.UTF8 });
+        if (r.data !== texto) throw new Error('la copia no coincide');
+        return { ok: true, ruta: directory + ':' + path };
+      } catch (e) { error = String((e && e.message) || e); }
+    }
+    return { ok: false, error };
+  },
+  async borrarCopia(ruta) {
+    if (!isNative()) return;
+    const i = String(ruta).indexOf(':');
+    try { await Filesystem.deleteFile({ directory: ruta.slice(0, i), path: ruta.slice(i + 1) }); } catch (e) { /* ya no está */ }
   },
 
   async cancelNotification(id) { // NATIVE-HOOK

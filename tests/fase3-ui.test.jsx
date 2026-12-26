@@ -68,10 +68,10 @@ describe('historial, sugerencias y duplicar', () => {
     expect(screen.getByTestId('sugerencia-gemelo').textContent).toMatch(/sube a 102,5 kg/);
     await flush();
     expect(guardado().exercises.gemelo.currentSets[0].weight).toBe(100);
-    await click(btn('Poner 102,5 kg en la serie 1'));
+    await click(btn('Poner 102,5 kg'));
     await flush();
     expect(guardado().exercises.gemelo.currentSets[0].weight).toBe(102.5);
-    await click(btn('📈 Historial, récords y 1RM'));
+    await click(btn('Historial, récords y 1RM'));
     expect(texto()).toMatch(/Mejor 1RM estimado/);
     expect(texto()).toMatch(/🏆 Récord/);
     sinBasura();
@@ -96,11 +96,14 @@ describe('historial, sugerencias y duplicar', () => {
 
 describe('progreso: calendario, cuerpo y logros', () => {
   test('tras guardar un registro el día aparece en el calendario, la racha y los logros', async () => {
+    const st = A.buildInitialState();
+    st.days[0].semana = ((new Date().getDay() + 6) % 7) + 1; // hoy toca este entreno
+    localStorage.setItem(A.STORAGE_KEY, JSON.stringify(st));
     await montar();
     await click(screen.getByText('Gemelo de pie'));
     const tarjeta = screen.getByText('Gemelo de pie').closest('.card');
     for (const r of within(tarjeta).getAllByPlaceholderText('reps')) { await click(r); fireEvent.change(r, { target: { value: '8' } }); fireEvent.blur(r); await tick(); }
-    await click(btn('💾 Guardar registro de hoy'));
+    await flush(); // con el registro automático no hay que pulsar nada: se guarda al salir o al momento
     await tab('Progreso');
     // el calendario está siempre a la vista (debajo de la racha): el día sale como "Entreno"
     const hoy = A.ymd(new Date());

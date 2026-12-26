@@ -1,14 +1,7 @@
 // Punto de entrada. Todo va empaquetado dentro de la app: sin CDN y sin Babel en el móvil.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/rajdhani/500.css';
-import '@fontsource/rajdhani/600.css';
-import '@fontsource/rajdhani/700.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/inter/800.css';
+import '@fontsource-variable/figtree';
 import { App } from './App.jsx';
 import { Native } from './native/index.js';
 

@@ -16,13 +16,13 @@ export function AvisoCopiaWeb() {
     <>
       {abierto && <CodeModal modo="backup" onClose={() => setAbierto(false)} />}
       {mostrar && (
-        <div data-testid="aviso-copia" className="font-body" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.4)' }}>
-          <div style={{ color: '#FDE68A', fontSize: 12.5, lineHeight: 1.5 }}>
+        <div data-testid="aviso-copia" className="font-body" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(245,181,74,0.10)', border: '1px solid rgba(245,181,74,0.4)' }}>
+          <div style={{ color: '#FDE68A', fontSize: 13.5, lineHeight: 1.5 }}>
             💾 {esIOS() ? 'En iPhone, Safari puede borrar los datos de las webs que no se usan.' : 'Tus datos están solo en este navegador.'} Haz una copia de seguridad y guárdala fuera (correo, notas, Drive…).
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button onClick={() => setAbierto(true)} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 12.5, padding: '8px 10px' }}>Hacer copia ahora</button>
-            <button onClick={() => setPreferencia({ avisoCopiaHasta: new Date(Date.now() + DIAS_POSPONER * 86400000).toISOString() })} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12.5, padding: '8px 10px', color: T.muted }}>Más tarde</button>
+            <button onClick={() => setAbierto(true)} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 13.5, padding: '8px 10px' }}>Hacer copia ahora</button>
+            <button onClick={() => setPreferencia({ avisoCopiaHasta: new Date(Date.now() + DIAS_POSPONER * 86400000).toISOString() })} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5, padding: '8px 10px', color: T.muted }}>Más tarde</button>
           </div>
         </div>
       )}

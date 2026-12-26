@@ -4,6 +4,7 @@ import { CATS, SET_TYPES, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, fmtMS, formatDecimal, parseDecimal, ymd } from '../utils/format.js';
+import { autoDe } from '../utils/auto.js';
 import { ensureStruct, setsVolume } from '../utils/training.js';
 import { DESCANSO_SERIES_DEFECTO, descansoTrasSerie, textoDescanso } from '../utils/descanso.js';
 import { estadoRegistroHoy, pesoAzul, serieAzul, tieneReps } from '../utils/entreno.js';
@@ -27,7 +28,7 @@ function Grande({ etiqueta, valor, unidad, pasos, onChange, testid, azul = false
   const [txt, setTxt] = useState(null); // mientras escribes a mano
   return (
     <div style={{ textAlign: 'center', marginBottom: 14 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{etiqueta}</div>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{etiqueta}</div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         {pasos.slice().reverse().map((p) => (
           <button key={'-' + p} onClick={() => onChange(sumar(valor, -p))} className="font-body btn btn-ghost" aria-label={'Restar ' + fmt(p, 2)}
@@ -37,13 +38,13 @@ function Grande({ etiqueta, valor, unidad, pasos, onChange, testid, azul = false
           onFocus={(e) => { setTxt(formatDecimal(valor)); e.target.select(); }}
           onChange={(e) => { setTxt(e.target.value); const v = parseDecimal(e.target.value); if (v !== undefined) onChange(v); }}
           onBlur={() => setTxt(null)}
-          className="font-display" style={{ width: 86, minWidth: 0, textAlign: 'center', fontSize: 38, fontWeight: 700, color: azul ? '#93C5FD' : '#FFFFFF', background: 'transparent', border: 'none', borderBottom: '2px solid rgba(140,170,255,0.3)', padding: 0 }} />
+          className="font-display" style={{ width: 86, minWidth: 0, textAlign: 'center', fontSize: 38, fontWeight: 700, color: azul ? '#93C5FD' : '#FFFFFF', background: 'transparent', border: 'none', borderBottom: '2px solid var(--line2)', padding: 0 }} />
         {pasos.map((p) => (
           <button key={'+' + p} onClick={() => onChange(sumar(valor, p))} className="font-body btn btn-ghost" aria-label={'Sumar ' + fmt(p, 2)}
             style={{ minWidth: 42, height: 50, fontSize: p === pasos[0] ? 20 : 12, padding: 0 }}>+{p === pasos[0] ? '' : fmt(p, 2)}</button>
         ))}
       </div>
-      {unidad && <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 2 }}>{unidad}</div>}
+      {unidad && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 2 }}>{unidad}</div>}
     </div>
   );
 }
@@ -159,7 +160,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
           <div className="font-body" style={{ color: T.muted, fontSize: 13, marginTop: 8, lineHeight: 1.6 }}>
             {lista.length} ejercicios guardados · {fmt(vol, 0)} kg de volumen
           </div>
-          <div className="font-body" style={{ color: T.dim, fontSize: 11.5, marginTop: 8 }}>Lo verás en Progreso → Calendario.</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 8 }}>Lo verás en Progreso → Calendario.</div>
           <button onClick={onClose} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 18, padding: 14 }}>Cerrar</button>
         </div>
       </Modal>
@@ -171,45 +172,45 @@ export function EntrenoVivoModal({ dayId, onClose }) {
       {/* progreso del día */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
         {lista.map((id, i) => (
-          <span key={id} onClick={() => irA(i)} title={state.exercises[id].name} style={{ flex: 1, height: 6, borderRadius: 4, cursor: 'pointer', background: guardados[id] ? '#A3E635' : i === idx ? T.cyan : 'rgba(255,255,255,0.18)' }} />
+          <span key={id} onClick={() => irA(i)} title={state.exercises[id].name} style={{ flex: 1, height: 6, borderRadius: 4, cursor: 'pointer', background: guardados[id] ? '#5EE6A5' : i === idx ? T.cyan : 'rgba(255,255,255,0.18)' }} />
         ))}
       </div>
 
       {timer && (
         <div className="card" data-testid="vivo-descanso" style={{ marginBottom: 12, textAlign: 'center', padding: 12, borderColor: 'rgba(var(--ac-rgb),0.5)' }}>
-          <div className="font-body" style={{ color: T.muted, fontSize: 12 }}>Descanso · {textoDescanso(descansoAct)}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13 }}>Descanso · {textoDescanso(descansoAct)}</div>
           <div className="font-display" style={{ fontSize: 44, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.1 }}>{fmtMS(resta)}</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 6 }}>
-            <button onClick={() => addTimer(15)} className="font-body btn btn-ghost" style={{ padding: '7px 12px', fontSize: 12 }}>+15 s</button>
-            <button onClick={stopTimer} className="font-body btn btn-ghost" style={{ padding: '7px 12px', fontSize: 12 }}>Saltar descanso</button>
+            <button onClick={() => addTimer(15)} className="font-body btn btn-ghost" style={{ padding: '7px 12px', fontSize: 13 }}>+15 s</button>
+            <button onClick={stopTimer} className="font-body btn btn-ghost" style={{ padding: '7px 12px', fontSize: 13 }}>Saltar descanso</button>
           </div>
         </div>
       )}
 
       <div className="card" style={{ padding: 16, borderLeft: '4px solid ' + color }}>
-        <div className="font-body" style={{ color, fontWeight: 800, fontSize: 12 }}>{catInfo(CATS, ex.cat).label} · ejercicio {idx + 1} de {lista.length}</div>
+        <div className="font-body" style={{ color, fontWeight: 700, fontSize: 13 }}>{catInfo(CATS, ex.cat).label} · ejercicio {idx + 1} de {lista.length}</div>
         <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>{ex.name}</div>
         <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
           {sets.map((x, i) => (
             <button key={i} onClick={() => setSerie(i)} className="font-body" style={{
-              minWidth: 40, height: 34, borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 13,
-              border: '1.5px solid ' + (i === nSerie ? T.cyan : 'rgba(140,170,255,0.3)'),
-              background: marcadas[i] ? 'rgba(163,230,53,0.22)' : i === nSerie ? 'rgba(var(--ac-rgb),0.15)' : 'transparent', color: '#FFFFFF',
+              minWidth: 40, height: 34, borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+              border: '1.5px solid ' + (i === nSerie ? T.cyan : 'var(--line2)'),
+              background: marcadas[i] ? 'rgba(94,230,165,0.22)' : i === nSerie ? 'rgba(var(--ac-rgb),0.15)' : 'transparent', color: '#FFFFFF',
             }}>{marcadas[i] ? '✓' : i + 1}</button>
           ))}
         </div>
         {pasos && (
           <div style={{ marginTop: 10 }}>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12, fontWeight: 700 }}>Ahora: <span data-testid="vivo-lado" style={{ color: T.cyan, fontWeight: 900, fontSize: 14 }}>{ladoAhora.texto}</span></div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13, fontWeight: 700 }}>Ahora: <span data-testid="vivo-lado" style={{ color: T.cyan, fontWeight: 700, fontSize: 14 }}>{ladoAhora.texto}</span></div>
             <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
               {pasos.map((p, k) => {
                 const hecho = k === 0 && !primerLadoPendiente;
                 const activo = k === (primerLadoPendiente ? 0 : 1);
                 return (
-                  <span key={k} className="font-body" style={{ padding: '6px 10px', borderRadius: 10, fontSize: 12.5, fontWeight: 800,
-                    color: activo ? '#06202B' : hecho ? '#ECFCCB' : T.dim,
-                    background: activo ? T.cyan : hecho ? 'rgba(163,230,53,0.25)' : 'transparent',
-                    border: '1.5px solid ' + (activo ? T.cyan : hecho ? '#A3E635' : 'rgba(140,170,255,0.3)') }}>
+                  <span key={k} className="font-body" style={{ padding: '6px 10px', borderRadius: 10, fontSize: 13.5, fontWeight: 700,
+                    color: activo ? '#06201B' : hecho ? '#ECFCCB' : T.dim,
+                    background: activo ? T.cyan : hecho ? 'rgba(94,230,165,0.25)' : 'transparent',
+                    border: '1.5px solid ' + (activo ? T.cyan : hecho ? '#5EE6A5' : 'var(--line2)') }}>
                     {hecho ? '✓ ' : ''}{p.texto}
                   </span>
                 );
@@ -217,16 +218,16 @@ export function EntrenoVivoModal({ dayId, onClose }) {
             </div>
           </div>
         )}
-        <div className="font-body" style={{ marginTop: 12, marginBottom: 12, color: tipo.soft, fontWeight: 800, fontSize: 15 }}>
+        <div className="font-body" style={{ marginTop: 12, marginBottom: 12, color: tipo.soft, fontWeight: 700, fontSize: 15 }}>
           {tipo.emoji} Serie {nSerie + 1} de {sets.length} · {tipo.label}
-          {antes && <span style={{ color: T.dim, fontWeight: 600, fontSize: 12 }}> · la última vez: {antes.reps === null ? '–' : antes.reps}×{antes.weight === null ? '–' : fmt(antes.weight, 2)} kg</span>}
+          {antes && <span style={{ color: T.dim, fontWeight: 600, fontSize: 13 }}> · la última vez: {antes.reps === null ? '–' : antes.reps}×{antes.weight === null ? '–' : fmt(antes.weight, 2)} kg</span>}
         </div>
 
         {s.tipo === 'drop' ? (
           (s.drops || []).map((d, j) => (
-            <div key={j} style={{ borderTop: j ? '1px solid rgba(140,170,255,0.14)' : 'none', paddingTop: j ? 10 : 0 }}>
-              <div className="font-body" style={{ color: T.muted, fontSize: 12, fontWeight: 700, textAlign: 'center' }}>Descenso {j + 1}</div>
-              <Grande etiqueta="Peso (kg)" valor={d.weight} pasos={[2.5, 1.25]} onChange={(v) => patchSet({ drops: s.drops.map((x, k) => (k === j ? { ...x, weight: v } : x)) })} />
+            <div key={j} style={{ borderTop: j ? '1px solid var(--line)' : 'none', paddingTop: j ? 10 : 0 }}>
+              <div className="font-body" style={{ color: T.muted, fontSize: 13, fontWeight: 700, textAlign: 'center' }}>Descenso {j + 1}</div>
+              <Grande etiqueta="Peso (kg)" valor={d.weight} pasos={[2.5, 1.25]} onChange={(v) => { patchSet({ drops: s.drops.map((x, k) => (k === j ? { ...x, weight: v } : x)) }); confirmarSerie(exId, nSerie); }} />
               <Grande etiqueta="Repeticiones" valor={d.reps} pasos={[1]} azul={serieAzul(ex, nSerie, hoyK)} onChange={(v) => patchSet({ drops: s.drops.map((x, k) => (k === j ? { ...x, reps: Math.round(v) } : x)) })} />
             </div>
           ))
@@ -239,29 +240,29 @@ export function EntrenoVivoModal({ dayId, onClose }) {
           </>
         )}
 
-        <button onClick={marcarSerie} data-testid="vivo-hecha" className="font-body btn" style={{ width: '100%', padding: 16, fontSize: 16, marginTop: 4, background: color, color: '#060913', boxShadow: '0 6px 20px ' + color + '55' }}>
+        <button onClick={marcarSerie} data-testid="vivo-hecha" className="font-body btn" style={{ width: '100%', padding: 16, fontSize: 16, marginTop: 4, background: 'var(--ac)', color: '#06201B' }}>
           {primerLadoPendiente
             ? '✓ ' + pasos[0].texto + ' hecho · descanso ' + textoDescanso(descansoTrasSerie({ tipo: s.tipo, unilateral: true, ladoPendiente: true }, prefs, ex.descansoLados)) + ', luego ' + pasos[1].texto
             : marcadas.filter(Boolean).length + (marcadas[nSerie] ? 0 : 1) >= sets.length && !guardados[exId] ? '✓ Última serie · guardar y descansar' : '✓ Serie hecha · descanso ' + fmtMS(tras * 1000)}
         </button>
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <button disabled={idx === 0} onClick={() => irA(idx - 1)} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '10px 6px' }}>‹ Anterior</button>
-          <button onClick={guardarYa} disabled={!!guardados[exId]} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '10px 6px' }}>{guardados[exId] ? 'Guardado ✓' : '💾 Guardar'}</button>
-          <button disabled={idx >= lista.length - 1} onClick={() => irA(idx + 1)} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '10px 6px' }}>Siguiente ›</button>
+          <button disabled={idx === 0} onClick={() => irA(idx - 1)} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 13.5, padding: '10px 6px' }}>‹ Anterior</button>
+          <button onClick={guardarYa} disabled={!!guardados[exId]} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 13.5, padding: '10px 6px' }}>{guardados[exId] ? 'Guardado ✓' : '💾 Guardar'}</button>
+          <button disabled={idx >= lista.length - 1} onClick={() => irA(idx + 1)} className="font-body btn btn-ghost" style={{ flex: 1, minWidth: 0, fontSize: 13.5, padding: '10px 6px' }}>Siguiente ›</button>
         </div>
-        <SugerenciaProgresion id={exId} compacta />
+        <SugerenciaProgresion id={exId} />
       </div>
       <button data-testid="vivo-terminar" className="font-body btn" onClick={() => {
         if (!confirmarFin) { setConfirmarFin(true); return; }
         // Solo se dan por guardados los ejercicios con todas sus series en azul (o ya guardados hoy)
-        const listos = lista.filter((id) => { const e = estadoRegistroHoy(state.exercises[id], hoyK); return e.listo || e.yaGuardado; });
+        const listos = autoDe(state).activo ? lista : lista.filter((id) => { const e = estadoRegistroHoy(state.exercises[id], hoyK); return e.listo || e.yaGuardado; });
         terminarEntreno(dayId, lista);
         if (timer) stopTimer();
         setGuardados(Object.fromEntries(listos.map((id) => [id, true])));
-      }} style={{ width: '100%', marginTop: 12, padding: 13, fontWeight: 900, fontSize: 14, border: '1.5px solid #A3E635', background: confirmarFin ? '#A3E635' : 'transparent', color: confirmarFin ? '#0B1500' : '#A3E635' }}>
-        {confirmarFin ? 'Toca otra vez para terminar · se guarda lo que falte' : '🏁 Terminar entreno'}
+      }} style={{ width: '100%', marginTop: 12, padding: 13, fontWeight: 700, fontSize: 14, border: '1.5px solid #5EE6A5', background: confirmarFin ? '#5EE6A5' : 'transparent', color: confirmarFin ? '#06201B' : '#5EE6A5' }}>
+        {confirmarFin ? 'Toca otra vez para terminar' : '🏁 Terminar entreno'}
       </button>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, textAlign: 'center', marginTop: 10, lineHeight: 1.5 }}>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', marginTop: 10, lineHeight: 1.5 }}>
         La pantalla se mantiene encendida mientras estás aquí. El descanso avisa aunque bloquees el móvil (en la app de Android).
       </div>
     </Modal>

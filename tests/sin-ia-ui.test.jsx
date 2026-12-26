@@ -61,7 +61,7 @@ describe('plan del día y diario', () => {
     expect(guardado().comida.diario[ymd(hoy)].some((e) => e.recetaId === guardado().comida.recetas[0].id)).toBe(true);
     expect(screen.queryByTestId('plan-pendiente')).toBeNull(); // ya no está pendiente
     expect(texto()).toContain(nombre); // ahora está en el diario
-    expect(screen.getByTestId('macros-dia').textContent).toMatch(/Hoy llevas/);
+    expect(screen.getByTestId('macros-dia').textContent).toMatch(/1635te quedan/);
   });
 });
 
@@ -91,16 +91,16 @@ describe('herramientas sin IA', () => {
     }
   });
 
-  test('Comida: Hoy, Semana, Recetas y Mi objetivo; el agua dentro de Hoy, debajo de las comidas', async () => {
+  test('Comida: Hoy, Semana, Compra, Recetas y Objetivo; el agua dentro de Hoy, debajo de las comidas', async () => {
     await montar();
     await tab('Comida');
     const apartados = Array.from(screen.getByTestId('comida-secciones').querySelectorAll('button')).map((b) => b.textContent);
-    expect(apartados).toEqual(['Hoy', 'Semana', 'Recetas', 'Mi objetivo']);
+    expect(apartados).toEqual(['Hoy', 'Semana', 'Compra', 'Recetas', 'Objetivo']);
     const agua = screen.getByTestId('agua');
     const ultimaComida = screen.getAllByText('🍳 Receta').slice(-1)[0];
     expect(ultimaComida.compareDocumentPosition(agua) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // los macros van arriba del todo, antes de los apartados
-    expect(screen.getByTestId('macros-dia').compareDocumentPosition(screen.getByTestId('comida-secciones')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // los macros van antes que las comidas
+    expect(screen.getByTestId('macros-dia').compareDocumentPosition(ultimaComida) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('Comida: "¿Qué tengo en casa?" encuentra recetas con lo que escribes', async () => {
@@ -119,7 +119,8 @@ describe('herramientas sin IA', () => {
     expect(effNutri(guardado()).plan.falta).toBe(false);
     expect(texto()).toContain('Lo que te queda hoy');
     expect(texto()).toMatch(/Kcal: /);
-    expect(texto()).toContain('Añadir');
+    await click(screen.getByRole('button', { name: 'Ver qué puedo comer' })); // a primera hora se abre a mano
+    expect(texto()).toContain('➕ Añadir');
   });
 
   test('Cardio: eliges el objetivo y añades uno de los 5 tipos', async () => {

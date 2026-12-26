@@ -72,7 +72,8 @@ export function buildShareObject(state, opts, fotos) {
   if (opts.nutricion) o.nutricion = { nutricion: state.nutricion, formulario: state.formulario, plan: state.comida.plan };
   if (opts.todo) {
     o.extra = { cardio: state.cardio, diana: state.diana, extras: state.extras, diario: state.comida.diario, agua: state.comida.agua, compra: state.comida.compra,
-      registro: state.registro, medidas: state.medidas, fotosProgreso: state.fotosProgreso, preferencias: state.preferencias, entrenosHechos: state.entrenosHechos };
+      compraLista: { compraExtra: state.comida.compraExtra, cocinar: state.comida.cocinar, compraPlan: state.comida.compraPlan, pasillos: state.comida.pasillos },
+      registro: state.registro, medidas: state.medidas, fotosProgreso: state.fotosProgreso, preferencias: state.preferencias, entrenosHechos: state.entrenosHechos, entrenosAuto: state.entrenosAuto, entrenosNo: state.entrenosNo };
   }
   if (opts.fotos && fotos) o.fotos = fotos;
   return o;
@@ -142,11 +143,13 @@ export function applyImport(prev, obj, mode) {
       if (x.cardio) next.cardio = x.cardio;
       if (x.diana) next.diana = antiguo ? { ...x.diana, estados: estadosV2(x.diana.estados) } : x.diana;
       if (x.extras) next.extras = x.extras;
-      next.comida = { ...next.comida, diario: x.diario || next.comida.diario, agua: x.agua || next.comida.agua, compra: x.compra || next.comida.compra };
+      next.comida = { ...next.comida, diario: x.diario || next.comida.diario, agua: x.agua || next.comida.agua, compra: x.compra || next.comida.compra, ...(x.compraLista && typeof x.compraLista === 'object' ? x.compraLista : {}) };
       if (x.registro) next.registro = x.registro;
       if (x.medidas) next.medidas = x.medidas;
       if (x.fotosProgreso) next.fotosProgreso = x.fotosProgreso;
       if (x.entrenosHechos) next.entrenosHechos = x.entrenosHechos;
+      if (x.entrenosAuto) next.entrenosAuto = x.entrenosAuto;
+      if (x.entrenosNo) next.entrenosNo = x.entrenosNo;
       // Preferencias: se traen las de la copia, pero los recordatorios se vuelven a programar en este móvil
       if (x.preferencias) next.preferencias = { ...x.preferencias, recordatorios: { ...(x.preferencias.recordatorios || {}), ids: (prev.preferencias && prev.preferencias.recordatorios && prev.preferencias.recordatorios.ids) || [] } };
     }

@@ -38,7 +38,7 @@ export function TimerModal({ timer, nowMs, startTimer, addTimer, stopTimer, onCl
           </div>
         ) : (
           <div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginBottom: 12 }}>Elige cuánto vas a descansar y toca para empezar:</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginBottom: 12 }}>Elige cuánto vas a descansar y toca para empezar:</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
               {presets.map((s) => (
                 <button key={s} onClick={() => startTimer(s)} className="font-body btn btn-primary" style={{ fontSize: 14, padding: '14px 4px' }}>{etiqueta(s)}</button>
@@ -50,7 +50,7 @@ export function TimerModal({ timer, nowMs, startTimer, addTimer, stopTimer, onCl
             </div>
           </div>
         )}
-        <div className="font-body" style={{ color: T.dim, fontSize: 11, lineHeight: 1.5, marginTop: 16, textAlign: 'left' }} data-testid="timer-aviso">
+        <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 16, textAlign: 'left' }} data-testid="timer-aviso">
           {avisoTexto(timer)}
           {' '}El tiempo se calcula con la hora real, así que no se descuadra.
         </div>

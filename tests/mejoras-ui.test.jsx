@@ -91,7 +91,7 @@ describe('2) calorías y sexo sincronizado', () => {
     guardarEstado();
     await montar();
     await tab('Comida');
-    await comida('Mi objetivo');
+    await comida('Objetivo');
     expect(texto()).toContain('2098 kcal');
     await click(screen.getAllByText('Mujer').slice(-1)[0]);
     expect(texto()).toContain('1849 kcal');
@@ -102,7 +102,7 @@ describe('2) calorías y sexo sincronizado', () => {
     await click(screen.getAllByText('Hombre')[0]);
     await click(btn('Guardar cambios')); // guarda y vuelve a la app
     if (screen.queryByText('✕ Cerrar')) await click(screen.getByText('✕ Cerrar'));
-    expect(screen.getByRole('tab', { name: 'Mi objetivo', selected: true })).toBeTruthy(); // vuelve al mismo apartado
+    expect(screen.getByRole('tab', { name: 'Objetivo', selected: true })).toBeTruthy(); // vuelve al mismo apartado
     expect(texto()).toContain('2098 kcal');
     sinBasura();
   });
@@ -111,14 +111,14 @@ describe('2) calorías y sexo sincronizado', () => {
     guardarEstado((st) => { st.formulario.grasaPct = 20; st.formulario.sexo = 'F'; });
     await montar();
     await tab('Comida');
-    await comida('Mi objetivo');
+    await comida('Objetivo');
     expect(screen.getByTestId('nota-masa-magra').textContent).toMatch(/masa magra.*60 kg.*1533 kcal/);
     cleanup();
     localStorage.clear();
     guardarEstado((st) => { st.formulario = { ...st.formulario, sexo: 'F', edad: 30, alturaCm: 160, actividad: 'sedentario' }; st.peso.historial = [{ id: 'a', date: '2026-10-20T10:00:00.000Z', kg: 55 }]; st.nutricion.ritmo = 'rapido'; });
     await montar();
     await tab('Comida');
-    await comida('Mi objetivo');
+    await comida('Objetivo');
     expect(texto()).toMatch(/por debajo del mínimo seguro/);
     expect(texto()).toContain('1239 kcal');
     sinBasura();

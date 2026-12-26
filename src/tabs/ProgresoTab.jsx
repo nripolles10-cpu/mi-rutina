@@ -24,7 +24,7 @@ export function EditRecordModal({ rec, title, unit, onSave, onClose }) {
         <LabeledNum label={'Valor (' + unit + ')'} value={val} onChange={setVal} suffix={unit} />
         <Label style={{ marginTop: 12 }}>Fecha</Label>
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="font-body inp" />
-        <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 6 }}>Si tu teclado no muestra calendario, escribe la fecha como AAAA-MM-DD.</div>
+        <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 6 }}>Si tu teclado no muestra calendario, escribe la fecha como AAAA-MM-DD.</div>
         <button disabled={val === null || !fecha} onClick={() => { onSave(val, fecha); onClose(); }} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 16 }}>Guardar cambios</button>
       </Card>
     </Modal>
@@ -69,12 +69,12 @@ export function PesoChartPanel({ big, st, setSt }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-        {RANGOS.map((r) => <Chip key={r[0]} active={st.range === r[0]} onClick={() => setSt({ ...st, range: r[0], selId: null })} style={{ padding: '6px 12px', fontSize: 12 }}>{r[1]}</Chip>)}
+        {RANGOS.map((r) => <Chip key={r[0]} active={st.range === r[0]} onClick={() => setSt({ ...st, range: r[0], selId: null })} style={{ padding: '6px 12px', fontSize: 13 }}>{r[1]}</Chip>)}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
         {st.range === 'mes' && <MiniBtn disabled={mIdx <= 0} onClick={() => goMonth(-1)}>‹</MiniBtn>}
-        <span className="font-body" style={{ color: '#E7EAF8', fontSize: 12.5, fontWeight: 700, textTransform: 'capitalize', minWidth: 130, textAlign: 'center' }}>{etiqueta}</span>
+        <span className="font-body mayus" style={{ color: '#F4F8F6', fontSize: 13.5, fontWeight: 700, minWidth: 130, textAlign: 'center' }}>{etiqueta}</span>
         {st.range === 'mes' && <MiniBtn disabled={mIdx >= months.length - 1} onClick={() => goMonth(1)}>›</MiniBtn>}
       </div>
 
@@ -82,27 +82,27 @@ export function PesoChartPanel({ big, st, setSt }) {
         {points.length >= 2 ? (
           <LineChartSVG points={points} color={T.cyan} height={big ? 320 : 200} selectedIndex={selIdx >= 0 ? selIdx : null} onPointClick={(i) => setSt({ ...st, selId: entries[i].id })} />
         ) : (
-          <div className="font-body" style={{ color: T.dim, fontSize: 12, textAlign: 'center', padding: '24px 10px' }}>Necesitas al menos 2 registros en este periodo para ver la curva.</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', padding: '24px 10px' }}>Necesitas al menos 2 registros en este periodo para ver la curva.</div>
         )}
       </div>
-      {st.range === 'mes' && months.length > 1 && <div className="font-body" style={{ color: T.dim, fontSize: 10.5, textAlign: 'center', marginBottom: 6 }}>Desliza el dedo sobre el gráfico (izquierda = mes anterior, derecha = mes siguiente)</div>}
+      {st.range === 'mes' && months.length > 1 && <div className="font-body" style={{ color: T.dim, fontSize: 12, textAlign: 'center', marginBottom: 6 }}>Desliza el dedo sobre el gráfico (izquierda = mes anterior, derecha = mes siguiente)</div>}
 
       {sel && (
         <div className="card" style={{ marginTop: 8, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
-            <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 15 }}>{fmt(sel.kg, 2) + ' kg'}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 11.5, textTransform: 'capitalize' }}>{fmtDateLong(sel.date)}</div>
+            <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>{fmt(sel.kg, 2) + ' kg'}</div>
+            <div className="font-body mayus" style={{ color: T.muted, fontSize: 13 }}>{fmtDateLong(sel.date)}</div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={() => setEditing({ id: sel.id, valor: sel.kg, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 12 }}>✏️ Editar</button>
-            <button onClick={askDelete} className="font-body btn btn-danger" style={{ padding: '7px 10px', fontSize: 12 }}>🗑️ Borrar</button>
+            <button onClick={() => setEditing({ id: sel.id, valor: sel.kg, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 13 }}>✏️ Editar</button>
+            <button onClick={askDelete} className="font-body btn btn-danger" style={{ padding: '7px 10px', fontSize: 13 }}>🗑️ Borrar</button>
           </div>
         </div>
       )}
-      {!sel && points.length >= 2 && <div className="font-body" style={{ color: T.dim, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Toca un punto para ver su fecha, editarlo o borrarlo</div>}
+      {!sel && points.length >= 2 && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', marginTop: 6 }}>Toca un punto para ver su fecha, editarlo o borrarlo</div>}
 
       {resumen && (
-        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(140,170,255,0.14)' }}>
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
           <SupRow label="Peso medio del periodo" value={fmt(resumen.media) + ' kg'} />
           <SupRow label={'Primer registro (' + fmtDateShort(resumen.primero.date) + ')'} value={fmt(resumen.primero.kg, 2) + ' kg'} />
           <SupRow label={'Último registro (' + fmtDateShort(resumen.ultimo.date) + ')'} value={fmt(resumen.ultimo.kg, 2) + ' kg'} />
@@ -129,24 +129,24 @@ export function ObjetivoPesoEditor({ actual, onClose }) {
   let pista = null;
   if (v.ok && v.kg && actual) pista = v.kg < actual ? 'Bajar ' + fmt(Math.round((actual - v.kg) * 10) / 10) + ' kg' : v.kg > actual ? 'Subir ' + fmt(Math.round((v.kg - actual) * 10) / 10) + ' kg' : 'Es tu peso actual';
   return (
-    <div data-testid="objetivo-peso-editor" style={{ background: 'rgba(7,11,22,0.7)', border: '1px solid rgba(var(--ac-rgb),0.35)', borderRadius: 14, padding: 12, marginBottom: 12 }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 13, marginBottom: 8 }}>🎯 ¿A qué peso quieres llegar?</div>
+    <div data-testid="objetivo-peso-editor" style={{ background: 'var(--caja2)', border: '1px solid rgba(var(--ac-rgb),0.35)', borderRadius: 14, padding: 12, marginBottom: 12 }}>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13, marginBottom: 8 }}>🎯 ¿A qué peso quieres llegar?</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1 }}>
           <input type="text" inputMode="decimal" autoFocus value={txt} placeholder="ej. 78,5" aria-label="Objetivo de peso en kg"
             onChange={(e) => { setTxt(e.target.value); setError(null); }}
             onKeyDown={(e) => { if (e.key === 'Enter') guardar(txt); }}
             className="font-body inp" style={{ fontSize: 15, paddingRight: 36 }} />
-          <span className="font-body" style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: T.dim, fontSize: 12 }}>kg</span>
+          <span className="font-body" style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: T.dim, fontSize: 13 }}>kg</span>
         </div>
         <button onClick={() => guardar(txt)} className="font-body btn btn-primary" style={{ padding: '10px 14px' }}>Guardar</button>
       </div>
-      <div className="font-body" style={{ fontSize: 11.5, marginTop: 6, color: error ? '#FCA5A5' : T.dim, lineHeight: 1.4 }}>
+      <div className="font-body" style={{ fontSize: 13, marginTop: 6, color: error ? '#FCA5A5' : T.dim, lineHeight: 1.4 }}>
         {error || pista || ('Entre ' + OBJETIVO_PESO_MIN + ' y ' + OBJETIVO_PESO_MAX + ' kg. Se usa también en Ajustes y en la calculadora.')}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        {state.peso.objetivoKg ? <button onClick={() => guardar(null)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12.5, color: '#FCA5A5' }}>Quitar objetivo</button> : null}
-        <button onClick={onClose} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12.5 }}>Cancelar</button>
+        {state.peso.objetivoKg ? <button onClick={() => guardar(null)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5, color: '#FCA5A5' }}>Quitar objetivo</button> : null}
+        <button onClick={onClose} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
       </div>
     </div>
   );
@@ -179,10 +179,10 @@ export function PesoCard() {
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>⚖️ Peso corporal</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button onClick={() => setEditObj(!editObj)} title="Cambiar el objetivo de peso" className="font-body"
-            style={{ background: 'rgba(var(--ac-rgb),0.08)', border: '1px dashed rgba(var(--ac-rgb),0.45)', borderRadius: 999, padding: '3px 8px', color: 'var(--ac-claro)', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            style={{ background: 'rgba(var(--ac-rgb),0.08)', border: '1px dashed rgba(var(--ac-rgb),0.45)', borderRadius: 999, padding: '3px 8px', color: 'var(--ac-claro)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             {peso.objetivoKg ? '🎯 ' + fmt(peso.objetivoKg, 2) + ' kg' : '🎯 Objetivo'}
           </button>
-          <button onClick={() => setBig(true)} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 12 }}>⤢ Ampliar</button>
+          <button onClick={() => setBig(true)} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13 }}>⤢ Ampliar</button>
         </div>
       </div>
 
@@ -190,13 +190,13 @@ export function PesoCard() {
 
       <div style={{ display: 'flex', gap: 22, marginBottom: 8 }}>
         <div>
-          <div className="font-body" style={{ color: T.dim, fontSize: 11 }}>Actual</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>Actual</div>
           <div className="font-display" style={{ color: T.text, fontSize: 32, fontWeight: 700, lineHeight: 1.1 }}>{actual ? fmt(actual, 2) + ' kg' : '—'}</div>
         </div>
         {hace30 !== null && (
           <div>
-            <div className="font-body" style={{ color: T.dim, fontSize: 11 }}>Últimos 30 días</div>
-            <div className="font-body" style={{ color: actual < hace30 ? '#A3E635' : actual > hace30 ? '#FBBF24' : T.muted, fontWeight: 800, fontSize: 16, marginTop: 6 }}>
+            <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>Últimos 30 días</div>
+            <div className="font-body" style={{ color: actual < hace30 ? '#5EE6A5' : actual > hace30 ? '#F5B54A' : T.muted, fontWeight: 700, fontSize: 16, marginTop: 6 }}>
               {(actual - hace30 > 0 ? '+' : '') + fmt(Math.round((actual - hace30) * 10) / 10) + ' kg'}
             </div>
           </div>
@@ -213,12 +213,12 @@ export function PesoCard() {
       </div>
 
       {bmi !== null && (
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(140,170,255,0.14)' }}>
-          <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+          <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5 }}>
             <span style={{ color: T.muted }}>IMC (kg/m²)</span>
-            <span style={{ color: T.text, fontWeight: 800 }}>{bmi.toFixed(1)} · <span style={{ color: bmiCat.color }}>{bmiCat.label}</span></span>
+            <span style={{ color: T.text, fontWeight: 700 }}>{bmi.toFixed(1)} · <span style={{ color: bmiCat.color }}>{bmiCat.label}</span></span>
           </div>
-          <div className="font-body" style={{ color: T.dim, fontSize: 10.5, marginTop: 5, lineHeight: 1.5 }}>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 5, lineHeight: 1.5 }}>
             El IMC no distingue músculo de grasa — con tu nivel de entrenamiento es normal marcar "sobrepeso" sin que sea grasa de más.
           </div>
         </div>
@@ -243,19 +243,19 @@ export function SeriesSemanalesCard() {
 
   return (
     <Card style={{ marginBottom: 18 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
         Cada serie efectiva cuenta 1 (top set, back-off, rest-pause y dropset). El calentamiento y la aproximación no cuentan. Cada ejercicio cuenta solo para el músculo que le asignas; las partes (pectoral superior, hombro lateral y posterior, espalda alta) suman en su grupo.
       </div>
       <div style={{ marginBottom: 14 }}>
-        <div className="font-body" style={{ color: T.dim, fontSize: 11 }}>Total semanal</div>
+        <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>Total semanal</div>
         <div className="font-display" style={{ color: T.text, fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{fmt(total)} series</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map((r) => (
           <div key={r.key}>
-            <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, marginBottom: 4 }}>
+            <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13.5, marginBottom: 4 }}>
               <span style={{ color: T.text, fontWeight: 600 }}>{r.emoji} {r.label}</span>
-              <span style={{ color: r.sets > 0 ? T.cyan : T.dim, fontWeight: 800 }}>{fmt(r.sets)}</span>
+              <span style={{ color: r.sets > 0 ? T.cyan : T.dim, fontWeight: 700 }}>{fmt(r.sets)}</span>
             </div>
             <Bar pct={(r.sets / maxV) * 100} color={T.cyan} height={10} />
           </div>
@@ -274,7 +274,7 @@ export function ObjetivosMusculoCard() {
   const ignorados = filas.reduce((a, f) => a + prog[f.key].ignorados, 0);
   return (
     <Card style={{ marginBottom: 18 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
         Para cada músculo: media de (tu mejor marca ÷ objetivo) de sus ejercicios, con tope del 100 %, y cuántos kg te faltan de media.
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -283,18 +283,18 @@ export function ObjetivosMusculoCard() {
           const p = prog[k];
           return (
             <div key={k}>
-              <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12.5, marginBottom: 4, gap: 8 }}>
+              <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 13.5, marginBottom: 4, gap: 8 }}>
                 <span style={{ color: T.text, fontWeight: 600 }}>{f.emoji} {f.label}</span>
                 {p.pct === null
                   ? <span style={{ color: T.dim, fontWeight: 600 }}>sin objetivos</span>
-                  : <span style={{ color: T.cyan, fontWeight: 800 }}>{Math.round(p.pct)} % <span style={{ color: T.muted, fontWeight: 600 }}>· faltan {p.falta > 0 ? fmt(p.falta) + ' kg' : '0 kg'}</span></span>}
+                  : <span style={{ color: T.cyan, fontWeight: 700 }}>{Math.round(p.pct)} % <span style={{ color: T.muted, fontWeight: 600 }}>· faltan {p.falta > 0 ? fmt(p.falta) + ' kg' : '0 kg'}</span></span>}
               </div>
               {p.pct !== null && <Bar pct={p.pct} color={T.cyan} height={10} />}
             </div>
           );
         })}
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 12, lineHeight: 1.5 }}>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 12, lineHeight: 1.5 }}>
         Los ejercicios sin objetivo numérico (como «Máquina entera» o «Maxearla») no se tienen en cuenta{ignorados ? ' (' + ignorados + ' ahora mismo)' : ''}.
       </div>
     </Card>

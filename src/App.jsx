@@ -5,7 +5,7 @@ import { GlobalStyle } from './components/GlobalStyle.jsx';
 import { TimerModal } from './components/TimerModal.jsx';
 import { ConfirmDialog, GymContext, Toast } from './components/ui.jsx';
 import { aplicarCatalogo } from './data/catalog.js';
-import { BG_IMAGE, T, aplicarTema } from './data/theme.js';
+import { T, aplicarTema } from './data/theme.js';
 import defaultData from './data/defaultData.json';
 import { Native, NOTIF_ID_DESCANSO } from './native/index.js';
 import { handleBack, useBackHandler } from './native/back.js';
@@ -15,13 +15,18 @@ import { AjustesScreen } from './tabs/Ajustes.jsx';
 import { ComidaTab } from './tabs/ComidaTab.jsx';
 import { DianaFisicaTab } from './tabs/DianaTab.jsx';
 import { ExtrasTab } from './tabs/ExtrasTab.jsx';
+import { HoyTab } from './tabs/HoyTab.jsx';
+import { MasTab } from './tabs/MasTab.jsx';
+import { Icono } from './components/Icono.jsx';
 import { ProgresoTab } from './tabs/ProgresoTab.jsx';
 import { EntrenoTab } from './tabs/EntrenoTab.jsx';
 import { stateFromDefaults } from './utils/defaults.js';
 import { clone, fmt, fmtMS, uid, ymd } from './utils/format.js';
 import { idZonaNueva } from './utils/medidasZonas.js';
 import { aplicarObjetivoPeso, pesoActualDe } from './utils/peso.js';
+import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
+import { marcaCopia, tocaCopia } from './utils/copias.js';
 import { applyImport } from './utils/share.js';
 import { activeExerciseIds, bestSerie1, computeScore, normalizeSet } from './utils/training.js';
 
@@ -70,7 +75,10 @@ export function App() {
   useEffect(() => {
     Native.onSaveError((msg) => showToast(msg, 'warn', 7000));
     const res = readInitialState();
-    const initial = res.state;
+    // Cada día se empieza en Hoy; si vuelves el mismo día (por ejemplo entre series), sigues donde estabas
+    const hoyK = ymd(new Date());
+    const m0 = res.state.meta || {};
+    const initial = { ...res.state, meta: { ...m0, activeTab: m0.tabFecha === hoyK ? m0.activeTab : 'hoy', tabFecha: hoyK } };
     noSaveRef.current = !!res.sinGuardar;
     stateRef.current = initial;
     setState(initial);
@@ -243,9 +251,10 @@ export function App() {
   }, [commit]);
 
   const setActiveDay = useCallback((dayId) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeDay: dayId } })); }, [commit]);
-  const setActiveTab = useCallback((tab) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: tab } })); }, [commit]);
+  const setActiveTab = useCallback((tab) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: tab, tabFecha: ymd(new Date()) } })); }, [commit]);
   // Entreno → Rutina: dentro de un día o en la lista. Dura la sesión (al abrir la app se empieza en la lista).
   const [dentroDia, setDentroDia] = useState(false);
+  const [ancla, setAncla] = useState(null); // apartado de Recursos al que se entra desde Más
   const toggleEditMode = useCallback(() => { commit((prev) => ({ ...prev, meta: { ...prev.meta, editMode: !prev.meta.editMode } })); }, [commit]);
   const setPreferencia = useCallback((patch) => {
     commit((prev) => ({ ...prev, preferencias: { ...(prev.preferencias || {}), ...patch } }));
@@ -347,6 +356,13 @@ export function App() {
   const terminarEntreno = useCallback((dayId, ids) => {
     const prev = stateRef.current;
     const hoyK = ymd(new Date());
+    if (autoDe(prev).activo) {
+      // Con el registro automático, terminar guarda el entreno entero: lo que no hayas tocado, con sus pesos de siempre
+      const listo = cerrarDia(prev, hoyK, dayId, new Date(), 'cerrado');
+      setState(listo); persistNow(listo);
+      showToast('🏁 ¡Entreno terminado y guardado!', 'pr');
+      return (ids || []).length;
+    }
     const exercises = { ...prev.exercises };
     let guardados = 0;
     (ids || []).forEach((id) => {
@@ -371,6 +387,78 @@ export function App() {
   const marcarEntrenoHecho = useCallback((dayId) => {
     commit((prev) => ({ ...prev, entrenosHechos: normalizarEntrenosHechos({ ...(prev.entrenosHechos || {}), [ymd(new Date())]: dayId }) }));
   }, [commit]);
+
+  /* ---------- registro automático del entreno (utils/auto.js) ---------- */
+  const revisar = useCallback(() => {
+    const prev = stateRef.current;
+    if (!prev) return;
+    const r = revisarEntrenos(prev, new Date());
+    if (r.state !== prev) commit((s) => (s === prev ? r.state : s));
+    if (r.records.length) showToast('🏆 ¡Nuevo récord en ' + r.records.join(' y ') + '!', 'pr');
+    else if (r.nuevo) showToast('Entreno de hoy detectado: se va guardando solo ✓');
+  }, [commit, showToast]);
+  // Un segundo y medio después del último cambio en los ejercicios se guarda lo de hoy, sin tocar nada
+  const ejercicios = state && state.exercises;
+  useEffect(() => {
+    if (!ejercicios) return undefined;
+    const t = setTimeout(revisar, 1500);
+    return () => clearTimeout(t);
+  }, [ejercicios, revisar]);
+  // Al salir de la app se guarda antes de cerrar; al volver (y cada pocos minutos) se comprueba si ha llegado la hora
+  useEffect(() => {
+    const onVis = () => { revisar(); if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVis);
+    const quitar = Native.onAppStateChange((activa) => { revisar(); if (!activa) flush(); });
+    const iv = setInterval(revisar, 5 * 60000);
+    return () => { document.removeEventListener('visibilitychange', onVis); quitar(); clearInterval(iv); };
+  }, [revisar, flush]);
+  const heEntrenado = useCallback((fecha, dayId) => {
+    commitDeshacible((prev) => cerrarDia(prev, fecha, dayId, new Date(), 'cerrado'), 'Entreno registrado ✓');
+  }, [commitDeshacible]);
+  const noHeIdo = useCallback((fecha) => {
+    commitDeshacible((prev) => quitarEntreno(prev, fecha), 'Quitado: ese día no cuenta como entreno');
+  }, [commitDeshacible]);
+  const alternarSaltado = useCallback((id) => { commit((prev) => saltarEjercicio(prev, id, ymd(new Date()))); }, [commit]);
+  const verApuntados = useCallback(() => { commit((prev) => marcarVistos(prev)); }, [commit]);
+  // Botones del aviso de la noche
+  useEffect(() => Native.onAvisoEntreno(({ accion, extra }) => {
+    const st = stateRef.current;
+    if (!st || !(st.days || []).some((d) => d.id === extra.dayId)) return;
+    if (accion === 'si') heEntrenado(extra.fecha, extra.dayId);
+    else if (accion === 'no') noHeIdo(extra.fecha);
+    else commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: 'hoy' } }));
+  }), [heEntrenado, noHeIdo, commit]);
+  // El aviso se reprograma cuando cambian los días, los entrenos hechos o los ajustes
+  const claveAvisos = state ? JSON.stringify([state.preferencias.auto, state.entrenosHechos, state.entrenosNo, state.days.map((d) => [d.id, d.label, d.semana])]) : '';
+  useEffect(() => {
+    if (!claveAvisos || !Native.isNative()) return undefined;
+    const t = setTimeout(() => { Native.programarAvisosEntreno(avisosDeEntreno(stateRef.current, new Date())); }, 800);
+    return () => clearTimeout(t);
+  }, [claveAvisos]);
+
+  /* ---------- copia de seguridad automática (una por semana, se guardan las 4 últimas) ---------- */
+  const copiando = useRef(false);
+  const hacerCopiaAuto = useCallback(async (forzar) => {
+    const st = stateRef.current;
+    const c = st && st.preferencias && st.preferencias.copiaAuto;
+    if (!c || copiando.current || noSaveRef.current || !Native.isNative() || (!forzar && (!c.activa || !tocaCopia(c.ultima, Date.now())))) return null;
+    copiando.current = true;
+    try {
+      const r = await Native.guardarCopia('mi-rutina-' + marcaCopia(new Date()) + '.json', JSON.stringify(st));
+      const archivos = r.ok ? c.archivos.concat([r.ruta]) : c.archivos;
+      const viejos = archivos.slice(0, Math.max(0, archivos.length - 4));
+      for (const f of viejos) await Native.borrarCopia(f);
+      commit((prev) => ({ ...prev, preferencias: { ...prev.preferencias, copiaAuto: {
+        ...prev.preferencias.copiaAuto, archivos: archivos.slice(-4), ultima: r.ok ? new Date().toISOString() : c.ultima, error: r.ok ? null : (r.error || 'error') } } }));
+      return r;
+    } finally { copiando.current = false; }
+  }, [commit]);
+  useEffect(() => {
+    if (!ejercicios) return undefined;
+    const t = setTimeout(() => hacerCopiaAuto(false), 6000);
+    const quitar = Native.onAppStateChange((activa) => { if (activa) hacerCopiaAuto(false); });
+    return () => { clearTimeout(t); quitar(); };
+  }, [!!ejercicios, hacerCopiaAuto]);
 
   const logPeso = useCallback((kg) => {
     const prevState = stateRef.current;
@@ -628,7 +716,7 @@ export function App() {
   }, [timer, showToast]);
 
   if (!state) {
-    return <div style={{ background: T.bg, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="font-display" style={{ color: T.text, fontSize: 24, fontWeight: 700, letterSpacing: '0.06em' }}>CARGANDO TU RUTINA…</div></div>;
+    return <div style={{ background: T.bg, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="font-display" style={{ color: T.text, fontSize: 24, fontWeight: 700, letterSpacing: '-0.01em' }}>CARGANDO TU RUTINA…</div></div>;
   }
 
   // Los músculos del usuario son el catálogo que usa toda la pantalla (selector, colores, Diana…)
@@ -645,71 +733,82 @@ export function App() {
     suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
-    dentroDia, setDentroDia,
+    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, hacerCopiaAuto, ancla, setAncla, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [
-    { id: 'rutina', label: 'Entreno', emoji: '🏋️' },
-    { id: 'progreso', label: 'Progreso', emoji: '📊' },
-    { id: 'comida', label: 'Comida', emoji: '🍽️' },
-    { id: 'fisico', label: 'Diana', emoji: '🎯' },
-    { id: 'extras', label: 'Recursos', emoji: '🧰' },
+    { id: 'hoy', label: 'Hoy', icono: 'hoy' },
+    { id: 'rutina', label: 'Entreno', icono: 'pesa' },
+    { id: 'comida', label: 'Comida', icono: 'comida' },
+    { id: 'progreso', label: 'Progreso', icono: 'grafica' },
+    { id: 'mas', label: 'Más', icono: 'mas' },
   ];
+  const TITULOS = { rutina: 'Entreno', comida: 'Comida', progreso: 'Progreso', mas: 'Más', fisico: 'Diana', extras: 'Recursos' };
   const editando = !!state.meta.editMode;
   const tab = state.meta.activeTab;
+  const deMas = tab === 'fisico' || tab === 'extras';
+
+  const enPortada = tab === 'hoy';
+  const boton = enPortada ? { background: 'rgba(11,22,21,0.72)' } : undefined;
+  const botones = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+      <button onClick={toggleEditMode} title={editando ? 'Bloquear edición' : 'Desbloquear edición'} aria-label={editando ? 'Bloquear edición' : 'Desbloquear edición'} aria-pressed={editando} className="font-body hbtn"
+        style={editando ? { background: '#F5B54A', color: '#2A1B00' } : boton}><Icono n={editando ? 'abierto' : 'candado'} size={20} /></button>
+      <button onClick={() => setTimerOpen(true)} title="Descanso entre series" aria-label="Descanso entre series" className="font-body hbtn num" style={timer ? { width: 'auto', padding: '0 14px', gap: 6, fontSize: 15, background: 'var(--ac)', color: '#06201B' } : boton}><Icono n="reloj" size={20} />{timer ? fmtMS(timer.end - nowMs) : ''}</button>
+      <button onClick={() => setScreen('settings')} title="Ajustes" aria-label="Ajustes" className="font-body hbtn" style={boton}><Icono n="ajustes" size={20} /></button>
+    </div>
+  );
 
   return (
     <GymContext.Provider value={ctx}>
       <GlobalStyle />
-      <div style={{ height: '100%', maxWidth: 460, margin: '0 auto', position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }} className="font-body">
-        <div style={{ position: 'absolute', inset: 0, zIndex: 0, backgroundImage: 'linear-gradient(to bottom, rgba(6,9,19,0.50), rgba(6,9,19,0.90) 55%, #060913 94%), url(' + BG_IMAGE + ')', backgroundSize: 'cover', backgroundPosition: 'center 35%' }} />
-        <div className="bg-grid" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }} />
-
+      <div style={{ height: '100%', maxWidth: 460, margin: '0 auto', position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: T.text }} className="font-body">
         <Toast toast={toast} />
         <ConfirmDialog dlg={confirmDlg} onClose={() => setConfirmDlg(null)} />
         {!String(state.formulario.nombre || '').trim() && <Bienvenida />}
         {timerOpen && <TimerModal timer={timer} nowMs={nowMs} startTimer={startTimer} addTimer={addTimer} stopTimer={stopTimer} onClose={() => setTimerOpen(false)} />}
 
         {screen === 'settings' ? (
-          <div className="gt-scroll" style={{ position: 'relative', zIndex: 1, overflowY: 'auto', flex: 1, paddingBottom: 'calc(var(--safe-bottom) + var(--kb-pad, 0px))' }}>
+          <div className="gt-scroll" style={{ overflowY: 'auto', flex: 1, paddingBottom: 'calc(var(--safe-bottom) + var(--kb-pad, 0px))' }}>
             <div style={{ padding: 'calc(14px + var(--safe-top)) 16px 0', display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={() => setScreen('main')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', borderStyle: 'solid' }}>✕ Cerrar</button>
+              <button onClick={() => setScreen('main')} className="font-body btn btn-ghost" style={{ padding: '8px 14px', borderRadius: 999 }}>✕ Cerrar</button>
             </div>
             <AjustesScreen onClose={() => setScreen('main')} />
           </div>
         ) : (
           <>
-            <div style={{ position: 'relative', zIndex: 1, padding: 'calc(14px + var(--safe-top)) 14px 6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: 8 }}>
-              <div className="font-display" style={{ fontSize: 'clamp(19px, 6.4vw, 26px)', fontWeight: 700, letterSpacing: '0.07em', color: '#FFFFFF', textShadow: '0 0 14px rgba(var(--ac-rgb),0.55)', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>MI RUTINA 💪</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <button onClick={toggleEditMode} title={editando ? 'Bloquear edición' : 'Desbloquear edición'} aria-label={editando ? 'Bloquear edición' : 'Desbloquear edición'} aria-pressed={editando} className="font-body hbtn"
-                  style={editando ? { borderColor: '#FBBF24', background: 'rgba(251,191,36,0.18)', boxShadow: '0 0 14px rgba(251,191,36,0.35)' } : undefined}>{editando ? '🔓' : '🔒'}</button>
-                <button onClick={() => setTimerOpen(true)} title="Descanso entre series" className="font-body hbtn" style={timer ? { width: 'auto', padding: '0 8px', fontSize: 12, borderColor: T.cyan, color: '#FFFFFF' } : undefined}>⏱️{timer ? ' ' + fmtMS(timer.end - nowMs) : ''}</button>
-                <button onClick={() => setScreen('settings')} title="Ajustes" className="font-body hbtn">⚙️</button>
+            {!enPortada && (
+              <div style={{ padding: 'calc(14px + var(--safe-top)) 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  {deMas && <button onClick={() => setActiveTab('mas')} aria-label="Volver a Más" className="hbtn"><Icono n="chevron" size={20} style={{ transform: 'rotate(180deg)' }} /></button>}
+                  <h1 className="font-display" style={{ margin: 0, fontSize: 29, fontWeight: 780, letterSpacing: '-0.025em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{TITULOS[tab]}</h1>
+                </div>
+                {botones}
               </div>
-            </div>
+            )}
 
-            <div className="gt-scroll" style={{ position: 'relative', zIndex: 1, padding: '4px 16px calc(84px + var(--kb-pad, 0px))', overflowY: 'auto', flex: 1, minHeight: 0 }}>
-              <AvisoCopiaWeb />
+            <div key={tab} className="gt-scroll" style={{ padding: '0 16px calc(24px + var(--kb-pad, 0px))', overflowY: 'auto', overflowX: 'hidden', flex: 1, minHeight: 0 }}>
+              {!enPortada && <AvisoCopiaWeb />}
+              {tab === 'hoy' && <HoyTab botones={botones} />}
               {tab === 'rutina' && <EntrenoTab />}
               {tab === 'progreso' && <ProgresoTab />}
               {tab === 'fisico' && <DianaFisicaTab />}
               {tab === 'comida' && <ComidaTab />}
               {tab === 'extras' && <ExtrasTab />}
+              {tab === 'mas' && <MasTab />}
             </div>
 
-            <div style={{ position: 'relative', zIndex: 1, flexShrink: 0, background: 'rgba(6,9,19,0.9)', WebkitBackdropFilter: 'blur(12px)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(140,170,255,0.2)', display: 'flex', padding: '8px 6px calc(8px + var(--safe-bottom))' }}>
+            <nav style={{ flexShrink: 0, background: 'var(--caja)', borderTop: '1px solid var(--line)', display: 'flex', padding: '6px 4px calc(6px + var(--safe-bottom))' }}>
               {TABS.map((t) => {
-                const active = tab === t.id;
+                const active = tab === t.id || (t.id === 'mas' && deMas);
                 return (
-                  <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 2px', cursor: 'pointer', position: 'relative' }}>
-                    {active && <span style={{ position: 'absolute', top: -9, width: 28, height: 3, borderRadius: 3, background: T.grad, boxShadow: '0 0 12px rgba(var(--ac-rgb),0.9)' }} />}
-                    <span style={{ fontSize: 20, opacity: active ? 1 : 0.5, filter: active ? 'drop-shadow(0 0 8px rgba(var(--ac-rgb),0.7))' : 'none', transform: active ? 'scale(1.12)' : 'none', transition: 'all .15s' }}>{t.emoji}</span>
-                    <span className="font-body" style={{ fontSize: 10.5, fontWeight: 700, color: active ? '#FFFFFF' : '#6F7A96' }}>{t.label}</span>
+                  <button key={t.id} onClick={() => setActiveTab(t.id)} aria-current={active ? 'page' : undefined} style={{ flex: 1, minWidth: 0, minHeight: 54, background: 'transparent', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 0, cursor: 'pointer', color: active ? 'var(--ac)' : 'var(--dim)' }}>
+                    <Icono n={t.icono} size={24} grosor={active ? 2.2 : 1.8} />
+                    <span className="font-body" style={{ fontSize: 13, fontWeight: 650 }}>{t.label}</span>
                   </button>
                 );
               })}
-            </div>
+            </nav>
           </>
         )}
       </div>

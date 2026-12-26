@@ -2,7 +2,8 @@ import { APP_VERSION, CATS, MUSCULOS_POR_DEFECTO, TAB_IDS, catReserva, mapaMuscu
 import { RECETAS_NUEVAS_V10, RECETAS_NUEVAS_V8 } from '../data/recetas.js';
 import { CARDIO, DAYS_SEED, SEED_EXERCISES } from '../data/seed.js';
 import { defaultComida, normalizeAgua, normalizeRecetas } from '../utils/comida.js';
-import { clone, stripAcc, uid } from '../utils/format.js';
+import { normalizarCompra } from '../utils/compra.js';
+import { clone, stripAcc, uid, ymd } from '../utils/format.js';
 import { normalizeSet } from '../utils/training.js';
 import { normalizarZonas } from '../utils/medidasZonas.js';
 
@@ -48,6 +49,25 @@ export function normalizarEntrenosHechos(x) {
   const out = {};
   Object.keys(x).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof x[k] === 'string' && x[k]).sort().slice(-400).forEach((k) => { out[k] = x[k]; });
   return out;
+}
+
+// Marcas por fecha: { 'AAAA-MM-DD': valor }. Se quedan las últimas 90.
+export function normalizarMarcasFecha(x, validos) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return {};
+  const out = {};
+  Object.keys(x).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && (validos ? validos.includes(x[k]) : x[k] === true)).sort().slice(-90).forEach((k) => { out[k] = x[k]; });
+  return out;
+}
+
+// Registro automático del entreno (utils/auto.js). "desde" evita apuntar días anteriores a tener esta función.
+export function normalizarAuto(a) {
+  const x = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
+  const fecha = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  return {
+    activo: x.activo !== false, sinTocar: x.sinTocar !== false, aviso: x.aviso !== false,
+    hora: typeof x.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.hora) ? x.hora : '22:00',
+    desde: fecha(x.desde) || ymd(new Date()), pausaHasta: fecha(x.pausaHasta),
+  };
 }
 
 // Movilidad: el vídeo y, como el cardio, días concretos o cuántos días a la semana, y los días hechos
@@ -123,7 +143,7 @@ export function aplicarMusculosV2(s) {
 
 export const SECCIONES_PROGRESO_IDS = ['analisis', 'cuerpo', 'logros']; // el calendario ya está siempre a la vista
 
-export const TEMAS = ['cian', 'violeta', 'verde', 'fuego'];
+export const TEMAS = ['cian', 'azul', 'violeta', 'verde', 'fuego'];
 export const TAMANOS_LETRA = ['pequena', 'normal', 'grande', 'muygrande'];
 export const MEDIDAS_TIPOS = ['cintura', 'cadera', 'pecho', 'brazo', 'muslo', 'gemelo', 'cuello', 'grasa'];
 
@@ -135,6 +155,8 @@ export function preferenciasPorDefecto() {
     objetivoDiasSemana: 3, // para la racha semanal
     descarga: { activa: false, cadaSemanas: 6, inicio: null },
     recordatorios: { activos: false, dias: [0, 2, 4], hora: '18:00', ids: [] },
+    auto: normalizarAuto(null),
+    copiaAuto: { activa: true, ultima: null, archivos: [], error: null }, // copia de seguridad en el móvil, sola
   };
 }
 
@@ -160,6 +182,12 @@ export function normalizarPreferencias(p) {
     dias: Array.isArray(r.dias) ? r.dias.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n <= 6 && a.indexOf(n) === i).sort() : d.recordatorios.dias,
     hora: typeof r.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.hora) ? r.hora : '18:00',
     ids: Array.isArray(r.ids) ? r.ids.filter((n) => Number.isInteger(n)) : [],
+  };
+  out.auto = normalizarAuto(x.auto);
+  const ca = x.copiaAuto && typeof x.copiaAuto === 'object' ? x.copiaAuto : {};
+  out.copiaAuto = {
+    activa: ca.activa !== false, ultima: typeof ca.ultima === 'string' ? ca.ultima : null,
+    archivos: Array.isArray(ca.archivos) ? ca.archivos.filter((f) => typeof f === 'string') : [], error: typeof ca.error === 'string' ? ca.error : null,
   };
   return out;
 }
@@ -221,7 +249,9 @@ export function buildInitialState() {
     medidas: { historial: [], zonas: normalizarZonas(null, []) },
     fotosProgreso: [],
     entrenosHechos: {},
-    meta: { activeTab: 'rutina', activeDay: 'piernaA', editMode: false, progresoSec: 'analisis', entrenoSec: 'rutina', comidaSec: 'hoy', musculosVersion: MUSCULOS_VERSION },
+    entrenosAuto: {},
+    entrenosNo: {},
+    meta: { activeTab: 'hoy', activeDay: 'piernaA', editMode: false, progresoSec: 'analisis', entrenoSec: 'rutina', comidaSec: 'hoy', musculosVersion: MUSCULOS_VERSION },
   });
 }
 
@@ -275,6 +305,7 @@ export function normalizeCurrent(loaded, seed, appVersion) {
     plan: c.plan && typeof c.plan === 'object' ? c.plan : {},
     compra: c.compra && typeof c.compra === 'object' ? c.compra : {},
     agua: normalizeAgua(c.agua),
+    ...normalizarCompra(c),
   };
   next.preferencias = normalizarPreferencias(loaded.preferencias);
   next.registro = normalizarRegistro(loaded.registro);
@@ -290,6 +321,8 @@ export function normalizeCurrent(loaded, seed, appVersion) {
     .filter((f) => f && typeof f === 'object' && typeof f.id === 'string' && !isNaN(new Date(f.date).getTime()))
     .map((f) => ({ id: f.id, date: f.date, nota: typeof f.nota === 'string' ? f.nota : '' }));
   next.entrenosHechos = normalizarEntrenosHechos(loaded.entrenosHechos);
+  next.entrenosAuto = normalizarMarcasFecha(loaded.entrenosAuto, ['tocado', 'cerrado', 'solo', 'visto']);
+  next.entrenosNo = normalizarMarcasFecha(loaded.entrenosNo);
   // Un día de la semana solo puede tener un entreno: si hay repetidos, se queda el primero
   const usados = {};
   next.days.forEach((d) => { if (d.semana) { if (usados[d.semana]) d.semana = null; else usados[d.semana] = true; } });
@@ -298,7 +331,7 @@ export function normalizeCurrent(loaded, seed, appVersion) {
   // Quien tenía abierta la antigua pestaña Cardio (y aún no tiene apartado de Entreno guardado) vuelve a Cardio
   const veniaDeCardio = !!(loaded.meta && loaded.meta.activeTab === 'cardio' && !loaded.meta.entrenoSec);
   if (veniaDeCardio || ['rutina', 'cardio', 'movilidad'].indexOf(next.meta.entrenoSec) === -1) next.meta.entrenoSec = veniaDeCardio ? 'cardio' : 'rutina';
-  if (['hoy', 'semana', 'recetas', 'objetivo'].indexOf(next.meta.comidaSec) === -1) next.meta.comidaSec = 'hoy';
+  if (['hoy', 'semana', 'compra', 'recetas', 'objetivo'].indexOf(next.meta.comidaSec) === -1) next.meta.comidaSec = 'hoy';
   if (SECCIONES_PROGRESO_IDS.indexOf(next.meta.progresoSec) === -1) next.meta.progresoSec = 'analisis';
   if (!days.some((d) => d.id === next.meta.activeDay)) next.meta.activeDay = days.length ? days[0].id : null;
   delete next.profile; delete next.pasos;
@@ -397,8 +430,9 @@ export const MIGRATIONS = {
   },
 };
 
-// (la v9 —registro diario, medidas, fotos de progreso y preferencias nuevas— la completa normalizeCurrent)
+// (la v11 —registro automático, copia automática y lista de la compra por pasillos— y la v9 —registro diario, medidas, fotos de progreso y preferencias nuevas— la completa normalizeCurrent)
 MIGRATIONS[9] = (st) => st;
+MIGRATIONS[11] = (st) => st;
 // v9 → v10: 26 recetas fáciles nuevas (se añaden las que falten, sin tocar las tuyas)
 MIGRATIONS[10] = (st) => {
   const c = st.comida && typeof st.comida === 'object' ? st.comida : null;

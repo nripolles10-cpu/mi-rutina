@@ -36,17 +36,17 @@ function MovilidadSec() {
   const sinPlan = previstosDe(mov) === 0;
   return (
     <div>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginBottom: 10, lineHeight: 1.5 }}>Tu rutina de movilidad, para antes de entrenar o los días de descanso.</div>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginBottom: 10, lineHeight: 1.5 }}>Tu rutina de movilidad, para antes de entrenar o los días de descanso.</div>
       <MovilidadCard />
       <Card testid="movilidad-seguimiento" style={{ marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>🧘 Tu movilidad</div>
-          <button onClick={() => setEditando(!editando)} data-testid="movilidad-editar" aria-expanded={editando} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 12 }}>
+          <button onClick={() => setEditando(!editando)} data-testid="movilidad-editar" aria-expanded={editando} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }}>
             {editando ? '✓ Listo' : '✏️ Editar'}
           </button>
         </div>
         {!editando && (sinPlan
-          ? <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginTop: 8, lineHeight: 1.5 }}>Elige cuántos días a la semana o qué días quieres hacerla: toca Editar.</div>
+          ? <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginTop: 8, lineHeight: 1.5 }}>Elige cuántos días a la semana o qué días quieres hacerla: toca Editar.</div>
           : <Cumplir c={mov} que="movilidad" showToast={showToast} onChange={upd} />)}
         {editando && <div style={{ marginTop: 10 }}><ModoCardio c={mov} onChange={upd} /></div>}
       </Card>

@@ -5,28 +5,34 @@ import { CATS, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { fmt, fmtDateLong, fmtDateShort, ymd } from '../utils/format.js';
 import { describeSet } from '../utils/training.js';
-import { historialEjercicio, sugerenciaProgresion } from '../utils/entreno.js';
+import { historialEjercicio } from '../utils/entreno.js';
+import { aplicarSugerencia, sugerenciaProgresion } from '../utils/progresion.js';
+import { registroDe } from '../utils/auto.js';
+import { Icono } from './Icono.jsx';
 
 /* Sugerencia de progresión: SOLO es una sugerencia. Si propone un peso, se aplica únicamente si tocas el botón. */
-export function SugerenciaProgresion({ id, compacta }) {
+export function SugerenciaProgresion({ id }) {
   const { state, updateExercise, showToast } = useGym();
   const ex = state.exercises[id];
   if (!ex) return null;
   const s = sugerenciaProgresion(ex);
-  const color = s.tipo === 'subir' ? '#A3E635' : s.tipo === 'bajar' ? '#FBBF24' : 'var(--ac-claro)';
+  const hoyK = ymd(new Date());
+  const hecho = !!registroDe(ex, hoyK); // con el de hoy ya apuntado, el cambio es para la próxima vez
+  const color = s.tipo === 'subir' ? '#5EE6A5' : s.tipo === 'bajar' ? '#F5B54A' : 'var(--ac-claro)';
   const aplicar = () => {
-    const sets = ex.currentSets.map((x, i) => (i === 0 ? (x.tipo === 'drop' ? { ...x, weight: s.peso, drops: x.drops.map((d, j) => (j === 0 ? { ...d, weight: s.peso } : d)) } : { ...x, weight: s.peso }) : x));
-    updateExercise(id, { currentSets: sets });
-    showToast('Serie 1 a ' + fmt(s.peso, 2) + ' kg ✓');
+    updateExercise(id, { currentSets: aplicarSugerencia(ex, s) });
+    showToast(ex.name + ' a ' + fmt(s.peso, 2) + ' kg ✓');
   };
   return (
-    <div data-testid={'sugerencia-' + id} className="font-body" style={{ marginTop: compacta ? 8 : 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(140,170,255,0.2)' }}>
-      <div style={{ color, fontSize: 12.5, lineHeight: 1.5 }}>💡 {s.texto}</div>
-      {s.aviso && <div style={{ color: '#FDE68A', fontSize: 11.5, lineHeight: 1.5, marginTop: 4 }}>⚠️ {s.aviso}</div>}
-      {s.peso !== null && (
-        <button onClick={aplicar} className="font-body btn btn-ghost" style={{ marginTop: 8, padding: '6px 10px', fontSize: 11.5 }}>Poner {fmt(s.peso, 2)} kg en la serie 1</button>
-      )}
-      {!compacta && <div style={{ color: T.dim, fontSize: 10.5, marginTop: 6 }}>Es solo una sugerencia: no cambia nada a menos que toques el botón.</div>}
+    <div data-testid={'sugerencia-' + id} className="font-body" style={{ marginTop: 14, padding: '13px 14px', borderRadius: 16, background: 'var(--caja2)' }}>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <span style={{ color, display: 'inline-flex', marginTop: 1, flexShrink: 0 }}><Icono n={s.tipo === 'subir' || s.tipo === 'bajar' ? 'subir' : 'diana'} size={20} grosor={2.1} style={s.tipo === 'bajar' ? { transform: 'rotate(180deg)' } : undefined} /></span>
+        <div style={{ color: T.text, fontSize: 14.5, lineHeight: 1.45 }}>{s.texto}</div>
+      </div>
+      {s.aviso && <div style={{ color: '#F5B54A', fontSize: 14, lineHeight: 1.45, marginTop: 8 }}>{s.aviso}</div>}
+      {s.peso !== null && (hecho
+        ? <div style={{ color: T.muted, fontSize: 13.5, marginTop: 8 }}>Lo de hoy ya está guardado: te lo recuerdo antes del próximo entreno.</div>
+        : <button onClick={aplicar} className="font-body btn btn-primary" style={{ marginTop: 10, width: '100%' }}>Poner {fmt(s.peso, 2)} kg</button>)}
     </div>
   );
 }
@@ -45,13 +51,13 @@ function EditarRegistro({ rec, onSave, onClose }) {
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="font-body inp" style={{ marginBottom: 12 }} />
         {sets.map((s, i) => (
           <div key={i} style={{ marginBottom: 10 }}>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12, marginBottom: 4 }}>Serie {i + 1}{s.tipo ? ' · ' + s.tipo : ''}</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 4 }}>Serie {i + 1}{s.tipo ? ' · ' + s.tipo : ''}</div>
             {serieEditable(s) ? (
               <div style={{ display: 'flex', gap: 8 }}>
                 <div style={{ flex: 1 }}><Label>Repeticiones</Label><NumInput value={s.reps === undefined ? null : s.reps} onChange={(v) => cambiar(i, { reps: v === null ? null : Math.max(0, Math.round(v)) })} className="font-body inp" /></div>
                 <div style={{ flex: 1 }}><Label>Peso (kg)</Label><NumInput value={s.weight === undefined ? null : s.weight} onChange={(v) => cambiar(i, { weight: v })} className="font-body inp" /></div>
               </div>
-            ) : <div className="font-body" style={{ color: T.dim, fontSize: 12 }}>Esta serie no se edita aquí: bórrala y vuelve a apuntar el registro.</div>}
+            ) : <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>Esta serie no se edita aquí: bórrala y vuelve a apuntar el registro.</div>}
           </div>
         ))}
         <button disabled={!fecha} onClick={() => { onSave(fecha, sets); onClose(); }} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 8 }}>Guardar cambios</button>
@@ -78,33 +84,33 @@ export function HistorialEjercicioModal({ id, onClose }) {
         <SupRow label="📦 Mayor volumen en un día" value={h.mejorVolumen ? fmt(h.mejorVolumen, 0) + ' kg' : '—'} />
         <SupRow label="🥇 Récords conseguidos" value={String(h.records)} />
         <SupRow label="📅 Registros guardados" value={String(regs.length)} />
-        <div className="font-body" style={{ color: T.dim, fontSize: 10.5, marginTop: 6, lineHeight: 1.5 }}>
+        <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
           1RM estimado: media de las fórmulas de Epley y Brzycki con la mejor serie de cada día (sin calentamientos). Es orientativo; no hace falta probarlo.
         </div>
       </Card>
       <Card style={{ marginBottom: 12, padding: '12px 6px 8px' }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '0 8px 8px' }}>
-          {[['rm', '1RM estimado'], ['peso', 'Peso serie 1'], ['vol', 'Volumen']].map((x) => <Chip key={x[0]} active={ver === x[0]} accent={color} onClick={() => setVer(x[0])} style={{ padding: '6px 12px', fontSize: 12 }}>{x[1]}</Chip>)}
+          {[['rm', '1RM estimado'], ['peso', 'Peso serie 1'], ['vol', 'Volumen']].map((x) => <Chip key={x[0]} active={ver === x[0]} accent={color} onClick={() => setVer(x[0])} style={{ padding: '6px 12px', fontSize: 13 }}>{x[1]}</Chip>)}
         </div>
         {puntos.filter((p) => typeof p.y === 'number').length >= 2
           ? <LineChartSVG points={puntos} color={color} height={190} />
-          : <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', padding: '24px 10px' }}>Guarda tu registro en al menos dos entrenamientos para ver la gráfica.</div>}
+          : <div className="font-body" style={{ color: T.dim, fontSize: 13.5, textAlign: 'center', padding: '24px 10px' }}>Guarda tu registro en al menos dos entrenamientos para ver la gráfica.</div>}
       </Card>
       <SugerenciaProgresion id={id} />
       <div style={{ marginTop: 14 }}>
-        {regs.length === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', padding: 12 }}>Todavía no hay registros guardados.</div>}
+        {regs.length === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13.5, textAlign: 'center', padding: 12 }}>Todavía no hay registros guardados.</div>}
         {regs.slice().reverse().map((r, i) => (
-          <div key={i} className="card" style={{ padding: 12, marginBottom: 8, borderLeft: '3px solid ' + (r.record ? '#FBBF24' : color) }}>
+          <div key={i} className="card" style={{ padding: 12, marginBottom: 8, borderLeft: '3px solid ' + (r.record ? '#F5B54A' : color) }}>
             <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-              <span style={{ color: T.text, fontWeight: 800, fontSize: 13, textTransform: 'capitalize' }}>{fmtDateLong(r.date)}</span>
+              <span className="mayus" style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{fmtDateLong(r.date)}</span>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                {r.record && <span style={{ color: '#FBBF24', fontWeight: 800, fontSize: 11.5, whiteSpace: 'nowrap' }}>🏆 Récord</span>}
+                {r.record && <span style={{ color: '#F5B54A', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>🏆 Récord</span>}
                 <MiniBtn title="Editar registro" onClick={() => setEditando(r)}>✏️</MiniBtn>
                 <MiniBtn title="Borrar registro" onClick={() => askConfirm({ title: '¿Borrar este registro?', text: fmtDateLong(r.date) + ' · se puede deshacer con ↩ Deshacer.', confirmLabel: 'Borrar', onConfirm: () => borrarRegistroEjercicio(id, r.date) })}>🗑</MiniBtn>
               </span>
             </div>
-            {r.sets.map((s, j) => <div key={j} className="font-body" style={{ color: T.muted, fontSize: 12, marginTop: 3 }}>{j + 1}. {describeSet(s)}{s.nota ? ' (' + s.nota + ')' : ''}</div>)}
-            <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 5 }}>Volumen {fmt(r.volumen, 0)} kg{r.rm !== null ? ' · 1RM estimado ' + fmt(r.rm) + ' kg' : ''}</div>
+            {r.sets.map((s, j) => <div key={j} className="font-body" style={{ color: T.muted, fontSize: 13, marginTop: 3 }}>{j + 1}. {describeSet(s)}{s.nota ? ' (' + s.nota + ')' : ''}</div>)}
+            <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 5 }}>Volumen {fmt(r.volumen, 0)} kg{r.rm !== null ? ' · 1RM estimado ' + fmt(r.rm) + ' kg' : ''}</div>
           </div>
         ))}
       </div>

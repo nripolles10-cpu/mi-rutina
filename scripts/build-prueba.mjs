@@ -10,12 +10,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT = 'dist-prueba';
-const DESTINO = process.argv[2] || 'mi-rutina-prueba.html';
+// npm run demo → la misma app con datos inventados y sin guardar nada (scripts/demo)
+const DEMO = process.argv.includes('--demo');
+const DESTINO = process.argv.slice(2).find((a) => !a.startsWith('--')) || (DEMO ? 'mi-rutina-demo.html' : 'mi-rutina-prueba.html');
+const demo = { name: 'demo', transform: (code, id) => (DEMO && /src\/main\.jsx$/.test(id) ? "import '" + path.resolve('scripts/demo/preparar.js').replace(/\\/g, '/') + "';\n" + code : null) };
 
 await build({
   configFile: false,
   base: './',
-  plugins: [react()],
+  plugins: [demo, react()],
   logLevel: 'warn',
   build: {
     outDir: OUT, emptyOutDir: true, target: 'es2020', modulePreload: false, cssCodeSplit: false,

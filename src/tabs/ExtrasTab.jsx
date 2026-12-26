@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { chipAcento, Card, Chip, EditLockBar, Label, LabeledNum, MiniBtn, SectionTitle, SupRow, TextField, useGym } from '../components/ui.jsx';
 import { ACTIVIDADES, ACTIVIDAD_FACTOR, OBJETIVOS, RITMOS } from '../data/catalog.js';
 import { T } from '../data/theme.js';
@@ -20,24 +20,24 @@ export function AjusteRealCard({ plan }) {
   const delta = plan && !plan.falta ? plan.delta : 0;
   return (
     <Card style={{ marginBottom: 22 }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 14, marginBottom: 6 }}>🔬 Ajuste con tus datos reales (opcional)</div>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14, marginBottom: 6 }}>🔬 Ajuste con tus datos reales (opcional)</div>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
         Con al menos 14 días de comidas apuntadas en el Diario y registros de peso de 14 días o más, calculo tu gasto real: calorías medias − cambio de peso × 7700 ÷ días.
       </div>
-      {!gr.ok && <div className="font-body" style={{ color: '#FDE68A', fontSize: 12, lineHeight: 1.5, padding: '10px 12px', borderRadius: 12, background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.3)' }}>{gr.motivo}</div>}
+      {!gr.ok && <div className="font-body" style={{ color: '#FDE68A', fontSize: 13, lineHeight: 1.5, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,181,74,0.10)', border: '1px solid rgba(245,181,74,0.3)' }}>{gr.motivo}</div>}
       {gr.ok && (
         <div>
           <SupRow label={'Calorías medias (' + gr.dias + ' días con diario)'} value={gr.kcalMed + ' kcal'} />
           <SupRow label={'Cambio de peso (' + gr.span + ' días)'} value={(gr.kgSemana > 0 ? '+' : '') + fmt(gr.kgSemana, 2) + ' kg/semana'} />
           <SupRow label="Gasto real estimado (mantenimiento)" value={gr.tdee + ' kcal'} highlight />
           {plan && !plan.falta && <SupRow label={'Estimación de la fórmula'} value={plan.tdeeEst + ' kcal'} />}
-          <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginTop: 8 }}>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
             Con tu gasto real, tu objetivo de {obj.label.toLowerCase()} quedaría en <b style={{ color: T.text }}>{gr.tdee + delta} kcal</b>.
           </div>
           {n.tdeeReal ? (
-            <button onClick={() => commit((prev) => ({ ...prev, nutricion: { ...prev.nutricion, tdeeReal: null } }))} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 12.5 }}>↩️ Volver a la estimación por fórmula</button>
+            <button onClick={() => commit((prev) => ({ ...prev, nutricion: { ...prev.nutricion, tdeeReal: null } }))} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>↩️ Volver a la estimación por fórmula</button>
           ) : (
-            <button onClick={() => commit((prev) => ({ ...prev, nutricion: { ...prev.nutricion, tdeeReal: gr.tdee } }))} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 10, fontSize: 12.5 }}>Usar mi gasto real en la calculadora</button>
+            <button onClick={() => commit((prev) => ({ ...prev, nutricion: { ...prev.nutricion, tdeeReal: gr.tdee } }))} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>Usar mi gasto real en la calculadora</button>
           )}
         </div>
       )}
@@ -67,7 +67,7 @@ export function NutricionCard() {
   }
 
   const macros = plan.falta ? [] : [
-    { key: 'carb', label: 'Hidratos', emoji: '🍚', color: '#A3E635', g: plan.carbG, kcal: plan.carbKcal, extra: 'el resto de las calorías' },
+    { key: 'carb', label: 'Hidratos', emoji: '🍚', color: '#5EE6A5', g: plan.carbG, kcal: plan.carbKcal, extra: 'el resto de las calorías' },
     { key: 'prot', label: 'Proteína', emoji: '🥩', color: '#22D3EE', g: plan.protG, kcal: plan.protKcal, extra: fmt(plan.protF, 1) + ' g por kg' + (plan.pesoRef < eff.kg ? ' (de ' + fmt(plan.pesoRef) + ' kg)' : '') },
     { key: 'fat', label: 'Grasas', emoji: '🥑', color: '#F472B6', g: plan.fatG, kcal: plan.fatKcal, extra: plan.fatG > Math.round(plan.fatF * plan.pesoRef) ? 'mínimo ' + Math.round(GRASA_PCT_MIN[plan.sexo] * 100) + ' % de las kcal' : fmt(plan.fatF, 1) + ' g por kg' },
   ];
@@ -76,7 +76,7 @@ export function NutricionCard() {
   return (
     <div>
       <Card style={{ marginBottom: 22 }}>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.5, marginBottom: 12 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginBottom: 12 }}>
           Elige tu objetivo, dime tu peso y a cuánto quieres llegar, y te calculo calorías y macros del día.
         </div>
 
@@ -109,7 +109,7 @@ export function NutricionCard() {
         </div>
         <div style={{ display: 'flex', gap: 10, marginBottom: 12, alignItems: 'flex-end' }}>
           <LabeledNum label="% de grasa corporal (opcional)" suffix="%" value={n.grasaPct} placeholder={eff.grasaPct ? formatDecimal(eff.grasaPct) : '—'} onChange={(v) => upd({ grasaPct: v })} />
-          <div className="font-body" style={{ flex: 1, color: T.dim, fontSize: 10.5, lineHeight: 1.4, paddingBottom: 10 }}>Si lo pones (y es creíble para tu sexo), uso Katch-McArdle, por masa magra (mejor para gente musculada).</div>
+          <div className="font-body" style={{ flex: 1, color: T.dim, fontSize: 12, lineHeight: 1.4, paddingBottom: 10 }}>Si lo pones (y es creíble para tu sexo), uso Katch-McArdle, por masa magra (mejor para gente musculada).</div>
         </div>
         <Label>Sexo</Label>
         <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
@@ -122,15 +122,15 @@ export function NutricionCard() {
         </div>
 
         {plan.falta ? (
-          <div className="font-body" style={{ color: '#FCD34D', fontSize: 12.5, lineHeight: 1.5, padding: '12px', borderRadius: 12, background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.35)' }}>
+          <div className="font-body" style={{ color: '#FCD34D', fontSize: 13.5, lineHeight: 1.5, padding: '12px', borderRadius: 12, background: 'rgba(245,181,74,0.10)', border: '1px solid rgba(245,181,74,0.35)' }}>
             Para calcular tu gasto diario necesito tu peso, edad y altura (o tu % de grasa). Rellénalos arriba y aparecerá el resultado.
           </div>
         ) : (
-          <div style={{ borderTop: '1px solid rgba(140,170,255,0.14)', paddingTop: 16 }}>
+          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
             <div style={{ textAlign: 'center', marginBottom: 14 }}>
-              <div className="font-body" style={{ color: T.dim, fontSize: 11.5 }}>Calorías objetivo al día</div>
+              <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>Calorías objetivo al día</div>
               <div className="font-display" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: '#FFFFFF', textShadow: '0 0 18px ' + obj.color + '99' }}>{plan.kcal} kcal</div>
-              <div className="font-body" style={{ display: 'inline-block', marginTop: 6, fontSize: 12, fontWeight: 800, color: obj.color, background: obj.color + '1F', border: '1px solid ' + obj.color + '66', borderRadius: 999, padding: '4px 12px' }}>
+              <div className="font-body" style={{ display: 'inline-block', marginTop: 6, fontSize: 13, fontWeight: 700, color: obj.color, background: obj.color + '1F', border: '1px solid ' + obj.color + '66', borderRadius: 999, padding: '4px 12px' }}>
                 {plan.delta > 0 ? '+' + plan.delta + ' kcal/día de superávit' : plan.delta < 0 ? '−' + Math.abs(plan.delta) + ' kcal/día de déficit' : 'Sin superávit ni déficit'}
               </div>
             </div>
@@ -146,27 +146,27 @@ export function NutricionCard() {
               {macros.map((m) => (
                 <div key={m.key} style={{ textAlign: 'center', borderRadius: 14, padding: '12px 4px', background: m.color + '12', border: '1px solid ' + m.color + '55' }}>
                   <div style={{ fontSize: 20 }}>{m.emoji}</div>
-                  <div className="font-body" style={{ color: m.color, fontSize: 11.5, fontWeight: 800, marginTop: 2 }}>{m.label}</div>
+                  <div className="font-body" style={{ color: m.color, fontSize: 13, fontWeight: 700, marginTop: 2 }}>{m.label}</div>
                   <div className="font-display" style={{ color: T.text, fontSize: 28, fontWeight: 700, lineHeight: 1.15 }}>{m.g} g</div>
-                  <div className="font-body" style={{ color: T.muted, fontSize: 11 }}>{m.kcal} kcal · {Math.round((m.kcal / totalK) * 100)}%</div>
-                  <div className="font-body" style={{ color: T.dim, fontSize: 10, marginTop: 2 }}>{m.extra}</div>
+                  <div className="font-body" style={{ color: T.muted, fontSize: 12.5 }}>{m.kcal} kcal · {Math.round((m.kcal / totalK) * 100)}%</div>
+                  <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 2 }}>{m.extra}</div>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: 'flex', height: 12, borderRadius: 999, overflow: 'hidden', background: 'rgba(7,11,22,0.9)', border: '1px solid rgba(140,170,255,0.18)' }}>
+            <div style={{ display: 'flex', height: 12, borderRadius: 999, overflow: 'hidden', background: 'var(--caja2)', border: '1px solid var(--line)' }}>
               {macros.map((m) => <div key={m.key} style={{ width: (m.kcal / totalK) * 100 + '%', background: m.color }} />)}
             </div>
 
             {plan.lbm && plan.mifflin !== null && (
-              <div data-testid="nota-masa-magra" className="font-body" style={{ color: '#BAE6FD', fontSize: 12, lineHeight: 1.5, marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(56,189,248,0.10)', border: '1px solid rgba(56,189,248,0.35)' }}>
+              <div data-testid="nota-masa-magra" className="font-body" style={{ color: '#BAE6FD', fontSize: 13, lineHeight: 1.5, marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(56,189,248,0.10)', border: '1px solid rgba(56,189,248,0.35)' }}>
                 ℹ️ Con tu % de grasa calculo por <b>masa magra</b> ({fmt(plan.lbm)} kg), que ya refleja tu sexo; la edad no entra en esta fórmula. Con la fórmula estándar (sexo, edad, altura y peso) tu metabolismo basal sería <b>{plan.mifflin} kcal</b> en vez de {plan.bmr}. Los macros sí se ajustan a tu sexo{plan.sexo === 'F' ? ' (más grasa en la dieta)' : ''} y a tu peso de referencia ({fmt(plan.pesoRef)} kg, con un {GRASA_REFERENCIA[plan.sexo]} % de grasa).
               </div>
             )}
             {avisos.map((a, i) => (
-              <div key={i} className="font-body" style={{ color: '#FCD34D', fontSize: 12, lineHeight: 1.5, marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.35)' }}>⚠️ {a}</div>
+              <div key={i} className="font-body" style={{ color: '#FCD34D', fontSize: 13, lineHeight: 1.5, marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,181,74,0.10)', border: '1px solid rgba(245,181,74,0.35)' }}>⚠️ {a}</div>
             ))}
-            <div className="font-body" style={{ color: T.dim, fontSize: 10.5, marginTop: 12, lineHeight: 1.5 }}>
+            <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 12, lineHeight: 1.5 }}>
               Estimación orientativa ({plan.metodo}, factor de actividad {fmt(ACTIVIDAD_FACTOR[eff.actividad], 2)}). No sustituye a un nutricionista.
             </div>
           </div>
@@ -189,7 +189,7 @@ export function MovilidadCard() {
           <div style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(135deg, #7C3AED, #F472B6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>🎬</div>
           <div style={{ flex: 1 }}>
             <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14 }}>{mov.titulo}</div>
-            <div className="font-body" style={{ color: safeUrl(mov.url) ? T.muted : '#FDE68A', fontSize: 12, marginTop: 2 }}>{safeUrl(mov.url) ? 'Abrir vídeo ↗' : 'Enlace no válido: corrígelo en modo edición'}</div>
+            <div className="font-body" style={{ color: safeUrl(mov.url) ? T.muted : '#FDE68A', fontSize: 13, marginTop: 2 }}>{safeUrl(mov.url) ? 'Abrir vídeo ↗' : 'Enlace no válido: corrígelo en modo edición'}</div>
           </div>
         </div>
       </div>
@@ -227,15 +227,15 @@ export function SuplementosSection() {
             </>
           ) : (
             <>
-              <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{s.nombre}</div>
-              {s.nota ? <p className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 10px', whiteSpace: 'pre-wrap' }}>{s.nota}</p> : null}
+              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{s.nombre}</div>
+              {s.nota ? <p className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6, margin: '0 0 10px', whiteSpace: 'pre-wrap' }}>{s.nota}</p> : null}
             </>
           )}
           {s.filas.map((r) => (
             editMode ? (
               <div key={r.id} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8 }}>
-                <input type="text" value={r.label} placeholder="Concepto" onChange={(e) => patchFila(s.id, r.id, { label: e.target.value }, 'sup:' + r.id + ':l')} className="font-body inp" style={{ flex: 1.2, minWidth: 0, fontSize: 12.5, padding: '8px' }} />
-                <input type="text" value={r.value} placeholder="Dosis" onChange={(e) => patchFila(s.id, r.id, { value: e.target.value }, 'sup:' + r.id + ':v')} className="font-body inp" style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '8px' }} />
+                <input type="text" value={r.label} placeholder="Concepto" onChange={(e) => patchFila(s.id, r.id, { label: e.target.value }, 'sup:' + r.id + ':l')} className="font-body inp" style={{ flex: 1.2, minWidth: 0, fontSize: 13.5, padding: '8px' }} />
+                <input type="text" value={r.value} placeholder="Dosis" onChange={(e) => patchFila(s.id, r.id, { value: e.target.value }, 'sup:' + r.id + ':v')} className="font-body inp" style={{ flex: 1, minWidth: 0, fontSize: 13.5, padding: '8px' }} />
                 <MiniBtn title="Destacar" onClick={() => patchFila(s.id, r.id, { destacado: !r.destacado })} style={{ color: r.destacado ? '#FCD34D' : undefined }}>★</MiniBtn>
                 <MiniBtn title="Quitar fila" onClick={() => patchSup(s.id, { filas: s.filas.filter((x) => x.id !== r.id) })}>✕</MiniBtn>
               </div>
@@ -245,8 +245,8 @@ export function SuplementosSection() {
           ))}
           {editMode && (
             <>
-              <button onClick={() => patchSup(s.id, { filas: s.filas.concat([{ id: uid(), label: '', value: '', destacado: false }]) })} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, padding: '8px', fontSize: 12 }}>➕ Añadir fila</button>
-              <button onClick={() => askConfirm({ title: '¿Quitar suplemento?', text: 'Se quitará "' + s.nombre + '".', confirmLabel: 'Quitar', onConfirm: () => setSups((arr) => arr.filter((x) => x.id !== s.id)) })} className="font-body btn btn-danger" style={{ width: '100%', marginTop: 8, fontSize: 12 }}>🗑️ Quitar este suplemento</button>
+              <button onClick={() => patchSup(s.id, { filas: s.filas.concat([{ id: uid(), label: '', value: '', destacado: false }]) })} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, padding: '8px', fontSize: 13 }}>➕ Añadir fila</button>
+              <button onClick={() => askConfirm({ title: '¿Quitar suplemento?', text: 'Se quitará "' + s.nombre + '".', confirmLabel: 'Quitar', onConfirm: () => setSups((arr) => arr.filter((x) => x.id !== s.id)) })} className="font-body btn btn-danger" style={{ width: '100%', marginTop: 8, fontSize: 13 }}>🗑️ Quitar este suplemento</button>
             </>
           )}
         </Card>
@@ -264,7 +264,7 @@ export function OneRMCard() {
   const r = calc1RM(peso, reps);
   return (
     <Card style={{ marginBottom: 14 }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 14, marginBottom: 10 }}>🏋️ Calculadora de 1RM</div>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14, marginBottom: 10 }}>🏋️ Calculadora de 1RM</div>
       <div style={{ display: 'flex', gap: 10 }}>
         <LabeledNum label="Peso levantado" suffix="kg" value={peso} onChange={setPeso} />
         <LabeledNum label="Repeticiones (1–30)" value={reps} onChange={setReps} />
@@ -272,15 +272,15 @@ export function OneRMCard() {
       {r ? (
         <div style={{ marginTop: 12 }} data-testid="rm-resultado">
           <div style={{ textAlign: 'center', padding: '4px 0 10px' }}>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12 }}>Tu máximo para 1 repetición (1RM) es aproximadamente</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13 }}>Tu máximo para 1 repetición (1RM) es aproximadamente</div>
             <div className="font-display" style={{ color: '#FFFFFF', fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{fmt(r.media) + ' kg'}</div>
-            <div className="font-body" style={{ color: T.dim, fontSize: 11.5 }}>{'Entre ' + fmt(r.min) + ' y ' + fmt(r.max) + ' kg según el método de cálculo'}</div>
+            <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>{'Entre ' + fmt(r.min) + ' y ' + fmt(r.max) + ' kg según el método de cálculo'}</div>
           </div>
-          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 12.5, margin: '8px 0 4px' }}>Qué peso usar según el porcentaje de tu máximo</div>
+          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, margin: '8px 0 4px' }}>Qué peso usar según el porcentaje de tu máximo</div>
           {r.tabla.map((t) => <SupRow key={t.pct} label={t.pct + ' % del máximo (unas ' + t.reps + (t.reps === 1 ? ' repetición)' : ' repeticiones)')} value={fmt(t.kg) + ' kg'} />)}
-          <div className="font-body" style={{ color: T.dim, fontSize: 11, lineHeight: 1.5, marginTop: 8 }}>El 1RM es el peso máximo que podrías levantar una sola vez. Se estima a partir de una serie con menos repeticiones y es más fiable con 10 repeticiones o menos. Es la media de dos fórmulas conocidas (Epley y Brzycki).</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 8 }}>El 1RM es el peso máximo que podrías levantar una sola vez. Se estima a partir de una serie con menos repeticiones y es más fiable con 10 repeticiones o menos. Es la media de dos fórmulas conocidas (Epley y Brzycki).</div>
         </div>
-      ) : <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 10, lineHeight: 1.5 }}>Escribe el peso y las repeticiones de una serie (por ejemplo 100 kg × 6) para estimar el máximo que levantarías en una sola repetición.</div>}
+      ) : <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>Escribe el peso y las repeticiones de una serie (por ejemplo 100 kg × 6) para estimar el máximo que levantarías en una sola repetición.</div>}
     </Card>
   );
 }
@@ -291,25 +291,25 @@ export function DiscosCard() {
   const lado = calcDiscos(barra, objetivo);
   return (
     <Card style={{ marginBottom: 14 }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 14, marginBottom: 10 }}>🧮 Calculadora de discos</div>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14, marginBottom: 10 }}>🧮 Calculadora de discos</div>
       <Label>Peso de la barra</Label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: barra === 0 ? 6 : 12 }}>
         {[20, 15, 10].map((b) => <Chip key={b} active={barra === b} onClick={() => setBarra(b)}>{b} kg</Chip>)}
         <Chip active={barra === 0} onClick={() => setBarra(0)}>Sin barra (0 kg)</Chip>
       </div>
-      {barra === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 11.5, lineHeight: 1.5, marginBottom: 12 }}>Para máquinas: solo cuentan los discos que metas, la máquina no suma peso.</div>}
+      {barra === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>Para máquinas: solo cuentan los discos que metas, la máquina no suma peso.</div>}
       <LabeledNum label="Peso total que quieres montar" suffix="kg" value={objetivo} onChange={setObjetivo} />
-      {lado && lado.menor && <div className="font-body" style={{ color: '#FDE68A', fontSize: 12, marginTop: 10 }}>El objetivo es menor que la barra.</div>}
+      {lado && lado.menor && <div className="font-body" style={{ color: '#FDE68A', fontSize: 13, marginTop: 10 }}>El objetivo es menor que la barra.</div>}
       {lado && !lado.menor && (
         <div style={{ marginTop: 12 }} data-testid="discos-resultado">
-          <div className="font-body" style={{ color: T.muted, fontSize: 12, marginBottom: 6 }}>{barra === 0 ? 'En cada lado (sin contar ninguna barra):' : 'En cada lado de la barra:'}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 6 }}>{barra === 0 ? 'En cada lado (sin contar ninguna barra):' : 'En cada lado de la barra:'}</div>
           {lado.usados.length === 0 ? <div className="font-body" style={{ color: T.text, fontWeight: 700 }}>{barra === 0 ? 'Sin discos' : 'Solo la barra'}</div> : (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {lado.usados.map((u) => <span key={u[0]} className="font-body" style={{ ...chipAcento, fontSize: 13, fontWeight: 800, padding: '6px 12px' }}>{u[1] + ' × ' + fmt(u[0], 2) + ' kg'}</span>)}
+              {lado.usados.map((u) => <span key={u[0]} className="font-body" style={{ ...chipAcento, fontSize: 13, fontWeight: 700, padding: '6px 12px' }}>{u[1] + ' × ' + fmt(u[0], 2) + ' kg'}</span>)}
             </div>
           )}
-          {lado.usados.length > 0 && <div className="font-body" style={{ color: T.muted, fontSize: 12, marginTop: 8 }}>Total en discos: <b style={{ color: T.text }}>{fmt(lado.enDiscos, 2) + ' kg'}</b>{barra > 0 ? ' + barra ' + barra + ' kg' : ''}</div>}
-          {lado.resto > 0 && <div className="font-body" style={{ color: '#FDE68A', fontSize: 12, marginTop: 8 }}>{'No se puede montar exacto con estos discos: te quedas en ' + fmt(lado.montado, 2) + ' kg (faltan ' + fmt(lado.resto * 2, 2) + ' kg).'}</div>}
+          {lado.usados.length > 0 && <div className="font-body" style={{ color: T.muted, fontSize: 13, marginTop: 8 }}>Total en discos: <b style={{ color: T.text }}>{fmt(lado.enDiscos, 2) + ' kg'}</b>{barra > 0 ? ' + barra ' + barra + ' kg' : ''}</div>}
+          {lado.resto > 0 && <div className="font-body" style={{ color: '#FDE68A', fontSize: 13, marginTop: 8 }}>{'No se puede montar exacto con estos discos: te quedas en ' + fmt(lado.montado, 2) + ' kg (faltan ' + fmt(lado.resto * 2, 2) + ' kg).'}</div>}
         </div>
       )}
     </Card>
@@ -339,11 +339,11 @@ export function GlosarioCard() {
   return (
     <Card style={{ marginBottom: 22, padding: 8 }}>
       {GLOSARIO.map((g, i) => (
-        <div key={g[0]} style={{ borderTop: i ? '1px solid rgba(140,170,255,0.12)' : 'none' }}>
+        <div key={g[0]} style={{ borderTop: i ? '1px solid var(--line)' : 'none' }}>
           <button onClick={() => setAbierto(abierto === i ? null : i)} className="font-body" style={{ width: '100%', textAlign: 'left', background: 'transparent', border: 'none', color: T.text, fontWeight: 700, fontSize: 13.5, padding: '10px 6px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between' }}>
             <span>{g[0]}</span><span style={{ color: T.muted, transform: abierto === i ? 'rotate(180deg)' : 'none' }}>▾</span>
           </button>
-          {abierto === i && <div className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.55, padding: '0 6px 10px' }}>{g[1]}</div>}
+          {abierto === i && <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.55, padding: '0 6px 10px' }}>{g[1]}</div>}
         </div>
       ))}
     </Card>
@@ -351,9 +351,9 @@ export function GlosarioCard() {
 }
 
 // Suplementos: ficha de consulta plegada (con el candado abierto se ve desplegada para editarla)
-function SuplementosPlegable() {
+function SuplementosPlegable({ abierto: alEntrar }) {
   const { state } = useGym();
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(!!alEntrar);
   const ver = abierto || state.meta.editMode;
   const n = (state.extras.suplementos || []).length;
   return (
@@ -362,9 +362,9 @@ function SuplementosPlegable() {
         style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: 'pointer', marginBottom: ver ? 10 : 14, color: T.text }}>
         <span>
           <b style={{ fontSize: 14.5 }}>💊 Mis suplementos</b><br />
-          <span style={{ color: T.muted, fontSize: 12 }}>{n ? n + (n === 1 ? ' suplemento' : ' suplementos') + ' · qué tomas y cuánto' : 'Todavía no tienes ninguno'}</span>
+          <span style={{ color: T.muted, fontSize: 13 }}>{n ? n + (n === 1 ? ' suplemento' : ' suplementos') + ' · qué tomas y cuánto' : 'Todavía no tienes ninguno'}</span>
         </span>
-        <span style={{ color: T.cyan, fontWeight: 800, flexShrink: 0 }}>{ver ? '▲' : '▼'}</span>
+        <span style={{ color: T.cyan, fontWeight: 700, flexShrink: 0 }}>{ver ? '▲' : '▼'}</span>
       </button>
       {ver && <SuplementosSection />}
     </div>
@@ -373,18 +373,31 @@ function SuplementosPlegable() {
 
 /* RECURSOS (antes Extras): suplementos, 1RM, discos y glosario */
 export function ExtrasTab() {
+  const { ancla, setAncla } = useGym();
+  const cajas = useRef({});
+  useEffect(() => {
+    if (!ancla) return;
+    const el = cajas.current[ancla];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    setAncla(null);
+  }, [ancla, setAncla]);
+  const caja = (id) => ({ ref: (el) => { cajas.current[id] = el; } });
   return (
     <div>
       <EditLockBar />
-      <SectionTitle emoji="💊">Suplementos</SectionTitle>
-      <SuplementosPlegable />
-
-      <SectionTitle emoji="🧮">Calculadoras</SectionTitle>
-      <OneRMCard />
-      <DiscosCard />
-
-      <SectionTitle emoji="📖">Glosario de técnicas</SectionTitle>
-      <GlosarioCard />
+      <div {...caja('suplementos')}>
+        <SectionTitle emoji="💊" style={{ marginTop: 4 }}>Suplementos</SectionTitle>
+        <SuplementosPlegable abierto={ancla === 'suplementos'} />
+      </div>
+      <div {...caja('calculadoras')}>
+        <SectionTitle emoji="🧮">Calculadoras</SectionTitle>
+        <OneRMCard />
+      </div>
+      <div {...caja('discos')}><DiscosCard /></div>
+      <div {...caja('glosario')}>
+        <SectionTitle emoji="📖">Glosario de técnicas</SectionTitle>
+        <GlosarioCard />
+      </div>
     </div>
   );
 }

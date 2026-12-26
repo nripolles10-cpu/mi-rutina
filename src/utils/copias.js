@@ -30,3 +30,15 @@ export function diasDesde(iso, ahoraMs) {
   if (!iso || !isFinite(t)) return null;
   return Math.floor(((ahoraMs || Date.now()) - t) / 86400000);
 }
+
+/* ---------- Copia automática de la app de Android (App.jsx → hacerCopiaAuto) ---------- */
+export const DIAS_COPIA_AUTO = 7;
+export function tocaCopia(ultima, ahoraMs) {
+  const t = ultima ? new Date(ultima).getTime() : NaN;
+  return !isFinite(t) || ahoraMs - t >= DIAS_COPIA_AUTO * 86400000 || t > ahoraMs + 86400000;
+}
+// Nombre del archivo con fecha y hora: nunca se escribe encima de otra copia
+export function marcaCopia(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds());
+}

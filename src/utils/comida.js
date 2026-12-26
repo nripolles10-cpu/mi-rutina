@@ -1,9 +1,9 @@
-import { MOMENTOS, OBJETIVOS } from '../data/catalog.js';
+import { OBJETIVOS } from '../data/catalog.js';
 import { NUTRI_DB, ingMacros, mkRecetas } from '../data/recetas.js';
-import { fmt, num, numOrNull, stripAcc, uid } from '../utils/format.js';
+import { fmt, num, numOrNull, uid } from '../utils/format.js';
 import { kcalOfMacros } from '../utils/health.js';
 
-export function defaultComida() { return { recetas: mkRecetas(), favoritos: [], diario: {}, plan: {}, compra: {}, agua: { objetivo: 3, dias: {}, unidad: 'litros' } }; }
+export function defaultComida() { return { recetas: mkRecetas(), favoritos: [], diario: {}, plan: {}, compra: {}, agua: { objetivo: 3, dias: {}, unidad: 'litros' }, compraExtra: [], cocinar: [], compraPlan: true, pasillos: {} }; }
 
 // El agua se cuenta en litros (1 botella = 1 L). Los datos guardados antes en vasos (de 250 ml) se convierten solos.
 export function normalizeAgua(a) {
@@ -53,19 +53,4 @@ export function toggleFavorita(commit, id) {
   });
 }
 
-/* ---------- Lista de la compra ---------- */
-
-export function listaCompra(state) {
-  const map = {};
-  const plan = state.comida.plan || {};
-  Object.keys(plan).forEach((di) => MOMENTOS.forEach((m) => (plan[di][m[0]] || []).forEach((it) => {
-    const r = state.comida.recetas.find((x) => x.id === it.recetaId);
-    if (!r) return;
-    r.ingredientes.forEach((ing) => {
-      const key = stripAcc(ing.n).toLowerCase().trim() + '|' + String(ing.u || '').toLowerCase();
-      const cur = map[key] || (map[key] = { key, nombre: ing.n, u: ing.u, q: 0, sinCantidad: false });
-      if (ing.q === null || ing.q === undefined || ing.q === '') cur.sinCantidad = true; else cur.q += Number(ing.q) * it.raciones;
-    });
-  })));
-  return Object.keys(map).map((k) => map[k]).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-}
+export { listaCompra } from './compra.js';

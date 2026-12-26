@@ -10,17 +10,18 @@ import fondoUrl from '../assets/fondo.jpg';
    ========================================================================= */
 
 export const T = {
-  bg: '#060913', text: '#F5F7FF',
+  bg: '#0B1615', text: '#F4F8F6',
   muted: 'var(--muted)', dim: 'var(--dim)', // en la pestaña Rutina estas dos variables son casi blancas
-  cyan: '#22D3EE', ac2: '#818CF8', acClaro: '#7DE9FA', acRgb: '34,211,238', violet: '#A78BFA', pink: '#F472B6', lime: '#A3E635', amber: '#FBBF24', red: '#FB7185',
-  grad: 'linear-gradient(135deg, #22D3EE 0%, #818CF8 55%, #F472B6 100%)',
+  cyan: '#2DD4BF', ac2: '#5EE6A5', acClaro: '#7FF0DF', acRgb: '45,212,191', violet: '#A78BFA', pink: '#F472B6', lime: '#5EE6A5', amber: '#F5B54A', red: '#FF8A7A',
+  grad: 'linear-gradient(135deg, #2DD4BF 0%, #5EE6A5 100%)',
 };
 
 // Color de acento: cambia con el tema de Ajustes (aplicarTema). En el CSS se usan las variables --ac, --ac2, --ac-claro y --ac-rgb.
-export const ACCENT = '#22D3EE';
+export const ACCENT = '#2DD4BF';
 
 export const TEMAS_COLOR = {
-  cian:    { nombre: 'Cian (original)', ac: '#22D3EE', ac2: '#818CF8', ac3: '#F472B6', claro: '#7DE9FA', rgb: '34,211,238' },
+  cian:    { nombre: 'Turquesa', ac: '#2DD4BF', ac2: '#5EE6A5', ac3: '#A7F3D0', claro: '#7FF0DF', rgb: '45,212,191' }, // el id se conserva: es el que tienen guardado todos
+  azul:    { nombre: 'Azul',     ac: '#4CC2FF', ac2: '#818CF8', ac3: '#F472B6', claro: '#A5E0FF', rgb: '76,194,255' },
   violeta: { nombre: 'Violeta',         ac: '#A78BFA', ac2: '#F472B6', ac3: '#FB7185', claro: '#C4B5FD', rgb: '167,139,250' },
   verde:   { nombre: 'Verde',           ac: '#34D399', ac2: '#A3E635', ac3: '#22D3EE', claro: '#6EE7B7', rgb: '52,211,153' },
   fuego:   { nombre: 'Fuego',           ac: '#FB923C', ac2: '#F472B6', ac3: '#FACC15', claro: '#FDBA74', rgb: '251,146,60' },

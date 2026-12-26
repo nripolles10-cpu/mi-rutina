@@ -76,8 +76,8 @@ describe('modo edición: leyenda de series', () => {
 });
 
 describe('registro de hoy: guardar solo con todas las series en azul', () => {
-  test('el botón espera a que todas las series estén en azul y luego guarda una sola vez', async () => {
-    await montar();
+  test('el botón espera a que todas las series estén en azul y luego guarda una sola vez (con el registro automático apagado)', async () => {
+    await montar((s) => { s.preferencias.auto = { activo: false }; });
     await click(screen.getByText('Gemelo de pie'));
     const boton = () => screen.getByRole('button', { name: /Guardar/ });
     expect(boton().disabled).toBe(true);

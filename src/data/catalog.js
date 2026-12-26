@@ -117,7 +117,7 @@ export const ACTIVIDAD_FACTOR = { sedentario: 1.2, ligero: 1.35, moderado: 1.5, 
 
 export const ACTIVIDADES = [['sedentario', 'Sedentario'], ['ligero', 'Ligero'], ['moderado', 'Moderado'], ['intenso', 'Intenso']];
 
-export const APP_VERSION = 10;
+export const APP_VERSION = 11;
 
 export const MOMENTOS = [['desayuno', '🌅 Desayuno'], ['comida', '🍽️ Comida'], ['cena', '🌙 Cena'], ['snack', '🍎 Snack']];
 
@@ -125,7 +125,7 @@ export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'
 
 // Pestañas: Entreno (id 'rutina'), Progreso, Comida, Diana (id 'fisico') y Recursos (id 'extras').
 // Los ids antiguos se mantienen para no perder la pestaña guardada; 'cardio' ahora vive dentro de Entreno.
-export const TAB_IDS = ['rutina', 'progreso', 'comida', 'fisico', 'extras'];
+export const TAB_IDS = ['hoy', 'rutina', 'comida', 'progreso', 'mas', 'fisico', 'extras'];
 
 /* =========================================================================
    DIANA FÍSICA (mapa corporal + estado manual por músculo)

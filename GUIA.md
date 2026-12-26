@@ -214,9 +214,9 @@ Ajustes → **Copia de seguridad completa** → copiar el código → en el otro
 
 La app ya no usa inteligencia artificial: todo sale de tus datos y de tablas fijas. No necesita internet ni clave.
 
-- 🧩 **Lo que te queda hoy** (Comida → Diario): calorías, proteína, hidratos y grasas que te faltan, con alimentos sugeridos que encajan sin pasarte. Un toque para añadirlo al diario.
+- 🧩 **Lo que te queda hoy** (Comida → Hoy): calorías, proteína, hidratos y grasas que te faltan, con alimentos sugeridos que encajan sin pasarte. Un toque para añadirlo al diario.
 - 🥫 **¿Qué tengo en casa?** (Comida → Recetas): escribe lo que tienes y te busco recetas, con lo que te falta de cada una.
-- 💧 **Agua** (Comida → segundo botón).
+- 💧 **Agua** (Hoy, o Comida → Hoy).
 - 💡 **Cómo mejorar tus puntos débiles** (al final de Diana): consejos por músculo solo para los que marques como punto débil. Si cambias uno a intermedio o fuerte, su consejo desaparece solo.
 - 🏃 **Elegir tipo de cardio** (Entreno → Cardio): eliges si buscas quemar grasa, resistencia o recuperación, y te doy 5 tipos distintos para añadir a tu cardio.
 - 📷 **Foto de tus platos** en cada receta (sale en la lista de recetas y en el diario).
@@ -225,22 +225,37 @@ Si tenías creado el Secret **`MIRUTINA_GEMINI_KEY`**, ya no hace nada: puedes b
 
 ## Paso 12. Cómo está ordenada la app
 
-Cinco pestañas abajo: **Entreno · Progreso · Comida · Diana · Recursos**.
+Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba, en todas: el candado, el descanso y los ajustes.
 
-- **🔒 Candado (arriba, junto a ⏱️ y ⚙️):** bloqueado, la app solo deja apuntar (pesos, repeticiones, ticks, agua). Ábrelo (🔓) para cambiar la estructura: añadir, borrar, renombrar, asignar días… Se vuelve a cerrar tocándolo otra vez.
-- **🏋️ Entreno:** tres apartados arriba, **Rutina · Cardio · Movilidad**.
-  - *Movilidad:* tu vídeo y, como el cardio, cuántos días a la semana o qué días la haces, con su botón de hecho hoy.
-  - *Rutina:* primero ves tus días (Día 1, Día 2…). Con el candado abierto, elige en cada uno su día de la semana (L, M, X…); el que toca hoy lleva **HOY**. Un día de la semana solo puede tener un entreno.
-  - Dentro de un día: las flechas ‹ › cambian de día, "‹ Todos los días" vuelve a la lista, la línea **⏱️ Descansos** se despliega para cambiar los tiempos y al final está **✅ Terminar entreno** (guarda el registro de hoy de lo que falte, cuenta para la racha y marca el día como **✓ HECHO**). En el entreno en vivo también está, abajo, con dos toques.
-- **📊 Progreso:** lo primero es tu peso; debajo la racha y el calendario, siempre a la vista. Cada día se colorea según lo que hiciste: azul (entreno), verde suave (cardio), violeta (movilidad), turquesa (entreno + cardio), índigo (entreno + movilidad), ámbar (cardio + movilidad) y **verde intenso con ✓** (las tres). Debajo, Análisis (series por semana, objetivos y progreso por ejercicio, por grupos: las partes del pecho, del hombro y de la espalda suman juntas), Cuerpo (medidas) y Logros.
-- **🍽️ Comida:** arriba, siempre, lo que llevas y lo que te queda de calorías y macros (**⚙️ Ajustar** lleva a *Mi objetivo*). Apartados: **Hoy** (lo planificado sale en cada comida con el botón *Comido*; el agua suma 1 L con un toque), **Semana** (plan y lista de la compra), **Recetas** y **Mi objetivo** (la calculadora: definición, mantener o volumen).
-- **🎯 Diana:** un cuerpo humano (de hombre o de mujer, según lo que pongas en Ajustes → Tus datos), delante y detrás. Los músculos van por partes: pectoral superior y medio/inferior, hombro anterior, lateral y posterior, trapecio, espalda alta, dorsal, lumbar, glúteo, abductores (glúteo medio)… Toca una zona para elegir su músculo y márcalo como débil, intermedio o fuerte.
-- **🧰 Recursos:** tus suplementos (se despliegan al tocarlos), 1RM, discos y el glosario.
+- **Candado:** cerrado, la app solo deja apuntar (pesos, repeticiones, ticks, agua). Ábrelo para cambiar la estructura: añadir, borrar, renombrar, asignar días…
+- **Hoy:** el entreno que toca, los pesos que conviene cambiar (botón *Poner* o *Poner todos*), agua, lo que te queda por comer, cardio, movilidad, peso, racha, las comidas del plan y lo que falta por comprar.
+- **Entreno:** apartados **Rutina · Cardio · Movilidad**. En cada ejercicio, peso y repeticiones se cambian con − y + o escribiendo. *Objetivo y cuándo subir* te deja fijar tu rango de repeticiones y cuántos kilos subir.
+- **Comida:** **Hoy** (diario y agua), **Semana** (menú, con *Rellenar la semana*), **Compra** (lista por pasillos), **Recetas** y **Objetivo** (la calculadora).
+- **Progreso:** peso, racha y calendario; debajo Análisis, Cuerpo y Logros.
+- **Más:** Diana, suplementos, 1RM, discos, cardio, movilidad, descanso, glosario y ajustes con las copias.
+
+### El entreno se guarda solo
+
+- Si cambias pesos o repeticiones, la app detecta qué día estás haciendo y lo va guardando. No hay que pulsar nada.
+- Si ese día tocaba entrenar y no has tocado nada, a tu hora (22:00 si no la cambias) lo apunta con tus pesos de siempre y te avisa. Si no abres la app, lo apunta al volver a abrirla (hasta 7 días atrás).
+- Si no fuiste, **No fui** en el aviso o en Hoy lo quita. Lo que guardaste tú a mano no se borra nunca.
+- Para que sepa qué toca cada día, cada entreno necesita su día de la semana (Entreno → *Cambiar los días de la semana*).
+- Se ajusta o se apaga en Ajustes → *Registro automático*. También hay pausa para vacaciones.
+
+### Cuándo te dice que subas peso
+
+Cuando llegas al tope de repeticiones: 10 en los básicos pesados, 12 en el resto, 15 en gemelo y abdomen. Si en las notas del ejercicio pones un rango ("8-12 reps", "hasta 15") manda tu nota, y si pones "no subir" o que te duele, no propone subir.
+
+### Lista de la compra
+
+Elige recetas en **Quiero cocinar** y se suman los ingredientes por pasillos, junto con el menú de la semana si quieres. También puedes escribir cosas sueltas ("leche 2 L"). Con los tres puntos cambias algo de pasillo y se acuerda.
 
 ## Paso 13. Probar la app sin instalarla (un solo archivo HTML)
 
 En el ordenador, dentro de la carpeta de la app: `npm run prueba`. Sale **mi-rutina-prueba.html** con la app entera dentro.
 Ábrelo con doble clic (o pásalo al móvil y ábrelo con Chrome). Guarda sus datos aparte de la app instalada, así que puedes probar lo que quieras sin tocar tus datos reales.
+
+Con datos inventados para enseñarla: `npm run demo` (sale **mi-rutina-demo.html**).
 
 ## Problemas frecuentes
 

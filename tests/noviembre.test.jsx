@@ -46,12 +46,12 @@ describe('copiar desde la app', () => {
     localStorage.setItem(A.STORAGE_KEY, JSON.stringify(st));
     await montar();
     await tab('Comida');
-    await comida('Semana'); // el plan y, debajo, la lista de la compra
+    await comida('Compra');
     await click(screen.getByText('Aceite de oliva'));
     await click(btn('📋 Copiar lista'));
-    expect(copiado).toMatch(/^🛒 Lista de la compra\n/);
+    expect(copiado).toMatch(/^🛒 Lista de la compra\n\nVERDURA\n/);
     expect(copiado).toContain('• Pechuga de pollo — 300 g');
-    expect(copiado).toContain('• Arroz (peso en crudo) — 160 g');
+    expect(copiado).toContain('ARROZ, PASTA Y LEGUMBRES\n• Arroz — 160 g');
     expect(copiado).not.toContain('Aceite de oliva');
     expect(document.body.textContent).toMatch(/Lista copiada/);
   });

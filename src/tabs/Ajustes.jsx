@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Card, CheckRow, Chip, DescansoPicker, Label, LabeledNum, Modal, SectionTitle, Stepper, SupRow, useGym } from '../components/ui.jsx';
+import { AutoAjustesCard, CopiaAutoCard } from '../components/AutoEntreno.jsx';
 import { ACTIVIDADES } from '../data/catalog.js';
 import { ESCALAS_LETRA, T, TEMAS_COLOR } from '../data/theme.js';
 import { Native, esIOS, esWebInstalada } from '../native/index.js';
@@ -70,7 +71,7 @@ export function FormularioCard({ onDone }) {
       </div>
       {cals && (
         <div style={{ marginBottom: 16 }}>
-          <div className="font-body" style={{ color: T.dim, fontSize: 10.5, marginBottom: 4 }}>Estimaciones orientativas ({cals.metodo})</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12, marginBottom: 4 }}>Estimaciones orientativas ({cals.metodo})</div>
           <SupRow label="Mantener peso" value={cals.mantener + ' kcal/día'} />
           <SupRow label="Subir de peso" value={cals.subir + ' kcal/día'} />
           <SupRow label="Bajar de peso" value={cals.bajar + ' kcal/día'} highlight />
@@ -107,7 +108,7 @@ export function CodeModal({ modo, onClose }) {
   return (
     <Modal title={backup ? '💾 Copia de seguridad' : '📤 Compartir mi rutina'} onClose={onClose}>
       <Card>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.5, marginBottom: 12 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginBottom: 12 }}>
           {backup ? 'Genera un código con TODO lo que hay en la app (rutina, historial, peso, recetas, nutrición, diana, diario, agua…). Con él puedes pasar la app a otro móvil sin perder nada.'
             : 'Se compartirá siempre tu rutina (días, ejercicios, series, pesos, objetivos y notas). Marca lo que quieras añadir:'}
         </div>
@@ -117,13 +118,13 @@ export function CodeModal({ modo, onClose }) {
       </Card>
       {code && (
         <Card style={{ marginTop: 12 }}>
-          <div className="font-body" style={{ color: T.muted, fontSize: 12, marginBottom: 6 }}>{fmt(code.length, 0)} caracteres. Toca el texto para seleccionarlo.</div>
-          <textarea readOnly value={code} rows={6} onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} className="font-body inp" style={{ fontSize: 11, wordBreak: 'break-all' }} />
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 6 }}>{fmt(code.length, 0)} caracteres. Toca el texto para seleccionarlo.</div>
+          <textarea readOnly value={code} rows={6} onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} className="font-body inp" style={{ fontSize: 12.5, wordBreak: 'break-all' }} />
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button onClick={async () => toastResult(showToast, marcarCopia(await Native.copiar(code)), 'Código copiado ✓', 'Selecciona el texto y cópialo a mano')} className="font-body btn btn-ghost" style={{ flex: 1 }}>📋 Copiar</button>
             <button onClick={async () => { if (!marcarCopia(await Native.share({ title: titulo, text: code }))) showToast('No se pudo compartir: copia el código a mano', 'warn'); }} className="font-body btn btn-primary" style={{ flex: 1 }}>📤 Enviar</button>
           </div>
-          <button onClick={async () => toastResult(showToast, marcarCopia(await Native.saveFile(backup ? 'copia_seguridad_rutina.txt' : 'mi_rutina_codigo.txt', code, 'text/plain;charset=utf-8')), 'Archivo preparado ✓', 'No se pudo guardar el archivo')} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 12.5 }}>💾 Guardar en un archivo de texto</button>
+          <button onClick={async () => toastResult(showToast, marcarCopia(await Native.saveFile(backup ? 'copia_seguridad_rutina.txt' : 'mi_rutina_codigo.txt', code, 'text/plain;charset=utf-8')), 'Archivo preparado ✓', 'No se pudo guardar el archivo')} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13.5 }}>💾 Guardar en un archivo de texto</button>
         </Card>
       )}
     </Modal>
@@ -147,22 +148,22 @@ export function ImportModal({ onClose }) {
   return (
     <Modal title="📥 Importar / restaurar" onClose={onClose}>
       <Card>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.5, marginBottom: 10 }}>Pega aquí el código que te han enviado o tu copia de seguridad (empieza por GYMR1.):</div>
-        <textarea value={txt} onChange={(e) => { setTxt(e.target.value); setRes(null); }} rows={6} placeholder="GYMR1.…" className="font-body inp" style={{ fontSize: 11, wordBreak: 'break-all' }} />
+        <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginBottom: 10 }}>Pega aquí el código que te han enviado o tu copia de seguridad (empieza por GYMR1.):</div>
+        <textarea value={txt} onChange={(e) => { setTxt(e.target.value); setRes(null); }} rows={6} placeholder="GYMR1.…" className="font-body inp" style={{ fontSize: 12.5, wordBreak: 'break-all' }} />
         <button disabled={!txt.trim()} onClick={() => setRes(decodeShare(txt))} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 10 }}>Comprobar código</button>
       </Card>
       {res && !res.ok && <div className="font-body" style={{ marginTop: 12, color: '#FDA4AF', fontSize: 13, lineHeight: 1.5, padding: '12px', borderRadius: 12, background: 'rgba(251,113,133,0.10)', border: '1px solid rgba(251,113,133,0.4)' }}>❌ {res.error}</div>}
       {res && res.ok && (
         <Card style={{ marginTop: 12 }}>
-          <div className="font-body" style={{ color: '#A3E635', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>✅ Código válido{res.obj.nombre ? ' · de ' + res.obj.nombre : ''}</div>
-          {describeShare(res.obj).map((d, i) => <div key={i} className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.6 }}>• {d}</div>)}
+          <div className="font-body" style={{ color: '#5EE6A5', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>✅ Código válido{res.obj.nombre ? ' · de ' + res.obj.nombre : ''}</div>
+          {describeShare(res.obj).map((d, i) => <div key={i} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6 }}>• {d}</div>)}
           <Label style={{ marginTop: 14 }}>¿Qué quieres importar?</Label>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <Chip active={modo === 'rutina'} onClick={() => setModo('rutina')}>Solo la rutina (días y ejercicios)</Chip>
             <Chip active={modo === 'todo'} onClick={() => setModo('todo')}>Reemplazar todo lo que trae</Chip>
           </div>
           <button onClick={aplicar} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 14 }}>Importar…</button>
-          <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 8 }}>Te pediré confirmación antes de cambiar nada.</div>
+          <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 8 }}>Te pediré confirmación antes de cambiar nada.</div>
         </Card>
       )}
     </Modal>
@@ -189,12 +190,12 @@ export function ExportRow({ titulo, desc, filename, mime, build }) {
     } finally { setOcupado(false); }
   };
   return (
-    <div style={{ padding: '10px 0', borderTop: '1px solid rgba(140,170,255,0.12)' }}>
+    <div style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }}>
       <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5 }}>{titulo}</div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11.5, margin: '2px 0 8px' }}>{desc}</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 13, margin: '2px 0 8px' }}>{desc}</div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button disabled={ocupado} onClick={() => run(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12.5 }}>⬇️ Descargar</button>
-        <button disabled={ocupado} onClick={() => run(true)} className="font-body btn btn-primary" style={{ flex: 1, fontSize: 12.5 }}>📤 Compartir</button>
+        <button disabled={ocupado} onClick={() => run(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>⬇️ Descargar</button>
+        <button disabled={ocupado} onClick={() => run(true)} className="font-body btn btn-primary" style={{ flex: 1, fontSize: 13.5 }}>📤 Compartir</button>
       </div>
     </div>
   );
@@ -264,22 +265,22 @@ export function ImportarArchivoModal({ onClose }) {
   return (
     <Modal title="📊 Importar desde Excel o CSV" onClose={onClose}>
       <Card>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.5, marginBottom: 10 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginBottom: 10 }}>
           Elige un archivo <b style={{ color: T.text }}>.xlsx</b> o <b style={{ color: T.text }}>.csv</b> con una fila por serie, o pega aquí el contenido del CSV. Las columnas son las mismas que al exportar; solo <b style={{ color: T.text }}>Dia</b> y <b style={{ color: T.text }}>Ejercicio</b> son obligatorias.
         </div>
         <button onClick={elegirArchivo} className="font-body btn btn-primary" style={{ width: '100%' }}>📂 Elegir archivo (.xlsx o .csv)</button>
-        {nombreArchivo && <div className="font-body" style={{ color: T.dim, fontSize: 11.5, marginTop: 6 }}>{'Archivo: ' + nombreArchivo}</div>}
+        {nombreArchivo && <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 6 }}>{'Archivo: ' + nombreArchivo}</div>}
         <Label style={{ marginTop: 12 }}>O pega el CSV</Label>
-        <textarea value={txt} onChange={(e) => { setTxt(e.target.value); setRes(null); setNombreArchivo(''); }} rows={6} placeholder="Dia;Equipo;Ejercicio;Musculo;Serie;Tipo;Repeticiones;Peso_kg…" className="font-body inp" style={{ fontSize: 11.5 }} />
+        <textarea value={txt} onChange={(e) => { setTxt(e.target.value); setRes(null); setNombreArchivo(''); }} rows={6} placeholder="Dia;Equipo;Ejercicio;Musculo;Serie;Tipo;Repeticiones;Peso_kg…" className="font-body inp" style={{ fontSize: 13 }} />
         <button disabled={!txt.trim()} onClick={() => comprobarFilas(parseCsv(txt))} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8 }}>Comprobar CSV pegado</button>
       </Card>
       {res && !res.ok && <div className="font-body" style={{ marginTop: 12, color: '#FDA4AF', fontSize: 13, lineHeight: 1.5, padding: '12px', borderRadius: 12, background: 'rgba(251,113,133,0.10)', border: '1px solid rgba(251,113,133,0.4)' }}>{'❌ ' + res.error}</div>}
       {res && res.ok && (
         <Card style={{ marginTop: 12 }}>
-          <div className="font-body" style={{ color: '#A3E635', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>{'✅ Rutina leída: ' + res.resumen}</div>
-          {res.obj.rutina.days.map((d) => <div key={d.id} className="font-body" style={{ color: T.muted, fontSize: 12.5, lineHeight: 1.6 }}>{'• ' + d.label + ' (' + d.ids.length + ' ejercicios)'}</div>)}
+          <div className="font-body" style={{ color: '#5EE6A5', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{'✅ Rutina leída: ' + res.resumen}</div>
+          {res.obj.rutina.days.map((d) => <div key={d.id} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6 }}>{'• ' + d.label + ' (' + d.ids.length + ' ejercicios)'}</div>)}
           {res.avisos.length > 0 && (
-            <div className="font-body" style={{ color: '#FDE68A', fontSize: 11.5, lineHeight: 1.5, marginTop: 8 }}>
+            <div className="font-body" style={{ color: '#FDE68A', fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
               {res.avisos.slice(0, 8).map((a, i) => <div key={i}>{'⚠️ ' + a}</div>)}
               {res.avisos.length > 8 && <div>{'…y ' + (res.avisos.length - 8) + ' avisos más.'}</div>}
             </div>
@@ -288,12 +289,12 @@ export function ImportarArchivoModal({ onClose }) {
         </Card>
       )}
       <Card style={{ marginTop: 12 }}>
-        <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 13, marginBottom: 6 }}>Plantilla de ejemplo</div>
-        <div className="font-body" style={{ color: T.muted, fontSize: 11.5, lineHeight: 1.5, marginBottom: 8 }}>
+        <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Plantilla de ejemplo</div>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 8 }}>
           Tipos de serie: top set, back-off, rest-pause, dropset, calentamiento. En rest-pause pon las repeticiones de cada tanda separadas por « · » o «/» (8 · 4 · 3). En dropset, las repeticiones y los pesos de cada descenso igual (10 · 8 y 30 · 22,5).
         </div>
-        <pre className="font-body" style={{ margin: 0, padding: 10, borderRadius: 10, background: 'rgba(7,11,22,0.9)', border: '1px solid rgba(140,170,255,0.2)', color: '#C9D3EE', fontSize: 10.5, lineHeight: 1.5, whiteSpace: 'pre', overflowX: 'auto' }} data-testid="plantilla-csv">{PLANTILLA_CSV.replace(/^\uFEFF/, '')}</pre>
-        <button onClick={async () => toastResult(showToast, await Native.saveFile('plantilla_rutina.csv', PLANTILLA_CSV, 'text/csv;charset=utf-8'), 'Plantilla preparada ✓', 'No se pudo guardar la plantilla')} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 12.5 }}>⬇️ Descargar plantilla (.csv)</button>
+        <pre className="font-body" style={{ margin: 0, padding: 10, borderRadius: 10, background: 'var(--caja2)', border: '1px solid var(--line)', color: '#D5E2DE', fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre', overflowX: 'auto' }} data-testid="plantilla-csv">{PLANTILLA_CSV.replace(/^\uFEFF/, '')}</pre>
+        <button onClick={async () => toastResult(showToast, await Native.saveFile('plantilla_rutina.csv', PLANTILLA_CSV, 'text/csv;charset=utf-8'), 'Plantilla preparada ✓', 'No se pudo guardar la plantilla')} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13.5 }}>⬇️ Descargar plantilla (.csv)</button>
       </Card>
     </Modal>
   );
@@ -310,12 +311,12 @@ export function DatosAmigosCard() {
   };
   return (
     <Card style={{ marginBottom: 18 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 8 }}>
         Crea el archivo <b style={{ color: T.text }}>defaultData.json</b> con tu rutina actual: es lo que verán tus amigos la primera vez que abran la APK. Solo lleva la rutina, el cardio, los suplementos y, si quieres, las recetas. <b style={{ color: T.text }}>Nunca</b> tu peso, tu diario ni tus datos personales.
       </div>
       <CheckRow on={recetas} onClick={() => setRecetas(!recetas)}>Incluir las recetas</CheckRow>
       <button onClick={generar} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 8 }}>🎁 Crear defaultData.json</button>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, lineHeight: 1.5, marginTop: 8 }}>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 8 }}>
         Después súbelo a GitHub en src/data/defaultData.json (sustituyendo el que hay) y la siguiente APK que se compile ya lo llevará. Los pasos están en la guía (GUIA.md).
       </div>
     </Card>
@@ -351,31 +352,31 @@ export function PantallaAvisosCard() {
   return (
     <Card style={{ marginBottom: 18 }}>
       <CheckRow on={on} onClick={() => setPreferencia({ pantallaEncendida: !on })}>Mantener la pantalla encendida mientras uses la app</CheckRow>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, lineHeight: 1.5, margin: '2px 0 12px' }}>Útil durante el entreno. Gasta algo más de batería y deja de aplicarse al salir de la app.</div>
-      <div className="font-body" style={{ color: T.text, fontWeight: 800, fontSize: 13.5, marginBottom: 4 }}>⏱️ Avisos del descanso</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, margin: '2px 0 12px' }}>Útil durante el entreno. Gasta algo más de batería y deja de aplicarse al salir de la app.</div>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, marginBottom: 4 }}>⏱️ Avisos del descanso</div>
       {!nativo ? (
-        <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5 }}>{esIOS() ? 'En iPhone (versión web) el aviso del descanso solo suena con la app abierta: iOS no deja programar avisos a una web.' : 'Los avisos con la pantalla bloqueada o la app cerrada funcionan en la app instalada en el móvil (Android).'}</div>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5 }}>{esIOS() ? 'En iPhone (versión web) el aviso del descanso solo suena con la app abierta: iOS no deja programar avisos a una web.' : 'Los avisos con la pantalla bloqueada o la app cerrada funcionan en la app instalada en el móvil (Android).'}</div>
       ) : (
         <div>
           <SupRow label="Permiso de notificaciones" value={txtPermiso} />
           <SupRow label="Avisos exactos" value={txtExacto} />
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button onClick={comprobar} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12 }}>Comprobar</button>
-            <button onClick={probar} className="font-body btn btn-primary" style={{ flex: 1, fontSize: 12 }}>Probar aviso (10 s)</button>
+            <button onClick={comprobar} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13 }}>Comprobar</button>
+            <button onClick={probar} className="font-body btn btn-primary" style={{ flex: 1, fontSize: 13 }}>Probar aviso (10 s)</button>
           </div>
-          <div className="font-body" style={{ color: T.muted, fontSize: 11.5, lineHeight: 1.5, marginTop: 10 }}>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
             Si el permiso está denegado: Ajustes del móvil → Apps → Mi Rutina → Notificaciones → actívalas, incluido el canal «Descanso entre series».
           </div>
         </div>
       )}
-      <button onClick={() => setVerFab(!verFab)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 12 }}>{verFab ? 'Ocultar' : '🔋 Si el aviso no suena con la app cerrada (ahorro de batería)'}</button>
+      <button onClick={() => setVerFab(!verFab)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13 }}>{verFab ? 'Ocultar' : '🔋 Si el aviso no suena con la app cerrada (ahorro de batería)'}</button>
       {verFab && (
         <div style={{ marginTop: 8 }}>
-          <div className="font-body" style={{ color: T.muted, fontSize: 11.5, lineHeight: 1.5, marginBottom: 6 }}>Algunas marcas cierran las apps en segundo plano para ahorrar batería, y los avisos llegan tarde o no llegan. Quita Mi Rutina del ahorro de batería (los nombres cambian un poco según el modelo):</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 6 }}>Algunas marcas cierran las apps en segundo plano para ahorrar batería, y los avisos llegan tarde o no llegan. Quita Mi Rutina del ahorro de batería (los nombres cambian un poco según el modelo):</div>
           {FABRICANTES.map((f) => (
-            <div key={f[0]} style={{ padding: '7px 0', borderTop: '1px solid rgba(140,170,255,0.12)' }}>
-              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 12.5 }}>{f[0]}</div>
-              <div className="font-body" style={{ color: T.muted, fontSize: 11.5, lineHeight: 1.5 }}>{f[1]}</div>
+            <div key={f[0]} style={{ padding: '7px 0', borderTop: '1px solid var(--line)' }}>
+              <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5 }}>{f[0]}</div>
+              <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5 }}>{f[1]}</div>
             </div>
           ))}
         </div>
@@ -404,7 +405,7 @@ export function AparienciaCard() {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {Object.keys(ESCALAS_LETRA).map((k) => <Chip key={k} active={(p.letra || 'normal') === k} onClick={() => setPreferencia({ letra: k })}>{ESCALAS_LETRA[k][0]}</Chip>)}
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>El tamaño cambia toda la pantalla a la vez (textos y botones), para que nada se descoloque. Los colores de los músculos, de los tipos de serie y de fuerte/débil no cambian.</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 8, lineHeight: 1.5 }}>El tamaño cambia toda la pantalla a la vez (textos y botones), para que nada se descoloque. Los colores de los músculos, de los tipos de serie y de fuerte/débil no cambian.</div>
     </Card>
   );
 }
@@ -429,10 +430,10 @@ export function EntrenoAjustesCard() {
         <div style={{ marginTop: 8 }}>
           <Label>Cada cuántas semanas (la última del ciclo es la de descarga)</Label>
           <Stepper value={ds.cadaSemanas || 6} onChange={(v) => setDescarga({ cadaSemanas: v })} min={3} max={12} step={1} suffix="sem." />
-          <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginTop: 8 }}>
+          <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
             {info.es ? '🧘 Esta semana es de descarga.' : info.semanaDelCiclo ? 'Vas por la semana ' + info.semanaDelCiclo + ' de ' + info.cadaSemanas + '. La próxima descarga empieza el lunes ' + fromYmd(info.proxima).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '.' : 'El ciclo aún no ha empezado.'}
           </div>
-          <button onClick={() => setDescarga({ inicio: ymd(lunesDe(new Date())) })} className="font-body btn btn-ghost" style={{ marginTop: 8, padding: '7px 10px', fontSize: 11.5 }}>Empezar el ciclo esta semana</button>
+          <button onClick={() => setDescarga({ inicio: ymd(lunesDe(new Date())) })} className="font-body btn btn-ghost" style={{ marginTop: 8, padding: '7px 10px', fontSize: 13 }}>Empezar el ciclo esta semana</button>
         </div>
       )}
     </Card>
@@ -455,15 +456,15 @@ export function RecordatoriosCard() {
   const cambiado = r.activos && (r.hora !== hora || JSON.stringify(r.dias) !== JSON.stringify(dias));
   return (
     <Card style={{ marginBottom: 18 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
         Elige los días y la hora y te llegará un aviso para entrenar, aunque la app esté cerrada.
       </div>
       <Label>Días</Label>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
         {DIAS_SEMANA_CORTOS.map((d, i) => (
           <button key={d} aria-label={'Día ' + d} onClick={() => setDias(dias.indexOf(i) !== -1 ? dias.filter((x) => x !== i) : dias.concat([i]).sort())} className="font-body" style={{
-            flex: 1, height: 38, borderRadius: 10, cursor: 'pointer', fontWeight: 800, fontSize: 13, color: '#FFFFFF',
-            border: '1.5px solid ' + (dias.indexOf(i) !== -1 ? T.cyan : 'rgba(140,170,255,0.25)'), background: dias.indexOf(i) !== -1 ? 'rgba(var(--ac-rgb),0.18)' : 'rgba(10,15,30,0.45)',
+            flex: 1, height: 38, borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 13, color: '#FFFFFF',
+            border: '1.5px solid ' + (dias.indexOf(i) !== -1 ? T.cyan : 'var(--line2)'), background: dias.indexOf(i) !== -1 ? 'rgba(var(--ac-rgb),0.18)' : 'var(--caja2)',
           }}>{d}</button>
         ))}
       </div>
@@ -471,10 +472,10 @@ export function RecordatoriosCard() {
       <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Hora del recordatorio" className="font-body inp" style={{ marginBottom: 12, maxWidth: 140 }} />
       <SupRow label="Estado" value={r.activos ? '✅ Activos (' + r.dias.map((d) => DIAS_SEMANA_CORTOS[d]).join(' ') + ' · ' + r.hora + ')' : 'Desactivados'} />
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button disabled={ocupado || !dias.length || !/^\d{2}:\d{2}$/.test(hora)} onClick={() => guardar(true)} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 12.5 }}>{r.activos ? (cambiado ? 'Guardar cambios' : 'Volver a programar') : 'Activar recordatorios'}</button>
-        {r.activos && <button disabled={ocupado} onClick={() => guardar(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12.5 }}>Desactivar</button>}
+        <button disabled={ocupado || !dias.length || !/^\d{2}:\d{2}$/.test(hora)} onClick={() => guardar(true)} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 13.5 }}>{r.activos ? (cambiado ? 'Guardar cambios' : 'Volver a programar') : 'Activar recordatorios'}</button>
+        {r.activos && <button disabled={ocupado} onClick={() => guardar(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Desactivar</button>}
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 11, lineHeight: 1.5, marginTop: 10 }}>
+      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 10 }}>
         {nativo
           ? 'Se programan los avisos de las próximas 8 semanas y se renuevan cada vez que abres la app. Si no llegan, revisa el permiso de notificaciones y el ahorro de batería (más arriba).'
           : 'En la versión web (y en iPhone) no se pueden programar avisos: funcionan en la app de Android.'}
@@ -492,18 +493,18 @@ export function WebInfoCard({ onCopia }) {
   const txtPers = !persistencia ? 'Comprobando…' : !persistencia.soportado ? 'No disponible en este navegador' : persistencia.persistente ? '✅ Sí' : '⚠️ No (el navegador decide)';
   return (
     <Card style={{ marginBottom: 18 }}>
-      <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>
+      <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.55, marginBottom: 10 }}>
         Estás usando la versión web{esWebInstalada() ? ' instalada' : ''}. Tus datos se guardan <b style={{ color: T.text }}>solo en este navegador de este dispositivo</b>: cada persona tiene los suyos y nadie más los ve.
         {ios ? ' En iPhone, Safari puede borrar los datos de una web que no usas durante un tiempo, sobre todo si no la has añadido a la pantalla de inicio.' : ' Si borras los datos del navegador, se borran también.'}
       </div>
       <SupRow label="Protección contra borrado" value={txtPers} />
       <SupRow label="Última copia de seguridad" value={p.ultimaCopia ? (dias === 0 ? 'hoy' : 'hace ' + dias + ' día' + (dias === 1 ? '' : 's')) + ' (' + fmtDateLong(p.ultimaCopia) + ')' : 'nunca'} highlight={!p.ultimaCopia || dias > DIAS_SIN_COPIA} />
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button onClick={onCopia} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 12.5 }}>💾 Hacer copia ahora</button>
-        {persistencia && persistencia.soportado && !persistencia.persistente && <button onClick={pedirPersistencia} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 12 }}>Pedir protección</button>}
+        <button onClick={onCopia} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 13.5 }}>💾 Hacer copia ahora</button>
+        {persistencia && persistencia.soportado && !persistencia.persistente && <button onClick={pedirPersistencia} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13 }}>Pedir protección</button>}
       </div>
       {ios && (
-        <div className="font-body" style={{ color: T.muted, fontSize: 11.5, lineHeight: 1.55, marginTop: 12 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.55, marginTop: 12 }}>
           <b style={{ color: T.text }}>En iPhone (versión web):</b><br />
           • Instálala: Safari → Compartir → «Añadir a pantalla de inicio». Así funciona sin internet y a pantalla completa.<br />
           • El aviso del descanso solo suena con la app abierta (iOS no deja programar avisos a una web) y no vibra.<br />
@@ -521,10 +522,13 @@ export function AjustesScreen({ onClose }) {
   const [modal, setModal] = useState(null);
   return (
     <div style={{ padding: '10px 18px 30px', maxWidth: 460, margin: '0 auto' }}>
-      <div className="font-display" style={{ color: T.text, fontSize: 30, fontWeight: 700, marginBottom: 14 }}>⚙️ Ajustes</div>
+      <div className="font-display" style={{ color: T.text, fontSize: 30, fontWeight: 700, marginBottom: 14 }}>Ajustes</div>
 
       <SectionTitle emoji="👤">Tus datos</SectionTitle>
       <FormularioCard onDone={onClose} />
+
+      <SectionTitle emoji="🔥">Registro automático del entreno</SectionTitle>
+      <AutoAjustesCard />
 
       <SectionTitle emoji="📱">Pantalla y avisos</SectionTitle>
       <PantallaAvisosCard />
@@ -545,9 +549,12 @@ export function AjustesScreen({ onClose }) {
         </>
       )}
 
+      <SectionTitle emoji="💾">Copia automática</SectionTitle>
+      <CopiaAutoCard />
+
       <SectionTitle emoji="🔄">Compartir y copias</SectionTitle>
       <Card style={{ marginBottom: 18 }}>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
           Tus datos se guardan solos cada vez que cambias algo. Para pasarlos a un amigo o a otro móvil usa un código de texto.
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -564,7 +571,7 @@ export function AjustesScreen({ onClose }) {
 
       <SectionTitle emoji="📄">Descargar mi rutina</SectionTitle>
       <Card style={{ marginBottom: 18 }}>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 4 }}>Todo tu plan en un archivo para guardarlo o enviarlo a quien quieras. En el móvil se abre el menú de compartir: desde ahí puedes guardarlo en Drive, en Archivos o enviarlo.</div>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 4 }}>Todo tu plan en un archivo para guardarlo o enviarlo a quien quieras. En el móvil se abre el menú de compartir: desde ahí puedes guardarlo en Drive, en Archivos o enviarlo.</div>
         <ExportRow titulo="📗 Excel (.xlsx)" desc="Una hoja con la rutina (una fila por serie) y otra con tu peso. Se puede volver a importar." filename="mi_rutina.xlsx" mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" build={async () => ({ text: bytesToBase64(buildXlsx(state)), base64: true })} />
         <ExportRow titulo="📘 Word (.docx)" desc="Documento con una tabla por día; lo abren Word, LibreOffice y Google Docs." filename="mi_rutina.docx" mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document" build={async () => ({ text: await buildDocxBase64(state), base64: true })} />
         <ExportRow titulo="📝 Texto (.txt)" desc="Todo junto y ordenado: días, ejercicios, series, objetivos, cardio, suplementos, diana, peso y nutrición." filename="mi_rutina.txt" mime="text/plain;charset=utf-8" build={async () => ({ text: buildTxt(state) })} />
@@ -601,19 +608,19 @@ export function RescueCard() {
     <div>
       <SectionTitle emoji="🛟">Copias de rescate</SectionTitle>
       <Card style={{ marginBottom: 18 }}>
-        <div className="font-body" style={{ color: T.muted, fontSize: 12, lineHeight: 1.5, marginBottom: 6 }}>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 6 }}>
           La app guarda aquí una copia de tus datos antes de actualizarlos de versión o si alguna vez no se pudieron leer. Normalmente no hace falta tocarlas; descárgalas solo si se ha perdido algo.
         </div>
         {keys.map((k) => (
-          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: '1px solid rgba(140,170,255,0.12)', flexWrap: 'wrap' }}>
-            <span className="font-body" style={{ flex: 1, minWidth: 150, color: T.text, fontSize: 12.5 }}>{etiqueta(k)}</span>
+          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}>
+            <span className="font-body" style={{ flex: 1, minWidth: 150, color: T.text, fontSize: 13.5 }}>{etiqueta(k)}</span>
             <button onClick={async () => {
               let raw = null; try { raw = localStorage.getItem(k); } catch (e) { raw = null; }
               toastResult(showToast, raw !== null && (await Native.saveFile('rescate_mi_rutina.json', raw, 'application/json;charset=utf-8')), 'Copia preparada ✓', 'No se pudo guardar la copia');
-            }} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 12 }}>⬇️ Descargar</button>
+            }} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 13 }}>⬇️ Descargar</button>
           </div>
         ))}
-        <button onClick={() => setKeys(listRescueKeys())} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 12 }}>Actualizar lista</button>
+        <button onClick={() => setKeys(listRescueKeys())} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13 }}>Actualizar lista</button>
       </Card>
     </div>
   );

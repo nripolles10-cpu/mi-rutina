@@ -3,7 +3,7 @@
   "appName": "Mi Rutina",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#060913",
+    "backgroundColor": "#0B1615",
     "allowMixedContent": false,
     "captureInput": false,
     "webContentsDebuggingEnabled": false

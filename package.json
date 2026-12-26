@@ -16,7 +16,8 @@
     "make-default": "node scripts/make-default.mjs",
     "assets": "node scripts/gen-icon-sources.mjs && node scripts/pwa-icons.mjs && capacitor-assets generate --android --splashBackgroundColor \"#060913\" --splashBackgroundColorDark \"#060913\" && node scripts/android-icons.mjs",
     "android:sync": "npm run build && cap sync android",
-    "prueba": "node scripts/build-prueba.mjs"
+    "prueba": "node scripts/build-prueba.mjs",
+    "demo": "node scripts/build-prueba.mjs --demo"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "8.0.1",
@@ -33,8 +34,7 @@
     "@capacitor/preferences": "8.0.1",
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2",
-    "@fontsource/inter": "5.3.0",
-    "@fontsource/rajdhani": "5.3.0",
+    "@fontsource-variable/figtree": "6.0.0",
     "docx": "9.14.0",
     "fflate": "0.8.3",
     "lz-string": "1.5.0",

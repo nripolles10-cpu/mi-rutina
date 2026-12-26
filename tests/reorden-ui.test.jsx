@@ -50,6 +50,7 @@ async function montar(retoque) {
   s.formulario.sexo = 'hombre';
   s.nutricion = { ...s.nutricion, pesoActual: 80, edad: 30, alturaCm: 178, actividad: 'moderado', objetivo: s.nutricion.objetivo || 'definicion' };
   if (retoque) retoque(s);
+  if (!s.meta.tabFecha) { s.meta.activeTab = 'rutina'; s.meta.tabFecha = HOY; } // hoy ya se ha usado la app: sigue en Entreno
   localStorage.setItem(A.STORAGE_KEY, JSON.stringify(s));
   const r = render(<A.App />); await tick();
   return r;
@@ -57,13 +58,12 @@ async function montar(retoque) {
 const tarjetaDia = (s, i) => screen.getByTestId('dia-' + s.days[i].id);
 
 describe('navegación y candado', () => {
-  test('cinco pestañas en el orden pedido, sin Cardio ni Extras sueltas', async () => {
+  test('cinco pestañas: Hoy, Entreno, Comida, Progreso y Más', async () => {
     await montar();
-    const nombres = ['Entreno', 'Progreso', 'Comida', 'Diana', 'Recursos'];
-    const etiquetas = Array.from(document.querySelectorAll('span')).map((s) => s.textContent).filter((t) => nombres.indexOf(t) !== -1);
-    expect(etiquetas.slice(-5)).toEqual(nombres);
-    expect(screen.queryAllByText('Extras', { selector: 'span' })).toHaveLength(0);
-    expect(screen.queryAllByText('Cardio', { selector: 'span' })).toHaveLength(0);
+    expect(Array.from(document.querySelectorAll('nav button')).map((b) => b.textContent)).toEqual(['Hoy', 'Entreno', 'Comida', 'Progreso', 'Más']);
+    // en Más está todo lo demás, a un toque
+    await click(screen.getByRole('button', { name: 'Más' }));
+    ['Diana', 'Suplementos', '1RM', 'Discos', 'Cardio', 'Movilidad', 'Descanso Temporizador', 'Glosario', 'Ajustes y copias'].forEach((n) => expect(screen.getByRole('button', { name: new RegExp('^' + n) }), n).toBeTruthy());
   });
 
   test('el candado está en la cabecera: bloqueado no ocupa nada, abierto avisa y se guarda', async () => {
@@ -80,18 +80,18 @@ describe('navegación y candado', () => {
 });
 
 describe('Entreno', () => {
-  test('al entrar se ve la lista de días como "Día N · nombre" y se pide asignar días', async () => {
+  test('al entrar se ve la lista de días con su número y nombre, y se pide asignar días', async () => {
     let s0; await montar((s) => { s0 = s; });
     expect(screen.getByTestId('entreno-secciones')).toBeTruthy();
-    expect(tarjetaDia(s0, 0).textContent).toContain('Día 1 · ' + s0.days[0].label);
-    expect(tarjetaDia(s0, 1).textContent).toContain('Día 2 · ' + s0.days[1].label);
+    expect(tarjetaDia(s0, 0).textContent).toContain('Día 1, sin día asignado' + s0.days[0].label);
+    expect(tarjetaDia(s0, 1).textContent).toContain('Día 2, sin día asignado' + s0.days[1].label);
     expect(screen.getByTestId('aviso-asignar')).toBeTruthy();
   });
 
-  test('con el candado abierto se asigna el día de la semana: HOY aparece y un día de la semana solo tiene un entreno', async () => {
+  test('se asigna el día de la semana: HOY aparece y un día de la semana solo tiene un entreno', async () => {
     let s0; await montar((s) => { s0 = s; });
-    expect(screen.queryAllByLabelText(/^Asignar /)).toHaveLength(0); // bloqueado no se puede
-    await desbloquear();
+    expect(screen.queryAllByLabelText(/^Asignar /)).toHaveLength(0);
+    await click(screen.getByRole('button', { name: 'Elegir mis días' }));
     await click(within(tarjetaDia(s0, 0)).getByLabelText('Asignar ' + DIAS_LARGOS[SEM_HOY - 1])); await esperar();
     expect(guardado().days[0].semana).toBe(SEM_HOY);
     expect(within(tarjetaDia(s0, 0)).getByTestId('marca-hoy')).toBeTruthy();
@@ -104,7 +104,7 @@ describe('Entreno', () => {
     // tocar el que ya está marcado lo quita
     await click(within(tarjetaDia(s0, 1)).getByLabelText('Asignar ' + DIAS_LARGOS[SEM_HOY - 1])); await esperar();
     expect(guardado().days[1].semana).toBe(null);
-    await bloquear();
+    await click(screen.getByRole('button', { name: 'Listo' }));
     expect(screen.queryAllByLabelText(/^Asignar /)).toHaveLength(0);
   });
 
@@ -115,10 +115,10 @@ describe('Entreno', () => {
   });
 
   test('dentro del día: volver, descansos en una línea y terminar entreno guarda, cuenta y sobrevive a reabrir la app', async () => {
-    let s0; await montar((s) => { s0 = s; s.days[0].semana = SEM_HOY; s.meta.activeDay = s.days[0].id; dejarListosHoy(s, idsActivosDelDia(s.days[0], s.exercises)); });
+    let s0; await montar((s) => { s0 = s; s.days[0].semana = SEM_HOY; s.meta.activeDay = s.days[0].id; dejarListosHoy(s, idsActivosDelDia(s.days[0], s.exercises)); s.preferencias.auto = { activo: false }; });
     await click(tarjetaDia(s0, 0));
     expect(screen.getByTestId('volver-dias')).toBeTruthy();
-    expect(screen.getByTestId('dia-subtitulo').textContent).toContain('HOY');
+    expect(screen.getByTestId('dia-subtitulo').textContent).toContain('hoy');
     // descansos: una línea que se despliega
     const linea = screen.getByTestId('descansos-linea');
     expect(linea.getAttribute('aria-expanded')).toBe('false');
@@ -152,7 +152,7 @@ describe('Entreno', () => {
   test('terminar entreno no guarda dos veces lo que ya tenía registro de hoy', async () => {
     let s0, ya;
     await montar((s) => {
-      s0 = s; s.meta.activeDay = s.days[0].id;
+      s0 = s; s.preferencias.auto = { activo: false }; // con los botones de guardar de siempre s.meta.activeDay = s.days[0].id;
       ya = idsActivosDelDia(s.days[0], s.exercises)[0];
       const ex = s.exercises[ya];
       ex.history = (ex.history || []).concat([{ date: new Date().toISOString(), sets: JSON.parse(JSON.stringify(ex.currentSets)) }]);
@@ -205,18 +205,18 @@ describe('Progreso', () => {
 });
 
 describe('Comida', () => {
-  test('los macros van arriba y "Ajustar" lleva a Mi objetivo', async () => {
+  test('los macros van arriba de las comidas y "Ajustar" lleva a Objetivo', async () => {
     await montar();
     await irA('Comida');
     const macros = screen.getByTestId('macros-dia');
     const secciones = screen.getByTestId('comida-secciones');
-    expect(macros.compareDocumentPosition(secciones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(Array.from(secciones.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Hoy', 'Semana', 'Recetas', 'Mi objetivo']);
+    expect(macros.compareDocumentPosition(secciones) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(Array.from(secciones.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Hoy', 'Semana', 'Compra', 'Recetas', 'Objetivo']);
     await click(screen.getByTestId('macros-ajustar')); await esperar();
     expect(guardado().meta.comidaSec).toBe('objetivo');
     expect(texto()).toContain('las calorías y macros de arriba se ajustan solas');
-    await comida('Semana');
-    expect(texto()).toContain('Lista de la compra');
+    await comida('Compra');
+    expect(texto()).toContain('Quiero cocinar');
   });
 
   test('agua: tocar la tarjeta suma 1 L; con el candado abierto se puede quitar y cambiar el objetivo', async () => {
@@ -235,7 +235,7 @@ describe('Comida', () => {
 });
 
 describe('Recursos', () => {
-  test('suplementos primero (plegados), luego calculadoras y el glosario al final', async () => {
+  test('suplementos primero (al entrar desde Suplementos, abiertos), luego calculadoras y el glosario al final', async () => {
     await montar();
     await irA('Recursos');
     const t = texto();
@@ -244,9 +244,9 @@ describe('Recursos', () => {
     expect(iSup).toBeLessThan(i1rm);
     expect(i1rm).toBeLessThan(iGlo);
     const sup = screen.getByTestId('sup-plegable');
-    expect(sup.getAttribute('aria-expanded')).toBe('false');
-    await click(sup);
     expect(sup.getAttribute('aria-expanded')).toBe('true');
+    await click(sup);
+    expect(sup.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
