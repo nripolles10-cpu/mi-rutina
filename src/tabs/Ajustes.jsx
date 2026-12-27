@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Card, CheckRow, Chip, DescansoPicker, Label, LabeledNum, Modal, SectionTitle, Stepper, SupRow, useGym } from '../components/ui.jsx';
-import { AutoAjustesCard, CopiaAutoCard } from '../components/AutoEntreno.jsx';
+import { AutoAjustesCard, ComidaAutoCard, CopiaAutoCard } from '../components/AutoEntreno.jsx';
 import { ACTIVIDADES } from '../data/catalog.js';
 import { ESCALAS_LETRA, T, TEMAS_COLOR } from '../data/theme.js';
 import { Native, esIOS, esWebInstalada } from '../native/index.js';
@@ -214,9 +214,9 @@ export function RestaurarJsonRow() {
     if (!r.ok) { showToast(r.error, 'warn'); return; }
     askConfirm({
       title: '¿Restaurar esta copia?',
-      text: 'Se reemplazará todo lo que hay ahora por lo de la copia (rutina, historial, peso, medidas, diario…). Antes se guarda una copia automática de lo actual, a la que puedes volver con «Volver al estado anterior». Las fotos no van en la copia JSON y no se tocan.',
+      text: 'Se reemplazará todo lo que hay ahora por lo de la copia (rutina, historial, peso, medidas, diario…). Antes se guarda una copia automática de lo actual, a la que puedes volver con «Volver al estado anterior». ' + (r.fotos ? 'También se recuperan las ' + Object.keys(r.fotos).length + ' fotos de la copia.' : 'Esta copia no lleva fotos: las que tienes no se tocan.'),
       confirmLabel: 'Restaurar', danger: false,
-      onConfirm: () => restaurarCopiaJson(r.state),
+      onConfirm: () => restaurarCopiaJson(r.state, r.fotos),
     });
   };
   return (
@@ -529,6 +529,9 @@ export function AjustesScreen({ onClose }) {
 
       <SectionTitle emoji="🔥">Registro automático del entreno</SectionTitle>
       <AutoAjustesCard />
+
+      <SectionTitle emoji="🍽️">Registro automático de la comida</SectionTitle>
+      <ComidaAutoCard />
 
       <SectionTitle emoji="📱">Pantalla y avisos</SectionTitle>
       <PantallaAvisosCard />

@@ -27,7 +27,8 @@ import { aplicarObjetivoPeso, pesoActualDe } from './utils/peso.js';
 import { anadirEjercicio, cambiarEjercicio } from './utils/elegir.js';
 import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
-import { marcaCopia, tocaCopia } from './utils/copias.js';
+import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaAuto.js';
+import { marcaCopia, textoCopia, tocaCopia } from './utils/copias.js';
 import { applyImport } from './utils/share.js';
 import { activeExerciseIds, bestSerie1, computeScore, normalizeSet } from './utils/training.js';
 
@@ -397,7 +398,8 @@ export function App() {
     const prev = stateRef.current;
     if (!prev) return;
     const r = revisarEntrenos(prev, new Date());
-    if (r.state !== prev) commit((s) => (s === prev ? r.state : s));
+    const conMenu = revisarComidas(r.state, new Date());
+    if (conMenu !== prev) commit((s) => (s === prev ? conMenu : s));
     if (r.records.length) showToast('🏆 ¡Nuevo récord en ' + r.records.join(' y ') + '!', 'pr');
     else if (r.nuevo) showToast('Entreno de hoy detectado: se va guardando solo ✓');
   }, [commit, showToast]);
@@ -423,7 +425,10 @@ export function App() {
     commitDeshacible((prev) => quitarEntreno(prev, fecha), 'Quitado: ese día no cuenta como entreno');
   }, [commitDeshacible]);
   const alternarSaltado = useCallback((id) => { commit((prev) => saltarEjercicio(prev, id, ymd(new Date()))); }, [commit]);
-  const verApuntados = useCallback(() => { commit((prev) => marcarVistos(prev)); }, [commit]);
+  const verApuntados = useCallback(() => { commit((prev) => confirmarComidas(marcarVistos(prev), new Date())); }, [commit]);
+  const noLoComi = useCallback((fecha) => {
+    commitDeshacible((prev) => quitarComidas(prev, fecha), 'Quitado del diario');
+  }, [commitDeshacible]);
   // Botones del aviso de la noche
   useEffect(() => Native.onAvisoEntreno(({ accion, extra }) => {
     const st = stateRef.current;
@@ -434,11 +439,15 @@ export function App() {
   }), [heEntrenado, noHeIdo, commit]);
   // El aviso se reprograma cuando cambian los días, los entrenos hechos o los ajustes
   const claveAvisos = state ? JSON.stringify([state.preferencias.auto, state.entrenosHechos, state.entrenosNo, state.days.map((d) => [d.id, d.label, d.semana])]) : '';
+  const reprogramarAvisos = useCallback(() => (stateRef.current && Native.isNative()
+    ? Native.programarAvisosEntreno(avisosDeEntreno(stateRef.current, new Date())) : Promise.resolve(null)), []);
   useEffect(() => {
     if (!claveAvisos || !Native.isNative()) return undefined;
-    const t = setTimeout(() => { Native.programarAvisosEntreno(avisosDeEntreno(stateRef.current, new Date())); }, 800);
+    const t = setTimeout(reprogramarAvisos, 800);
     return () => clearTimeout(t);
-  }, [claveAvisos]);
+  }, [claveAvisos, reprogramarAvisos]);
+  // También al volver a la app: por si acabas de dar el permiso en los ajustes del móvil o llevas semanas sin cerrarla
+  useEffect(() => Native.onAppStateChange((activa) => { if (activa) reprogramarAvisos(); }), [reprogramarAvisos]);
 
   /* ---------- copia de seguridad automática (una por semana, se guardan las 4 últimas) ---------- */
   const copiando = useRef(false);
@@ -448,7 +457,7 @@ export function App() {
     if (!c || copiando.current || noSaveRef.current || !Native.isNative() || (!forzar && (!c.activa || !tocaCopia(c.ultima, Date.now())))) return null;
     copiando.current = true;
     try {
-      const r = await Native.guardarCopia('mi-rutina-' + marcaCopia(new Date()) + '.json', JSON.stringify(st));
+      const r = await Native.guardarCopia('mi-rutina-' + marcaCopia(new Date()) + '.json', await textoCopia(st, () => Native.photosAsDataUrls(fotosRef.current)));
       const archivos = r.ok ? c.archivos.concat([r.ruta]) : c.archivos;
       const viejos = archivos.slice(0, Math.max(0, archivos.length - 4));
       for (const f of viejos) await Native.borrarCopia(f);
@@ -513,9 +522,15 @@ export function App() {
     showToast('Importación completada ✓');
   }, [persistNow, showToast]);
   // Restaura una copia completa en JSON (ya validada). Antes guarda la copia automática del estado actual.
-  const restaurarCopiaJson = useCallback((nuevo) => {
+  const restaurarCopiaJson = useCallback(async (nuevo, fotosCopia) => {
     backupPrev(stateRef.current);
     replaceState(nuevo);
+    if (fotosCopia) {
+      let m = fotosRef.current, fallos = 0;
+      for (const id of Object.keys(fotosCopia)) { const r = await Native.savePhoto(id, fotosCopia[id], m); if (r.ok) m = r.mapa; else fallos += 1; }
+      setFotosMap(m);
+      if (fallos) { showToast('Copia restaurada, pero ' + fallos + (fallos === 1 ? ' foto no se pudo guardar' : ' fotos no se pudieron guardar'), 'warn', 7000); return; }
+    }
     showToast('Copia restaurada ✓');
   }, [persistNow, showToast]);
   const restoreBackup = useCallback(() => {
@@ -737,7 +752,7 @@ export function App() {
     suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
-    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, hacerCopiaAuto, ancla, setAncla, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
+    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, ancla, setAncla, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [

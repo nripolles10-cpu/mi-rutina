@@ -229,7 +229,7 @@ function ComidasDeHoy() {
 }
 
 function PermisoAvisos() {
-  const { state, commit } = useGym();
+  const { state, commit, reprogramarAvisos } = useGym();
   const [ver, setVer] = useState(false);
   const a = autoDe(state);
   useEffect(() => {
@@ -244,7 +244,7 @@ function PermisoAvisos() {
       <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, margin: '4px 0 12px' }}>Una notificación a las {a.hora} los días de entreno, con «Sí, hecho» y «Hoy no».</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={cerrar} className="btn btn-ghost" style={{ flex: 1 }}>Ahora no</button>
-        <button onClick={async () => { await Native.pedirPermisoAvisos(); cerrar(); commit((p) => ({ ...p, preferencias: { ...p.preferencias, auto: { ...p.preferencias.auto } } })); }} className="btn btn-primary" style={{ flex: 2 }}>Sí, avísame</button>
+        <button onClick={async () => { await Native.pedirPermisoAvisos(); cerrar(); reprogramarAvisos(); }} className="btn btn-primary" style={{ flex: 2 }}>Sí, avísame</button>
       </div>
     </Card>
   );

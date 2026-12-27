@@ -150,7 +150,7 @@ export function gastoReal(state) {
   const diario = state.comida.diario || {};
   const hoy = ymd(new Date());
   const desde = ymd(addDays(new Date(), -35));
-  const dias = Object.keys(diario).filter((k) => k >= desde && k <= hoy && entryTotals(diario[k]).kcal > 0).sort();
+  const dias = Object.keys(diario).filter((k) => k >= desde && k <= hoy && entryTotals(diario[k]).kcal > 0 && !diario[k].some((e) => e.auto)).sort(); // lo apuntado solo sin confirmar no cuenta
   if (dias.length < 14) return { ok: false, motivo: 'Faltan días de comidas: llevas ' + dias.length + ' de 14 (solo cuentan los días con comidas apuntadas en los últimos 35).' };
   const kcalMed = mean(dias.map((k) => entryTotals(diario[k]).kcal));
   const w = (state.peso.historial || []).map((r) => ({ t: new Date(r.date).getTime() / 86400000, kg: r.kg }))

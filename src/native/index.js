@@ -617,16 +617,16 @@ export const Native = {
   /* ---------- Botón Atrás y ciclo de vida ---------- */
   onBackButton(fn) {
     if (!isNative()) return () => {};
-    let h = null;
-    CapApp.addListener('backButton', fn).then((x) => { h = x; }).catch(() => {});
-    return () => { if (h) h.remove(); };
+    let h = null, quitado = false;
+    CapApp.addListener('backButton', fn).then((x) => { h = x; if (quitado) h.remove(); }).catch(() => {});
+    return () => { quitado = true; if (h) h.remove(); };
   },
   exitApp() { if (isNative()) CapApp.exitApp().catch(() => {}); },
   onAppStateChange(fn) {
     if (!isNative()) return () => {};
-    let h = null;
-    CapApp.addListener('appStateChange', (s) => fn(!!(s && s.isActive))).then((x) => { h = x; }).catch(() => {});
-    return () => { if (h) h.remove(); };
+    let h = null, quitado = false;
+    CapApp.addListener('appStateChange', (s) => fn(!!(s && s.isActive))).then((x) => { h = x; if (quitado) h.remove(); }).catch(() => {});
+    return () => { quitado = true; if (h) h.remove(); };
   },
 
   /* ---------- Teclado: que no tape el campo que estás escribiendo ---------- */

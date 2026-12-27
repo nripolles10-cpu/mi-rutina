@@ -96,7 +96,10 @@ export function sincronizarHoy(state, ahora) {
   const nada = { state, dayId: null, nuevo: false, records: [] };
   const a = autoDe(state);
   const k = ymd(ahora);
-  if (!a.activo || (state.entrenosNo || {})[k]) return nada;
+  if (!a.activo) return nada;
+  const dijoNo = !!(state.entrenosNo || {})[k];
+  // Dijiste que hoy no ibas y luego has tocado al menos dos ejercicios: al final sí has ido
+  if (dijoNo && Object.keys(state.exercises).filter((id) => tocadoHoy(state.exercises[id], k) && !registroDe(state.exercises[id], k)).length < 2) return nada;
   const dayId = detectarDia(state, k);
   if (!dayId) return nada;
   const records = [];
@@ -112,9 +115,12 @@ export function sincronizarHoy(state, ahora) {
   const hechos = state.entrenosHechos || {};
   const autos = state.entrenosAuto || {};
   const yaManual = !!hechos[k] && !autos[k];
+  // Un día apuntado solo sigue «por revisar» mientras no toques algo de ese mismo entreno
+  const tocoEse = (state.days.find((d) => d.id === dayId) || { ids: [] }).ids.some((id) => tocadoHoy(exercises[id], k));
   const nuevo = !hechos[k];
   let next = exercises === state.exercises ? state : { ...state, exercises };
-  if (!yaManual && (hechos[k] !== dayId || !autos[k] || autos[k] === 'solo')) {
+  if (dijoNo) { const no = { ...state.entrenosNo }; delete no[k]; next = { ...next, entrenosNo: no }; }
+  if (!yaManual && (hechos[k] !== dayId || !autos[k] || (autos[k] === 'solo' && tocoEse))) {
     next = { ...next, entrenosHechos: { ...hechos, [k]: dayId }, entrenosAuto: { ...autos, [k]: autos[k] === 'cerrado' ? 'cerrado' : 'tocado' } };
   }
   return { state: next, dayId, nuevo, records };
@@ -169,15 +175,19 @@ export function revisarEntrenos(state, ahora) {
     st = cerrarDia(st, k, day.id, ahora, 'solo');
     apuntados.push({ fecha: k, dayId: day.id, solo: true });
   }
+  // Si hoy se ha apuntado solo, entra también lo que hubieras tocado de otro entreno
+  if (apuntados.some((x) => x.fecha === hoyK)) st = sincronizarHoy(st, ahora).state;
   return { state: st, apuntados, records: s0.records, nuevo: s0.nuevo };
 }
 
-// "No fui": quita el entreno de esa fecha y los registros que escribió la app (los tuyos a mano se quedan)
+// "No fui": quita el entreno de esa fecha y los registros que escribió la app (los tuyos a mano se quedan).
+// Lo que estaba en azul ese día sin guardar a mano deja de contar: si luego tocas pesos, se detecta de nuevo.
 export function quitarEntreno(state, k) {
   const exercises = {};
   Object.keys(state.exercises).forEach((id) => {
-    const ex = state.exercises[id];
+    let ex = state.exercises[id];
     const hist = (ex.history || []).filter((h) => !(esDe(h, k) && h.auto));
+    if (tocadoHoy(ex, k) && !hist.some((h) => esDe(h, k))) { ex = { ...ex }; delete ex.marcasHoy; }
     if (hist.length === (ex.history || []).length) { exercises[id] = ex; return; }
     const n = { ...ex, history: hist };
     if (n.guardadoHoy && n.guardadoHoy.fecha === k) delete n.guardadoHoy;

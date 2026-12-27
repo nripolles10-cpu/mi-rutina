@@ -70,6 +70,15 @@ export function normalizarAuto(a) {
   };
 }
 
+// Menú apuntado solo al acabar el día (utils/comidaAuto.js)
+export function normalizarComidaAuto(a) {
+  const x = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
+  const esFecha = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const dias = {};
+  Object.keys((x.dias && typeof x.dias === 'object' && x.dias) || {}).forEach((k) => { if (esFecha(k) && ['solo', 'visto', 'no'].includes(x.dias[k])) dias[k] = x.dias[k]; });
+  return { activo: x.activo !== false, desde: esFecha(x.desde) ? x.desde : ymd(new Date()), dias };
+}
+
 // Movilidad: el vídeo y, como el cardio, días concretos o cuántos días a la semana, y los días hechos
 export function normalizarMovilidad(m, base) {
   const b = base || {};
@@ -156,6 +165,7 @@ export function preferenciasPorDefecto() {
     descarga: { activa: false, cadaSemanas: 6, inicio: null },
     recordatorios: { activos: false, dias: [0, 2, 4], hora: '18:00', ids: [] },
     auto: normalizarAuto(null),
+    comidaAuto: normalizarComidaAuto(null),
     copiaAuto: { activa: true, ultima: null, archivos: [], error: null }, // copia de seguridad en el móvil, sola
   };
 }
@@ -184,6 +194,7 @@ export function normalizarPreferencias(p) {
     ids: Array.isArray(r.ids) ? r.ids.filter((n) => Number.isInteger(n)) : [],
   };
   out.auto = normalizarAuto(x.auto);
+  out.comidaAuto = normalizarComidaAuto(x.comidaAuto);
   const ca = x.copiaAuto && typeof x.copiaAuto === 'object' ? x.copiaAuto : {};
   out.copiaAuto = {
     activa: ca.activa !== false, ultima: typeof ca.ultima === 'string' ? ca.ultima : null,

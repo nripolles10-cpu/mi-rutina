@@ -1,3 +1,4 @@
+import { fotosDeCopia } from '../utils/copias.js';
 import { migrateState } from '../state/migrate.js';
 
 /* Restaurar la copia completa en JSON (la que genera "Copia completa (JSON)" en Ajustes).
@@ -15,7 +16,8 @@ export function leerCopiaJson(texto) {
   const roto = obj.days.some((d) => d.ids.some((id) => !obj.exercises[id]));
   if (roto) return { ok: false, error: 'La copia está rota: hay días que apuntan a ejercicios que no existen.' };
   try {
-    return { ok: true, state: migrateState(obj) };
+    const { fotosCopia, ...datos } = obj;
+    return { ok: true, state: migrateState(datos), fotos: fotosDeCopia({ fotosCopia }) };
   } catch (e) {
     return { ok: false, error: 'No se pudo convertir la copia al formato actual.' };
   }

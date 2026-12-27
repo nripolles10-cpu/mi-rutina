@@ -42,3 +42,22 @@ export function marcaCopia(d) {
   const p = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds());
 }
+
+/* La copia es el estado completo y, aparte, las fotos (fotosCopia: { id: dataURL }), para poder recuperarlo todo en otro móvil.
+   Si las fotos no caben o no se pueden leer, la copia se hace igual sin ellas: los datos nunca se quedan sin guardar. */
+export const MAX_FOTOS_COPIA = 20 * 1024 * 1024;
+export async function textoCopia(state, leerFotos) {
+  let fotosCopia = null;
+  try { fotosCopia = await leerFotos(); } catch (e) { fotosCopia = null; }
+  const ids = fotosCopia ? Object.keys(fotosCopia) : [];
+  const peso = ids.reduce((n, id) => n + String(fotosCopia[id]).length, 0);
+  return JSON.stringify(ids.length && peso <= MAX_FOTOS_COPIA ? { ...state, fotosCopia } : state);
+}
+// Fotos que trae una copia (solo imágenes de verdad), o null si no lleva
+export function fotosDeCopia(obj) {
+  const f = obj && obj.fotosCopia;
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+  const out = {};
+  Object.keys(f).forEach((id) => { if (typeof f[id] === 'string' && f[id].startsWith('data:image/')) out[id] = f[id]; });
+  return Object.keys(out).length ? out : null;
+}

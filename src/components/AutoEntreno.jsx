@@ -6,6 +6,7 @@ import { Native } from '../native/index.js';
 import { addDays, fmt, fmtDateLong, fromYmd, ymd } from '../utils/format.js';
 import { DIAS_CORTOS, DIAS_LARGOS } from '../utils/cardio.js';
 import { autoDe, deducirSemana, idsDelDia, porRevisar, registroDe } from '../utils/auto.js';
+import { comidaAutoDe, comidasPorRevisar } from '../utils/comidaAuto.js';
 import { aplicarSugerencia, indicePrincipal, pesoReps, sugerenciaProgresion } from '../utils/progresion.js';
 
 /* =========================================================================
@@ -78,9 +79,10 @@ export function ProponerSemana() {
 
 /* ---------- Entrenos apuntados solos ---------- */
 export function EntrenosApuntados() {
-  const { state, noHeIdo, verApuntados } = useGym();
+  const { state, noHeIdo, noLoComi, verApuntados } = useGym();
   const lista = porRevisar(state);
-  if (!lista.length) return null;
+  const menu = comidasPorRevisar(state, new Date());
+  if (!lista.length && !menu.length) return null;
   const ayer = ymd(addDays(new Date(), -1)), hoy = ymd(new Date());
   const cuando = (k) => (k === hoy ? 'Hoy' : k === ayer ? 'Ayer' : mayus(fmtDateLong(fromYmd(k).toISOString())));
   return (
@@ -93,6 +95,15 @@ export function EntrenosApuntados() {
             <div style={{ color: T.muted, fontSize: 13.5 }}>{cuando(x.fecha)}, con tus pesos</div>
           </div>
           <button onClick={() => noHeIdo(x.fecha)} className="btn btn-ghost" style={{ flexShrink: 0 }}>No fui</button>
+        </div>
+      ))}
+      {menu.map((x) => (
+        <div key={'menu_' + x.fecha} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid var(--line)', marginTop: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 650, fontSize: 15 }}>Menú de ayer</div>
+            <div className="num" style={{ color: T.muted, fontSize: 13.5 }}>{x.comidas} {x.comidas === 1 ? 'plato' : 'platos'}, {fmt(x.kcal, 0)} kcal</div>
+          </div>
+          <button onClick={() => noLoComi(x.fecha)} className="btn btn-ghost" style={{ flexShrink: 0 }}>No lo comí</button>
         </div>
       ))}
       <button onClick={verApuntados} className="btn btn-primary" style={{ width: '100%', marginTop: 6 }}>Todo bien</button>
@@ -144,7 +155,7 @@ export function TocaSubir({ day, titulo }) {
 
 /* ---------- Ajustes → Registro automático ---------- */
 export function AutoAjustesCard() {
-  const { state, setPreferencia, commit } = useGym();
+  const { state, setPreferencia, reprogramarAvisos } = useGym();
   const a = autoDe(state);
   const set = (patch) => setPreferencia({ auto: { ...a, ...patch } });
   const [permiso, setPermiso] = useState(null);
@@ -167,11 +178,23 @@ export function AutoAjustesCard() {
               <input type="time" value={a.hora} aria-label="Hora del registro automático" onChange={(e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) set({ hora: e.target.value }); }} className="inp" style={{ maxWidth: 150 }} />
             </div>
           )}
-          {nativo && a.aviso && permiso && permiso !== 'granted' && <button onClick={async () => { const ok = await Native.pedirPermisoAvisos(); setPermiso(ok ? 'granted' : 'denied'); if (ok) commit((p) => ({ ...p, preferencias: { ...p.preferencias, auto: { ...a } } })); }} className="btn btn-primary" style={{ width: '100%', marginBottom: 10 }}>Permitir las notificaciones</button>}
+          {nativo && a.aviso && permiso && permiso !== 'granted' && <button onClick={async () => { const ok = await Native.pedirPermisoAvisos(); setPermiso(ok ? 'granted' : 'denied'); if (ok) reprogramarAvisos(); }} className="btn btn-primary" style={{ width: '100%', marginBottom: 10 }}>Permitir las notificaciones</button>}
           {!nativo && a.aviso && <div style={{ color: T.dim, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>La notificación solo llega en la app de Android.</div>}
           <button onClick={() => set({ pausaHasta: pausado ? null : ymd(addDays(new Date(), 7)) })} className="btn btn-ghost" style={{ width: '100%' }}>{pausado ? 'En pausa hasta el ' + fromYmd(a.pausaHasta).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '. Reanudar' : 'Estoy de vacaciones: pausar 7 días'}</button>
         </>
       )}
+    </Card>
+  );
+}
+
+/* ---------- Ajustes → Menú apuntado solo ---------- */
+export function ComidaAutoCard() {
+  const { state, setPreferencia } = useGym();
+  const a = comidaAutoDe(state);
+  return (
+    <Card style={{ marginBottom: 18 }} testid="comida-auto">
+      <CheckRow on={a.activo} onClick={() => setPreferencia({ comidaAuto: { ...a, activo: !a.activo, desde: ymd(new Date()) } })}>Apuntar solo el menú del día</CheckRow>
+      <div style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginTop: 2 }}>Al día siguiente, lo que tenías en el menú pasa a tu diario. Las comidas que ya hayas apuntado no se tocan, y si no lo comiste lo quitas con un toque.</div>
     </Card>
   );
 }
@@ -192,9 +215,9 @@ export function CopiaAutoCard() {
       <CheckRow on={c.activa !== false} onClick={() => setPreferencia({ copiaAuto: { ...c, activa: c.activa === false } })}>Copia de seguridad cada semana, sola</CheckRow>
       <div style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, margin: '4px 0 12px' }}>
         {c.ultima ? 'Última copia: ' + fmtDateLong(c.ultima) + '. ' : 'Todavía no hay ninguna. '}
-        {c.ultima && (enDocumentos ? 'Está en Documentos, carpeta «Mi Rutina», y sigue ahí aunque desinstales la app.' : 'Está en la carpeta de la app.')} Se guardan las 4 últimas. Lleva todos tus datos menos las fotos.
+        {c.ultima && (enDocumentos ? 'Está en Documentos, carpeta «Mi Rutina», y sigue ahí aunque desinstales la app.' : 'Está en la carpeta de la app.')} Se guardan las 4 últimas. Lleva todos tus datos y tus fotos.
       </div>
-      {c.error && <div style={{ color: '#F5B54A', fontSize: 13.5, lineHeight: 1.5, marginBottom: 10 }}>La última copia automática no se pudo guardar. Haz una a mano con «Copia completa».</div>}
+      {c.error && <div style={{ color: '#F5B54A', fontSize: 13.5, lineHeight: 1.5, marginBottom: 10 }}>La última copia automática no se pudo guardar. Haz una a mano más abajo, en «Compartir y copias».</div>}
       <button disabled={ocupado} onClick={ahora} className="btn btn-ghost" style={{ width: '100%' }}>Hacer una copia ahora</button>
     </Card>
   );
