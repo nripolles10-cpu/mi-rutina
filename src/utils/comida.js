@@ -3,7 +3,7 @@ import { NUTRI_DB, ingMacros, mkRecetas } from '../data/recetas.js';
 import { fmt, num, numOrNull, uid } from '../utils/format.js';
 import { kcalOfMacros } from '../utils/health.js';
 
-export function defaultComida() { return { recetas: mkRecetas(), favoritos: [], diario: {}, plan: {}, compra: {}, agua: { objetivo: 3, dias: {}, unidad: 'litros' }, compraExtra: [], cocinar: [], compraPlan: true, pasillos: {} }; }
+export function defaultComida() { return { recetas: mkRecetas(), favoritos: [], diario: {}, plan: {}, compra: {}, agua: { objetivo: 3, dias: {}, unidad: 'litros' }, compraExtra: [], cocinar: [], compraPlan: true, pasillos: {}, menu: { modo: 'repetir', cada: 1, dia: 0, ultimo: null, nuevo: null }, semanas: [], compraDesde: null }; }
 
 // El agua se cuenta en litros (1 botella = 1 L). Los datos guardados antes en vasos (de 250 ml) se convierten solos.
 export function normalizeAgua(a) {

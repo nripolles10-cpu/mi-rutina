@@ -3,6 +3,7 @@ import { RECETAS_NUEVAS_V10, RECETAS_NUEVAS_V8 } from '../data/recetas.js';
 import { CARDIO, DAYS_SEED, SEED_EXERCISES } from '../data/seed.js';
 import { defaultComida, normalizeAgua, normalizeRecetas } from '../utils/comida.js';
 import { normalizarCompra } from '../utils/compra.js';
+import { normalizarMenu } from '../utils/menu.js';
 import { clone, stripAcc, uid, ymd } from '../utils/format.js';
 import { normalizeSet } from '../utils/training.js';
 import { normalizarZonas } from '../utils/medidasZonas.js';
@@ -317,6 +318,7 @@ export function normalizeCurrent(loaded, seed, appVersion) {
     compra: c.compra && typeof c.compra === 'object' ? c.compra : {},
     agua: normalizeAgua(c.agua),
     ...normalizarCompra(c),
+    ...normalizarMenu(c),
   };
   next.preferencias = normalizarPreferencias(loaded.preferencias);
   next.registro = normalizarRegistro(loaded.registro);

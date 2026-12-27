@@ -2,6 +2,8 @@
    LISTA DE LA COMPRA POR PASILLOS
    Junta lo del menú de la semana, las recetas que eliges en "Quiero cocinar" y lo que añades a mano,
    lo suma y lo ordena por pasillos del súper. Funciones puras.
+   Lo tachado se guarda en comida.compra = { clave: cantidad comprada } (true en listas antiguas o sin cantidad): si luego
+   cambias el menú y hace falta más, vuelve a salir solo lo que falta.
    ========================================================================= */
 import { MOMENTOS } from '../data/catalog.js';
 import { fmt, stripAcc, uid } from './format.js';
@@ -57,7 +59,8 @@ export function normalizarCompra(c) {
       .map((e) => ({ id: e.id || 'x_' + uid(), n: e.n, cant: typeof e.cant === 'string' ? e.cant : '', hecho: !!e.hecho })),
     cocinar: (Array.isArray(x.cocinar) ? x.cocinar : []).filter((e) => e && typeof e.recetaId === 'string')
       .map((e) => ({ recetaId: e.recetaId, raciones: typeof e.raciones === 'number' && e.raciones > 0 ? e.raciones : 1 })),
-    compraPlan: x.compraPlan !== false,
+    // Desde que la compra sale siempre del menú (campo menu), los datos anteriores empiezan contándolo
+    compraPlan: x.compraPlan !== false || !x.menu,
     pasillos: x.pasillos && typeof x.pasillos === 'object' && !Array.isArray(x.pasillos) ? x.pasillos : {},
   };
 }
@@ -92,6 +95,9 @@ export function cantidadTexto(q, u) {
   return fmt(n, 1) + ' ' + (n > 1 && plural[un] ? plural[un] : un);
 }
 
+// Media cebolla no se compra: las unidades sueltas se redondean hacia arriba
+const entero = (q, u) => (u === 'ud' ? Math.ceil(q - 0.01) : q);
+
 // La lista lista para pintar: un renglón por alimento (aunque salga en gramos y en cucharadas) y agrupada por pasillos
 export function compraPorPasillos(state) {
   const c = state.comida;
@@ -100,14 +106,30 @@ export function compraPorPasillos(state) {
   listaCompra(state).forEach((x) => {
     const k = claveNombre(x.nombre);
     const cur = porNombre[k] || (porNombre[k] = { id: k, nombre: x.nombre, keys: [], partes: [], recetas: [], pasillo: pasilloDe(x.nombre, c.pasillos) });
+    const m = marcas[x.key];
+    const cogido = m === true ? Infinity : Number(m) || 0;
+    const falta = Math.max(0, x.q - cogido);
+    const hecho = m === true || (cogido > 0 && falta < 0.01);
     cur.keys.push(x.key);
-    cur.partes.push(cantidadTexto(x.q, x.u));
+    cur.partes.push({ key: x.key, q: x.q, hecho, texto: cantidadTexto(entero(hecho ? x.q : falta, x.u), x.u), resto: !hecho && cogido > 0 });
     x.recetas.forEach((r) => { if (cur.recetas.indexOf(r) === -1) cur.recetas.push(r); });
   });
-  const items = Object.keys(porNombre).map((k) => { const x = porNombre[k]; return { ...x, cantidad: x.partes.filter(Boolean).join(' + '), hecho: x.keys.every((q) => !!marcas[q]) }; });
+  const items = Object.keys(porNombre).map((k) => {
+    const x = porNombre[k];
+    const hecho = x.partes.every((p) => p.hecho);
+    const ver = hecho ? x.partes : x.partes.filter((p) => !p.hecho);
+    return { ...x, hecho, cantidad: ver.map((p) => p.texto).filter(Boolean).join(' + '), resto: !hecho && x.partes.some((p) => p.hecho || p.resto) };
+  });
   (c.compraExtra || []).forEach((e) => items.push({ id: e.id, extra: true, nombre: e.n, keys: [], recetas: [], cantidad: e.cant || '', hecho: !!e.hecho, pasillo: pasilloDe(e.n, c.pasillos) }));
   const grupos = PASILLOS.map((p) => ({ ...p, items: items.filter((x) => x.pasillo === p.id).sort((a, b) => (a.hecho ? 1 : 0) - (b.hecho ? 1 : 0) || a.nombre.localeCompare(b.nombre, 'es')) })).filter((g) => g.items.length);
   return { grupos, total: items.length, hechos: items.filter((x) => x.hecho).length };
+}
+
+// Marcas de la lista al tachar o destachar un renglón
+export function marcarCompra(marcas, x, hecho) {
+  const m = { ...marcas };
+  x.partes.forEach((p) => { if (hecho) m[p.key] = p.q || true; else delete m[p.key]; });
+  return m;
 }
 
 // Nombre corto para la lista: sin las aclaraciones de cocina ("Arroz (peso en crudo)" → "Arroz")
@@ -141,7 +163,8 @@ const REPARTO = { desayuno: 0.25, comida: 0.35, cena: 0.3, snack: 0.1 };
 
 // Rellena SOLO los huecos vacíos de la semana con tus recetas, para acercarse a tus calorías y proteína.
 // Tira de favoritas y de tu objetivo, y evita repetir. Devuelve { plan, puestos }.
-export function rellenarSemana(state, objetivo, azar) {
+// evitar: recetas de la semana anterior, para que la nueva sea distinta.
+export function rellenarSemana(state, objetivo, azar, evitar) {
   const c = state.comida;
   const rnd = azar || Math.random;
   const kcalDe = (r) => 4 * r.p + 4 * r.c + 9 * r.g;
@@ -161,6 +184,7 @@ export function rellenarSemana(state, objetivo, azar) {
         let rac = kcal ? Math.round((kcal / kcalDe(r)) * 2) / 2 : 1;
         rac = Math.max(1, Math.min(2, rac));
         let pena = (usos[r.id] || 0) * 0.6 + rnd() * 0.25;
+        if (evitar && evitar.indexOf(r.id) !== -1) pena += 1.5;
         if (kcal) pena += Math.abs(kcalDe(r) * rac - kcal) / kcal;
         if (prot) pena += Math.max(0, (prot - r.p * rac) / prot) * 0.8;
         if (favs.indexOf(r.id) !== -1) pena -= 0.35;

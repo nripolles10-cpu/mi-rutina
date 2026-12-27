@@ -3,7 +3,8 @@ import { FotoMini, FotoReceta, FotoRecetaCabecera, RecetasEnCasa, SugerenciasFal
 import { Foto, LupaFoto } from '../components/Foto.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { CompraSec } from './CompraSec.jsx';
-import { rellenarSemana } from '../utils/compra.js';
+import { PlanSec } from './SemanaSec.jsx';
+import { FijarModal } from '../components/Fijar.jsx';
 import { Anillo, Bar, Card, Chip, EditLockBar, Label, LabeledNum, MacroLine, MiniBtn, Modal, NumInput, Segmentos, Stepper, SupRow, useGym } from '../components/ui.jsx';
 import { NutricionCard } from './ExtrasTab.jsx';
 import { DIAS_SEMANA, MOMENTOS, OBJETIVOS, TIPO_RECETA, tipoRecetaLabel } from '../data/catalog.js';
@@ -16,7 +17,7 @@ import { imagenMomento } from '../data/imagenes.js';
 import { effNutri, entryTotals, kcalOfMacros } from '../utils/health.js';
 
 // Desayuno, comida, cena o snack: con su imagen si la hay y, si no, con su emoji
-function TituloMomento({ m }) {
+export function TituloMomento({ m }) {
   const img = imagenMomento(m[0]);
   return (
     <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -38,13 +39,14 @@ export function textoIngredientes(receta, rac) {
   return receta.nombre + ' (' + fmt(rac, 2) + ' ' + (rac === 1 ? 'ración' : 'raciones') + ')\n' + receta.ingredientes.map((x) => '• ' + x.n + (x.q !== null && x.q !== undefined ? ' — ' + qtyText(scaleQty(x.q, rac), x.u) : x.u ? ' — ' + x.u : '')).join('\n');
 }
 
-export function PickRecetaModal({ titulo, tipoInicial, onPick, onClose }) {
+export function PickRecetaModal({ titulo, tipoInicial, onPick, onClose, onAzar, boton, racionesIniciales }) {
   const { state } = useGym();
   const [q, setQ] = useState('');
   const [tipo, setTipo] = useState(tipoInicial || 'todos');
   const [sel, setSel] = useState(null);
   const [rac, setRac] = useState(1);
-  const lista = state.comida.recetas.filter((r) => (tipo === 'todos' || r.tipo === tipo) && stripAcc(r.nombre).toLowerCase().indexOf(stripAcc(q).toLowerCase()) !== -1);
+  const favs = state.comida.favoritos || [];
+  const lista = state.comida.recetas.filter((r) => (tipo === 'todos' || (tipo === 'fav' ? favs.includes(r.id) : r.tipo === tipo)) && stripAcc(r.nombre).toLowerCase().indexOf(stripAcc(q).toLowerCase()) !== -1);
   return (
     <Modal title={titulo} onClose={onClose}>
       {!sel ? (
@@ -52,11 +54,13 @@ export function PickRecetaModal({ titulo, tipoInicial, onPick, onClose }) {
           <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar receta…" className="font-body inp" style={{ marginBottom: 10 }} />
           <div className="gt-scroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 12 }}>
             <Chip active={tipo === 'todos'} onClick={() => setTipo('todos')}>Todas</Chip>
+            {favs.length > 0 && <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>⭐ Favoritas</Chip>}
             {TIPO_RECETA.map((t) => <Chip key={t[0]} active={tipo === t[0]} onClick={() => setTipo(t[0])}>{t[1]}</Chip>)}
           </div>
+          {onAzar && <button onClick={onAzar} className="btn btn-ghost" style={{ width: '100%', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="varita" size={19} />Elige tú por mí</button>}
           {lista.length === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', padding: 20 }}>No hay recetas con ese filtro.</div>}
           {lista.map((r) => (
-            <div key={r.id} onClick={() => { setSel(r); setRac(1); }} className="card" style={{ marginBottom: 8, padding: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div key={r.id} onClick={() => { setSel(r); setRac(racionesIniciales || 1); }} className="card" style={{ marginBottom: 8, padding: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
               <FotoReceta receta={r} size={54} radio={15} />
               <div style={{ minWidth: 0 }}>
                 <div className="font-body" style={{ color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{r.nombre}</div>
@@ -77,7 +81,7 @@ export function PickRecetaModal({ titulo, tipoInicial, onPick, onClose }) {
           {sel.pasos.map((p, i) => <div key={i} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.55, marginBottom: 6, textAlign: 'left' }}><b style={{ color: T.cyan }}>{i + 1}.</b> {p}</div>)}
           <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
             <button onClick={() => setSel(null)} className="font-body btn btn-ghost" style={{ flex: 1 }}>Atrás</button>
-            <button onClick={() => { onPick(sel, rac); onClose(); }} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir</button>
+            <button onClick={() => { onPick(sel, rac); onClose(); }} className="font-body btn btn-primary" style={{ flex: 2 }}>{boton || 'Añadir'}</button>
           </div>
         </Card>
       )}
@@ -271,6 +275,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
   const { state, commit, askConfirm, showToast, delFoto } = useGym();
   const [rac, setRac] = useState(1);
   const [destino, setDestino] = useState(null); // 'diario' | 'plan'
+  const [fijar, setFijar] = useState(false);
   const [momento, setMomento] = useState(receta.tipo);
   const [fecha, setFecha] = useState(ymd(new Date()));
   const [dia, setDia] = useState(((new Date().getDay() + 6) % 7));
@@ -327,6 +332,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
             <button onClick={() => setDestino('diario')} className="font-body btn btn-primary" style={{ flex: 1 }}>📓 Al diario</button>
             <button onClick={() => setDestino('plan')} className="font-body btn btn-primary" style={{ flex: 1 }}>📅 Al planificador</button>
           </div>
+          <button onClick={() => setFijar(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>📌 Tenerlo siempre en el menú</button>
           <button onClick={aCompra} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="carro" size={20} />{enCompra ? 'Ya está en la compra. Quitar' : 'Quiero cocinarla: a la compra'}</button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => toggleFavorita(commit, receta.id)} className="font-body btn btn-ghost" style={{ flex: 1, color: (state.comida.favoritos || []).indexOf(receta.id) !== -1 ? '#F5B54A' : undefined }}>{(state.comida.favoritos || []).indexOf(receta.id) !== -1 ? '★ Favorita' : '☆ Favorita'}</button>
@@ -353,6 +359,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
           )}
         </Card>
       )}
+      {fijar && <FijarModal receta={receta} raciones={rac} onClose={() => setFijar(false)} />}
     </Modal>
   );
 }
@@ -425,98 +432,6 @@ export function RecetasSec() {
       ))}
       {detR && !edit && <RecetaDetalle receta={detR} onClose={() => setDet(null)} onEdit={() => setEdit(detR)} />}
       {edit && <RecetaEditor receta={edit === 'nueva' ? null : edit} onClose={() => setEdit(null)} />}
-    </div>
-  );
-}
-
-/* ---------- Menú de la semana ---------- */
-
-export function PlanSec() {
-  const { state, commit, commitDeshacible, showToast } = useGym();
-  const { plan: obj } = effNutri(state);
-  const [pick, setPick] = useState(null); // {dia, momento}
-  const [i, setDia] = useState((new Date().getDay() + 6) % 7);
-  const [det, setDet] = useState(null);
-  const rec = (id) => state.comida.recetas.find((r) => r.id === id);
-  const planDe = (st, d) => ({ desayuno: [], comida: [], cena: [], snack: [], ...(st.comida.plan[d] || {}) });
-  const diaPlan = (d) => planDe(state, d);
-  const totDia = (n) => { const d = diaPlan(n); let t = { kcal: 0, p: 0, c: 0, g: 0 }; MOMENTOS.forEach((m) => d[m[0]].forEach((it) => { const r = rec(it.recetaId); if (r) { const x = recTotals(r, it.raciones); t = { kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, g: t.g + x.g }; } })); return t; };
-  const cambiar = (dia, momento, fn) => commit((prev) => { const d = planDe(prev, dia); return { ...prev, comida: { ...prev.comida, plan: { ...prev.comida.plan, [dia]: { ...d, [momento]: fn(d[momento]) } } } }; });
-  const otra = (momento, it) => {
-    const usadas = {};
-    Object.values(state.comida.plan || {}).forEach((d) => Object.values(d || {}).forEach((l) => (l || []).forEach((x) => { usadas[x.recetaId] = true; })));
-    const tipo = state.comida.recetas.filter((r) => r.tipo === momento && r.id !== it.recetaId);
-    const cand = tipo.filter((r) => !usadas[r.id]).length ? tipo.filter((r) => !usadas[r.id]) : tipo;
-    if (!cand.length) { showToast('No tienes más recetas de ' + momento, 'warn'); return; }
-    const r = cand[Math.floor(Math.random() * cand.length)];
-    cambiar(i, momento, (l) => l.map((x) => (x.id === it.id ? { ...x, recetaId: r.id } : x)));
-  };
-  const aDiario = () => {
-    const hoy = ymd(new Date()); const dd = diaPlan(i); const nuevos = [];
-    MOMENTOS.forEach((m) => dd[m[0]].forEach((it) => { const r = rec(it.recetaId); if (r) nuevos.push({ id: uid(), momento: m[0], nombre: r.nombre, recetaId: r.id, raciones: it.raciones, por: recTotals(r, 1), ...recTotals(r, it.raciones) }); }));
-    if (!nuevos.length) { showToast('Ese día no tiene comidas planificadas', 'warn'); return; }
-    commitDeshacible((prev) => ({ ...prev, comida: { ...prev.comida, diario: { ...prev.comida.diario, [hoy]: (prev.comida.diario[hoy] || []).concat(nuevos) } } }), 'Añadido al diario de hoy ✓');
-  };
-  const vacios = DIAS_SEMANA.reduce((n, _, k) => n + MOMENTOS.filter((m) => !diaPlan(k)[m[0]].length).length, 0);
-  const lleno = vacios < 28;
-  const rellenar = () => {
-    let n = 0;
-    commitDeshacible((prev) => { const r = rellenarSemana(prev, obj.falta ? null : obj); n = r.puestos; return { ...prev, comida: { ...prev.comida, plan: r.plan } }; }, 'Menú listo ✓ La compra ya lo tiene en cuenta');
-    if (!n) showToast('No he encontrado recetas para los huecos', 'warn');
-  };
-  const d = diaPlan(i); const t = totDia(i);
-  const hay = MOMENTOS.some((m) => d[m[0]].length);
-
-  return (
-    <div>
-      {vacios > 0 && (
-        <Card style={{ marginBottom: 14, background: 'rgba(var(--ac-rgb),0.17)' }}>
-          <div style={{ fontWeight: 750, fontSize: 17 }}>{lleno ? 'Quedan ' + vacios + ' huecos' : 'Tu menú en un toque'}</div>
-          <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, margin: '4px 0 12px' }}>Lo relleno con tus recetas{obj.falta ? '' : ', cerca de tus ' + fmt(obj.kcal, 0) + ' kcal'}. Lo que ya hayas puesto no se toca.</div>
-          <button onClick={rellenar} data-testid="rellenar-semana" className="btn btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="varita" size={20} />Rellenar la semana</button>
-        </Card>
-      )}
-      <div role="tablist" aria-label="Día de la semana" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 16 }}>
-        {DIAS_SEMANA.map((nombre, k) => {
-          const on = k === i; const n = MOMENTOS.filter((m) => diaPlan(k)[m[0]].length).length;
-          return (
-            <button key={nombre} role="tab" aria-selected={on} aria-label={nombre} onClick={() => setDia(k)} style={{ border: 0, borderRadius: 16, padding: '10px 0 9px', cursor: 'pointer', background: on ? 'var(--ac)' : 'var(--caja)', color: on ? '#06201B' : T.text, fontWeight: 700, fontSize: 16 }}>
-              {'LMXJVSD'[k]}
-              <span style={{ display: 'flex', justifyContent: 'center', gap: 2.5, marginTop: 6 }}>{MOMENTOS.map((m, j) => <span key={m[0]} style={{ width: 5, height: 5, borderRadius: 9, background: on ? '#06201B' : 'var(--ac)', opacity: j < n ? 1 : 0.25 }} />)}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 22, fontWeight: 780, letterSpacing: '-0.02em' }}>{DIAS_SEMANA[i]}</h3>
-        {hay && <span className="num" style={{ color: T.muted, fontSize: 14 }}>{fmt(t.kcal, 0)}{obj.falta ? '' : ' de ' + fmt(obj.kcal, 0)} kcal, {fmt(t.p, 0)} g prot.</span>}
-      </div>
-      {MOMENTOS.map((m) => (
-        <Card key={m[0]} style={{ marginBottom: 10, padding: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <TituloMomento m={m} />
-            <MiniBtn title={'Añadir a ' + m[0]} onClick={() => setPick({ dia: i, momento: m[0] })}>+</MiniBtn>
-          </div>
-          {d[m[0]].map((it) => {
-            const r = rec(it.recetaId);
-            return (
-              <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 10 }}>
-                {r && <FotoReceta receta={r} size={56} radio={16} />}
-                <div onClick={() => r && setDet(r)} style={{ flex: 1, minWidth: 0, cursor: r ? 'pointer' : 'default' }}>
-                  <div style={{ color: r ? T.text : T.dim, fontSize: 15, fontWeight: 650, lineHeight: 1.25 }}>{r ? r.nombre : 'Receta eliminada'}</div>
-                  <div className="num" style={{ color: T.muted, fontSize: 13.5, marginTop: 2 }}>{r ? fmt(recTotals(r, it.raciones).kcal, 0) + ' kcal' : ''}{it.raciones !== 1 ? ', ' + fmt(it.raciones, 2) + ' raciones' : ''}</div>
-                </div>
-                {r && <MiniBtn title="Cambiar por otra" onClick={() => otra(m[0], it)}><Icono n="varita" size={18} /></MiniBtn>}
-                <MiniBtn title="Quitar" onClick={() => cambiar(i, m[0], (l) => l.filter((x) => x.id !== it.id))}>✕</MiniBtn>
-              </div>
-            );
-          })}
-        </Card>
-      ))}
-      {hay && <button onClick={aDiario} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>📓 Pasar este día al diario de hoy</button>}
-      {lleno && <button onClick={() => commitDeshacible((prev) => ({ ...prev, comida: { ...prev.comida, plan: {} } }), 'Semana vaciada')} className="btn btn-ghost" style={{ width: '100%', color: T.muted }}>Vaciar la semana</button>}
-      {pick && <PickRecetaModal titulo={DIAS_SEMANA[pick.dia] + ', ' + pick.momento} tipoInicial={pick.momento} onPick={(r, rac) => cambiar(pick.dia, pick.momento, (l) => l.concat([{ id: uid(), recetaId: r.id, raciones: rac }]))} onClose={() => setPick(null)} />}
-      {det && <RecetaDetalle receta={det} onClose={() => setDet(null)} onEdit={null} />}
     </div>
   );
 }
@@ -660,8 +575,8 @@ export function ComidaTab() {
       <Segmentos opciones={SECCIONES_COMIDA} valor={sec} onChange={setSec} testid="comida-secciones" />
       {(sec === 'hoy' || sec === 'objetivo') && <MacrosDia fecha={fecha} onAjustar={() => setSec('objetivo')} />}
       {sec === 'hoy' && <DiarioSec fecha={fecha} setFecha={setFecha} />}
-      {sec === 'semana' && <PlanSec />}
-      {sec === 'compra' && <CompraSec />}
+      {sec === 'semana' && <PlanSec onCompra={() => setSec('compra')} />}
+      {sec === 'compra' && <CompraSec onSemana={() => setSec('semana')} />}
       {sec === 'recetas' && <RecetasSec />}
       {sec === 'objetivo' && (
         <>

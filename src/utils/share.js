@@ -72,7 +72,7 @@ export function buildShareObject(state, opts, fotos) {
   if (opts.nutricion) o.nutricion = { nutricion: state.nutricion, formulario: state.formulario, plan: state.comida.plan };
   if (opts.todo) {
     o.extra = { cardio: state.cardio, diana: state.diana, extras: state.extras, diario: state.comida.diario, agua: state.comida.agua, compra: state.comida.compra,
-      compraLista: { compraExtra: state.comida.compraExtra, cocinar: state.comida.cocinar, compraPlan: state.comida.compraPlan, pasillos: state.comida.pasillos },
+      compraLista: { compraExtra: state.comida.compraExtra, cocinar: state.comida.cocinar, compraPlan: state.comida.compraPlan, pasillos: state.comida.pasillos, menu: state.comida.menu, semanas: state.comida.semanas, compraDesde: state.comida.compraDesde },
       registro: state.registro, medidas: state.medidas, fotosProgreso: state.fotosProgreso, preferencias: state.preferencias, entrenosHechos: state.entrenosHechos, entrenosAuto: state.entrenosAuto, entrenosNo: state.entrenosNo };
   }
   if (opts.fotos && fotos) o.fotos = fotos;

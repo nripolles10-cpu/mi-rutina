@@ -28,6 +28,7 @@ import { anadirEjercicio, cambiarEjercicio } from './utils/elegir.js';
 import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
 import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaAuto.js';
+import { revisarMenu } from './utils/menu.js';
 import { marcaCopia, textoCopia, tocaCopia } from './utils/copias.js';
 import { applyImport } from './utils/share.js';
 import { activeExerciseIds, bestSerie1, computeScore, normalizeSet } from './utils/training.js';
@@ -398,8 +399,10 @@ export function App() {
     const prev = stateRef.current;
     if (!prev) return;
     const r = revisarEntrenos(prev, new Date());
-    const conMenu = revisarComidas(r.state, new Date());
+    // Primero se apunta lo comido estos días y después, si toca, cambia el menú
+    const conMenu = revisarMenu(revisarComidas(r.state, new Date()), new Date());
     if (conMenu !== prev) commit((s) => (s === prev ? conMenu : s));
+    if (conMenu.comida.plan !== prev.comida.plan) showToast('Tienes menú nuevo. La compra ya está al día ✓', undefined, 6000);
     if (r.records.length) showToast('🏆 ¡Nuevo récord en ' + r.records.join(' y ') + '!', 'pr');
     else if (r.nuevo) showToast('Entreno de hoy detectado: se va guardando solo ✓');
   }, [commit, showToast]);

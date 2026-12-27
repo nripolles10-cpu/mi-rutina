@@ -1,4 +1,5 @@
 /* Estado de la demo: todo INVENTADO y con fechas alrededor de hoy, para que siempre haya un entreno que toca. */
+import { ponerFijo } from '../../src/utils/menu.js';
 import { migrateState } from '../../src/state/migrate.js';
 import { APP_VERSION } from '../../src/data/catalog.js';
 import { mkRecetas } from '../../src/data/recetas.js';
@@ -54,8 +55,10 @@ export function estadoDemo(ahora) {
   entrenosAuto[ult] = 'solo';
   const recetas = mkRecetas();
   const de = (tipo, n) => recetas.filter((r) => r.tipo === tipo)[n].id;
-  const plan = {};
-  [0, 1, 2].forEach((d) => { plan[sem(d) - 1] = { desayuno: [{ id: 'p' + d + 'a', recetaId: de('desayuno', d), raciones: 1 }], comida: [{ id: 'p' + d + 'b', recetaId: de('comida', d), raciones: 1 }], cena: [{ id: 'p' + d + 'c', recetaId: de('cena', d), raciones: 1 }], snack: [] }; });
+  // Semana completa, con el mismo desayuno fijo de lunes a viernes, y otra guardada
+  const semana = (salto) => { const p = {}; for (let d = 0; d < 7; d++) { p[d] = {}; ['desayuno', 'comida', 'cena', 'snack'].forEach((m) => { p[d][m] = [{ id: 'p' + salto + d + m, recetaId: de(m, d + salto), raciones: 1 }]; }); } return p; };
+  const plan = ponerFijo(semana(0), 'desayuno', de('desayuno', 0), 1, [0, 1, 2, 3, 4]);
+  const semanas = [{ id: 'sem_demo', nombre: 'Semana de mucho entreno', fecha: ymd(addDays(hoy, -14)), plan: semana(7), auto: false }];
   const peso = [81.9, 81.6, 81.7, 81.2, 80.9, 81, 80.6, 80.4].map((kg, i) => ({ date: fecha(-7 * (7 - i)).toISOString(), kg }));
   return migrateState({
     version: APP_VERSION, days, exercises, entrenosHechos, entrenosAuto, entrenosNo: {},
@@ -63,7 +66,7 @@ export function estadoDemo(ahora) {
     formulario: { nombre: 'Álex', edad: 27, sexo: 'M', alturaCm: 178, pesoInicialKg: 82, actividad: 'moderado' },
     peso: { historial: peso, objetivoKg: 78, direccion: 'bajar' },
     diana: { estados: {}, titulos: {} },
-    comida: { recetas, favoritos: [de('comida', 1), de('cena', 2)], plan, diario: {}, compra: {}, agua: { unidad: 'litros', objetivo: 3, dias: { [ymd(hoy)]: 1 } },
+    comida: { recetas, favoritos: [de('comida', 1), de('cena', 2)], plan, semanas, diario: {}, compra: {}, agua: { unidad: 'litros', objetivo: 3, dias: { [ymd(hoy)]: 1 } },
       cocinar: [{ recetaId: de('cena', 4), raciones: 2 }], compraExtra: [{ id: 'x1', n: 'Papel de cocina', cant: '', hecho: false }, { id: 'x2', n: 'Café', cant: '', hecho: true }] },
     preferencias: { objetivoDiasSemana: 4, auto: { hora: '23:59' }, avisoCopiaHasta: addDays(hoy, 30).toISOString() },
     meta: { activeTab: 'hoy', activeDay: 'demo_a' },
