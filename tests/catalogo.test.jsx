@@ -59,6 +59,7 @@ describe('catálogo', () => {
   test('busca sin tildes y por trozos', () => {
     expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
     expect(EJERCICIOS.length).toBe(206);
+    expect(EJERCICIOS.filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]);
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
   });
 });
