@@ -4,7 +4,7 @@ import { catsDe } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, stripAcc, uid } from '../utils/format.js';
-import { IMG_RECETAS } from '../data/imagenes.js';
+import { IMG_OBJETOS, IMG_RECETAS } from '../data/imagenes.js';
 import { effNutri, entryTotals } from '../utils/health.js';
 import { recetasConLoQueTienes, sugerirParaFaltan, consejosDebiles, CARDIO_OBJETIVOS_SIN_IA, CARDIO_PRESETS, cardioPresetParaGuardar } from '../utils/sinIA.js';
 
@@ -27,7 +27,9 @@ export function FotoReceta({ receta, size = 52, radio = 14, ancha }) {
   const caja = ancha ? { width: '100%', aspectRatio: '4 / 3', display: 'block' } : { width: size, height: size, borderRadius: radio, flexShrink: 0 };
   if (src) return <img src={src} alt="" loading="lazy" style={{ ...caja, objectFit: 'cover' }} />;
   const n = stripAcc(receta.nombre).toLowerCase();
-  const d = (DIBUJOS.find((x) => x[0].test(n)) || [null, '🍽️'])[1];
+  const dibujo = DIBUJOS.find((x) => x[0].test(n));
+  if (!dibujo && IMG_OBJETOS.plato) return <img src={IMG_OBJETOS.plato} alt="" loading="lazy" style={{ ...caja, objectFit: 'cover' }} />;
+  const d = dibujo ? dibujo[1] : '🍽️';
   const t = TONOS[Array.from(String(receta.id)).reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % TONOS.length];
   return <span aria-hidden="true" style={{ ...caja, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: ancha ? 58 : size * 0.52, lineHeight: 1, background: 'radial-gradient(circle at 30% 20%, ' + t[0] + '88, ' + t[1] + ' 78%)' }}>{d}</span>;
 }

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, Card, CheckRow, Chip, Label, MiniBtn, useGym } from '../components/ui.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { imagenPasillo } from '../data/imagenes.js';
+import { IMG_OBJETOS, imagenPasillo } from '../data/imagenes.js';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
@@ -85,7 +85,7 @@ export function CompraSec() {
         {hayPlan && <div style={{ marginTop: 10, paddingTop: 4, borderTop: '1px solid var(--line)' }}><CheckRow on={c.compraPlan !== false} onClick={() => upd((p) => ({ compraPlan: p.compraPlan === false }))}>Sumar también el menú de la semana</CheckRow></div>}
       </Card>
 
-      {!total && <div style={{ color: T.muted, fontSize: 14.5, textAlign: 'center', lineHeight: 1.5, padding: '10px 20px 20px' }}>La lista está vacía. Escribe algo, elige recetas o rellena el menú de la semana.</div>}
+      {!total && <div style={{ color: T.muted, fontSize: 14.5, textAlign: 'center', lineHeight: 1.5, padding: '10px 20px 20px' }}>{IMG_OBJETOS.bolsa && <img src={IMG_OBJETOS.bolsa} alt="" style={{ width: 132, height: 132, borderRadius: 28, display: 'block', margin: '0 auto 12px' }} />}La lista está vacía. Escribe algo, elige recetas o rellena el menú de la semana.</div>}
 
       {grupos.map((g) => {
         const quedan = g.items.filter((x) => !x.hecho).length;

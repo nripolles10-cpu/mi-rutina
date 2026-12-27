@@ -39,9 +39,10 @@ describe('imágenes', () => {
     expect(imagenSuplemento('Creatina')).toBe(IMG_OBJETOS.creatina);
     expect(imagenSuplemento('Ashwagandha')).toBe(null);
     expect(imagenPasillo('carne')).toBe(IMG_OBJETOS.carne);
-    expect(imagenPasillo('otros')).toBe(null);
+    expect(imagenPasillo('otros')).toBe(IMG_OBJETOS.otros);
+    expect(imagenPasillo('inventado')).toBe(null);
     const sin = logros(migrateState(buildInitialState()), new Date()).filter((l) => !imagenLogro(l.id)).map((l) => l.id);
-    expect(sin.filter((x) => x !== 'foto1')).toEqual([]); // la de la foto llega con la próxima lámina
+    expect(sin).toEqual([]);
     expect(portadaDe(['cuadriceps', 'gemelos', 'gluteo'])).toBe(IMG_PORTADAS.pierna);
     expect(portadaDe(null)).toBe(IMG_PORTADAS.descanso);
   });
