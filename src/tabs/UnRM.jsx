@@ -7,6 +7,7 @@ import { T } from '../data/theme.js';
 import { TABLA_1RM } from '../data/catalog.js';
 import { IMG_PORTADAS } from '../data/imagenes.js';
 import { fmt } from '../utils/format.js';
+import { gimDeEjercicio } from '../utils/gimnasios.js';
 import { maximosDe } from '../utils/panel.js';
 import { calc1RM } from '../utils/training.js';
 
@@ -52,12 +53,14 @@ export function Cambio({ t }) {
 }
 
 function Maximo({ m, abierto, onAbrir, onHistorial }) {
+  const { state } = useGym();
   return (
     <Card style={{ marginBottom: 8, padding: 10 }} testid={'maximo-' + m.id}>
       <button type="button" onClick={onAbrir} aria-expanded={abierto} className="tocable font-body" style={{ background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
         <EjMini id={m.id} size={52} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', color: T.text, fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{m.ex.name}</span>
+          {gimDeEjercicio(state, m.id) && <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 1 }}>{gimDeEjercicio(state, m.id)}</span>}
           <span style={{ display: 'block', marginTop: 3 }}><Cambio t={m} /></span>
         </span>
         <Chispa valores={m.valores} ancho={56} alto={28} color={(ESTADO[m.estado] || ['var(--ac)'])[0]} />

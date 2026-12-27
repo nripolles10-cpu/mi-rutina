@@ -19,6 +19,8 @@ import { DIAS_SIN_COPIA, diasDesde } from '../utils/copias.js';
 import { leerCopiaJson } from '../utils/copiaJson.js';
 import { semanaDescarga } from '../utils/entreno.js';
 import { autoDe } from '../utils/auto.js';
+import { gimnasioDe, hayGimnasios, nombreGim, normalizarGimnasios } from '../utils/gimnasios.js';
+import { SelectorGim } from '../components/Gimnasios.jsx';
 import { comidaAutoDe } from '../utils/comidaAuto.js';
 import { textoDescanso } from '../utils/descanso.js';
 import { calcCalorias, estimaGrasaCorporal } from '../utils/health.js';
@@ -159,16 +161,19 @@ export function CodeModal({ modo, onClose }) {
 /* ---------- Importar un código ---------- */
 
 export function ImportModal({ onClose }) {
-  const { importObj, askConfirm } = useGym();
+  const { state, importObj, askConfirm } = useGym();
   const [txt, setTxt] = useState('');
   const [res, setRes] = useState(null);
   const [modo, setModo] = useState('rutina');
+  const [gym, setGym] = useState(() => gimnasioDe(state, ymd(new Date())));
+  // Con dos gimnasios, una rutina suelta se pone en el que elijas y el otro no se toca
+  const suelta = modo === 'rutina' && hayGimnasios(state) && !!res && res.ok && !normalizarGimnasios(res.obj.gimnasios);
   const aplicar = () => {
     const o = res.obj;
     const aviso = modo === 'rutina'
-      ? 'Se reemplazarán tus días y ejercicios actuales por los del código (' + o.rutina.days.length + ' días). Conservarás el historial de los ejercicios que coincidan. Todo lo demás (peso, recetas, diario…) no se toca.\n\nAntes de cambiar nada se guarda una copia automática para poder volver atrás.'
+      ? (suelta ? 'Se reemplazará la rutina de ' + nombreGim(state, gym) + ' (la otra no se toca) por la' : 'Se reemplazarán tus días y ejercicios actuales por los') + ' del código (' + o.rutina.days.length + ' días). Conservarás el historial de los ejercicios que coincidan. Todo lo demás (peso, recetas, diario…) no se toca.\n\nAntes de cambiar nada se guarda una copia automática para poder volver atrás.'
       : 'Se reemplazará con lo que trae el código: rutina' + (describeShare(o).length > 1 ? ', ' + describeShare(o).slice(1).join(', ').toLowerCase() : '') + '. Lo que el código no trae no se toca.\n\nAntes de cambiar nada se guarda una copia automática para poder volver atrás.';
-    askConfirm({ title: '¿Importar este código?', text: aviso, confirmLabel: 'Importar', danger: false, onConfirm: () => { importObj(o, modo); onClose(); } });
+    askConfirm({ title: '¿Importar este código?', text: aviso, confirmLabel: 'Importar', danger: false, onConfirm: () => { importObj(o, modo, gym); onClose(); } });
   };
   return (
     <Modal title="Importar o restaurar" onClose={onClose}>
@@ -187,6 +192,7 @@ export function ImportModal({ onClose }) {
             <Chip active={modo === 'rutina'} onClick={() => setModo('rutina')}>Solo la rutina (días y ejercicios)</Chip>
             <Chip active={modo === 'todo'} onClick={() => setModo('todo')}>Reemplazar todo lo que trae</Chip>
           </div>
+          {suelta && <><Label style={{ marginTop: 14 }}>¿En qué gimnasio?</Label><SelectorGim valor={gym} onChange={setGym} style={{ background: 'var(--caja2)' }} /></>}
           <button onClick={aplicar} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 14 }}>Importar…</button>
           <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 8 }}>Te pediré confirmación antes de cambiar nada.</div>
         </Card>
@@ -264,7 +270,10 @@ export function ImportarArchivoModal({ onClose }) {
   const [txt, setTxt] = useState('');
   const [res, setRes] = useState(null);
   const [nombreArchivo, setNombreArchivo] = useState('');
-  const comprobarFilas = (rows) => setRes(rowsToRutina(rows, state));
+  const [gym, setGym] = useState(() => gimnasioDe(state, ymd(new Date())));
+  const [filas, setFilas] = useState(null);
+  const comprobarFilas = (rows, g) => { setFilas(rows); setRes(rowsToRutina(rows, state, g || gym)); };
+  const suelta = hayGimnasios(state) && !!res && res.ok && !res.obj.gimnasios;
   const leerArchivo = async (f) => {
     setNombreArchivo(f.name);
     try {
@@ -288,9 +297,9 @@ export function ImportarArchivoModal({ onClose }) {
   };
   const importar = () => askConfirm({
     title: '¿Importar esta rutina?',
-    text: 'Se reemplazarán tus días y ejercicios por los del archivo (' + res.resumen + '). Los ejercicios que se llamen igual que los tuyos conservan su historial. Tu peso, comidas y demás datos no se tocan.\n\nAntes de cambiar nada se guarda una copia para poder volver atrás.',
+    text: (suelta ? 'Se reemplazará la rutina de ' + nombreGim(state, gym) + ' (la otra no se toca) por la' : 'Se reemplazarán tus días y ejercicios por los') + ' del archivo (' + res.resumen + '). Los ejercicios que se llamen igual que los tuyos conservan su historial. Tu peso, comidas y demás datos no se tocan.\n\nAntes de cambiar nada se guarda una copia para poder volver atrás.',
     confirmLabel: 'Importar', danger: false,
-    onConfirm: () => { importObj(res.obj, 'rutina'); onClose(); },
+    onConfirm: () => { importObj(res.obj, 'rutina', gym); onClose(); },
   });
   return (
     <Modal title="Importar desde Excel o CSV" onClose={onClose}>
@@ -308,13 +317,14 @@ export function ImportarArchivoModal({ onClose }) {
       {res && res.ok && (
         <Card style={{ marginTop: 12 }}>
           <Correcto>{'Rutina leída: ' + res.resumen}</Correcto>
-          {res.obj.rutina.days.map((d) => <div key={d.id} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6 }}>{'• ' + d.label + ' (' + d.ids.length + ' ejercicios)'}</div>)}
+          {res.obj.rutina.days.map((d) => <div key={d.id} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.6 }}>{'• ' + d.label + ' (' + d.ids.length + ' ejercicios)' + (d.gym ? ' · ' + (res.obj.gimnasios.find((g) => g.id === d.gym) || {}).nombre : '')}</div>)}
           {res.avisos.length > 0 && (
             <div className="font-body" style={{ color: '#FDE68A', fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
               {res.avisos.slice(0, 8).map((a, i) => <div key={i}>{'• ' + a}</div>)}
               {res.avisos.length > 8 && <div>{'…y ' + (res.avisos.length - 8) + ' avisos más.'}</div>}
             </div>
           )}
+          {suelta && <><Label style={{ marginTop: 14 }}>¿En qué gimnasio?</Label><SelectorGim valor={gym} onChange={(g) => { setGym(g); comprobarFilas(filas, g); }} style={{ background: 'var(--caja2)' }} /></>}
           <button onClick={importar} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 12 }}>Importar…</button>
         </Card>
       )}
@@ -383,6 +393,7 @@ export function PantallaAvisosCard() {
     <Card style={{ marginBottom: 18 }}>
       <Interruptor primero on={on} onClick={() => setPreferencia({ pantallaEncendida: !on })} titulo="Mantener la pantalla encendida mientras uses la app">Útil durante el entreno. Gasta algo más de batería y deja de aplicarse al salir de la app.</Interruptor>
       <div className="font-body" style={{ color: T.text, fontWeight: 650, fontSize: 15.5, margin: '14px 0 4px', borderTop: '1px solid var(--line)', paddingTop: 14 }}>Avisos del descanso</div>
+      <button onClick={() => { Native.unlockAudio(); Native.beep(); Native.vibrate(200); }} className="font-body btn btn-ghost" style={{ width: '100%', margin: '6px 0 12px' }}><Icono n="aviso" size={18} />Escuchar el sonido</button>
       {!nativo ? (
         <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5 }}>{esIOS() ? 'En iPhone (versión web) el aviso del descanso solo suena con la app abierta: iOS no deja programar avisos a una web.' : 'Los avisos con la pantalla bloqueada o la app cerrada funcionan en la app instalada en el móvil (Android).'}</div>
       ) : (

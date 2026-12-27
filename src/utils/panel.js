@@ -5,6 +5,7 @@
 import { catIdsDe, catsDe } from '../data/catalog.js';
 import { addDays, fromYmd, mondayOf, ymd } from './format.js';
 import { diaDeLaFecha, idsDelDia } from './auto.js';
+import { diasDe, gimnasioDe } from './gimnasios.js';
 import { historialEjercicio, sesionesDe } from './entreno.js';
 import { indicePrincipal, pesoReps } from './progresion.js';
 import { activeExerciseIds, bestSerie1, effectiveCount, weeklySets } from './training.js';
@@ -150,7 +151,8 @@ export function proximoEntreno(state, hoy) {
     if (!d || (k === hoyK && ((state.entrenosNo || {})[k] || ((state.entrenosHechos || {})[k] && (state.entrenosAuto || {})[k] !== 'tocado')))) continue;
     return { day: d, fecha: k, dias: i };
   }
-  const activo = (state.days || []).find((d) => d.id === (state.meta || {}).activeDay) || (state.days || [])[0] || null;
+  const suyos = diasDe(state, gimnasioDe(state, hoyK));
+  const activo = suyos.find((d) => d.id === (state.meta || {}).activeDay) || suyos[0] || null;
   return activo ? { day: activo, fecha: null, dias: null } : null;
 }
 export function pesosDelDia(state, day) {
@@ -199,9 +201,10 @@ export function diasSinPesarse(state, hoy) {
 export const seriesDe = (ex) => (ex.currentSets || []).reduce((a, s) => a + effectiveCount(s), 0);
 
 /* ---------- Para el glosario: qué hay de cada cosa en tu rutina ---------- */
+const rutinaDeHoy = (state) => diasDe(state, gimnasioDe(state, ymd(new Date())));
 export function seriesPorTipo(state) {
   const out = {};
-  (state.days || []).forEach((d) => idsDelDia(d, state.exercises).forEach((id) => {
+  rutinaDeHoy(state).forEach((d) => idsDelDia(d, state.exercises).forEach((id) => {
     const ex = state.exercises[id];
     (ex.currentSets || []).forEach((s) => {
       if (!s) return;
@@ -211,4 +214,4 @@ export function seriesPorTipo(state) {
   }));
   return out;
 }
-export const paresDe = (state) => (state.days || []).reduce((a, d) => a + (d.alternos || []).length, 0);
+export const paresDe = (state) => rutinaDeHoy(state).reduce((a, d) => a + (d.alternos || []).length, 0);

@@ -6,7 +6,7 @@
    ========================================================================= */
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import { SET_TYPES, catInfo, catsDe } from '../data/catalog.js';
-import { TIPO_CSV } from './exportar.js';
+import { TIPO_CSV, cabeceraCon, celdaGim } from './exportar.js';
 
 const xmlEsc = (s) => String(s === null || s === undefined ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -83,7 +83,7 @@ export const XLSX_HEADER = ['Dia', 'Equipo', 'Ejercicio', 'Musculo', 'Serie', 'T
 
 // Libro de la rutina: hoja "Rutina" (una fila por serie, mismas columnas que el CSV) y hoja "Peso"
 export function buildXlsx(state) {
-  const rows = [XLSX_HEADER.slice()];
+  const rows = [cabeceraCon(state, XLSX_HEADER).slice()];
   (state.days || []).forEach((d) => {
     (d.ids || []).forEach((id) => {
       const ex = state.exercises[id];
@@ -95,7 +95,7 @@ export function buildXlsx(state) {
         else if (s.tipo === 'drop') { reps = (s.drops || []).map((x) => v(x.reps)).join(' · '); peso = (s.drops || []).map((x) => v(x.weight)).join(' · '); }
         else { reps = typeof s.reps === 'number' ? s.reps : null; peso = typeof s.weight === 'number' ? s.weight : null; }
         rows.push([d.label, d.equipo || '', ex.name, catInfo(catsDe(state), ex.cat).label, i + 1, TIPO_CSV[s.tipo] || (SET_TYPES[s.tipo] && SET_TYPES[s.tipo].label) || 'top set',
-          reps, peso, s.nota || '', ex.objetivo ? ex.objetivo.text : '', ex.objetivo && typeof ex.objetivo.value === 'number' ? ex.objetivo.value : null, ex.comentario || '']);
+          reps, peso, s.nota || '', ex.objetivo ? ex.objetivo.text : '', ex.objetivo && typeof ex.objetivo.value === 'number' ? ex.objetivo.value : null, ex.comentario || ''].concat(celdaGim(state, d)));
       });
     });
   });
@@ -103,7 +103,7 @@ export function buildXlsx(state) {
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .map((r) => [new Date(r.date).toLocaleDateString('es-ES'), r.kg]));
   return buildXlsxBytes([
-    { name: 'Rutina', rows, widths: [26, 24, 34, 13, 7, 14, 14, 12, 18, 22, 12, 40] },
+    { name: 'Rutina', rows, widths: [26, 24, 34, 13, 7, 14, 14, 12, 18, 22, 12, 40, 24].slice(0, rows[0].length) },
     { name: 'Peso', rows: peso, widths: [14, 10] },
   ]);
 }

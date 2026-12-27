@@ -1,6 +1,8 @@
 import LZString from 'lz-string';
 import { APP_VERSION, MUSCULOS_POR_DEFECTO, normalizarMusculos } from '../data/catalog.js';
 import { MUSCULOS_VERSION, anadirRecetasNuevas, anadirRecetasV10, ejerciciosV2, estadosV2, migrateState, musculosV2 } from '../state/migrate.js';
+import { diasDe, gimDe, gimnasioDe, hayGimnasios, normalizarGimnasios } from './gimnasios.js';
+import { uid, ymd } from './format.js';
 
 /* =========================================================================
    SECCIÓN 5 · COMPARTIR Y EXPORTAR
@@ -63,6 +65,7 @@ export function buildShareObject(state, opts, fotos) {
   const defs = {};
   Object.keys(state.exercises).forEach((id) => { const e = { ...state.exercises[id] }; delete e.history; defs[id] = e; });
   o.rutina = { days: state.days, exercises: defs };
+  if (hayGimnasios(state)) o.gimnasios = state.gimnasios;
   o.musculosVersion = (state.meta && state.meta.musculosVersion) || 1; // músculos por partes (Diana humana) = 2
   // Tus músculos (para que quien lo importe vea los mismos, también los que hayas creado tú)
   if (Array.isArray(state.musculos)) o.musculos = state.musculos;
@@ -73,7 +76,7 @@ export function buildShareObject(state, opts, fotos) {
   if (opts.todo) {
     o.extra = { cardio: state.cardio, diana: state.diana, extras: state.extras, diario: state.comida.diario, agua: state.comida.agua, compra: state.comida.compra,
       compraLista: { compraExtra: state.comida.compraExtra, cocinar: state.comida.cocinar, compraPlan: state.comida.compraPlan, pasillos: state.comida.pasillos, menu: state.comida.menu, semanas: state.comida.semanas, compraDesde: state.comida.compraDesde },
-      registro: state.registro, medidas: state.medidas, fotosProgreso: state.fotosProgreso, preferencias: state.preferencias, entrenosHechos: state.entrenosHechos, entrenosAuto: state.entrenosAuto, entrenosNo: state.entrenosNo };
+      registro: state.registro, medidas: state.medidas, fotosProgreso: state.fotosProgreso, preferencias: state.preferencias, entrenosHechos: state.entrenosHechos, entrenosAuto: state.entrenosAuto, entrenosNo: state.entrenosNo, ...(state.elegido ? { elegido: state.elegido } : {}) };
   }
   if (opts.fotos && fotos) o.fotos = fotos;
   return o;
@@ -82,6 +85,7 @@ export function buildShareObject(state, opts, fotos) {
 export function describeShare(obj) {
   const out = [];
   out.push('Rutina: ' + obj.rutina.days.length + ' días y ' + Object.keys(obj.rutina.exercises).length + ' ejercicios');
+  if (normalizarGimnasios(obj.gimnasios)) out.push('Gimnasios: ' + obj.gimnasios.map((g) => g.nombre).join(' y '));
   if (obj.historial) out.push('Historial de ejercicios');
   if (obj.peso) out.push('Peso corporal (' + ((obj.peso.historial || []).length) + ' registros)');
   if (obj.recetas) out.push('Recetas (' + obj.recetas.length + ')');
@@ -91,10 +95,30 @@ export function describeShare(obj) {
   return out;
 }
 
+// Una rutina suelta para uno de tus gimnasios: sus días llevan ese gimnasio y, si algún ejercicio ya lo usas en otro,
+// aquí entra como uno nuevo (así los pesos de cada gimnasio siguen por separado)
+function paraUnGimnasio(prev, obj, gym) {
+  const ajenos = new Set(prev.days.filter((d) => gimDe(prev, d) !== gym).flatMap((d) => d.ids));
+  const mapa = {};
+  Object.keys(obj.rutina.exercises).forEach((id) => { mapa[id] = ajenos.has(id) ? 'imp_' + uid() : id; });
+  const exercises = {};
+  Object.keys(mapa).forEach((id) => { exercises[mapa[id]] = { ...obj.rutina.exercises[id], gym }; });
+  const mios = new Set(prev.days.map((d) => d.id).filter((id) => !diasDe(prev, gym).some((d) => d.id === id)));
+  const days = obj.rutina.days.map((d) => ({
+    ...d, gym, id: mios.has(d.id) ? 'day_' + uid() : d.id, ids: d.ids.map((id) => mapa[id]),
+    ...(Array.isArray(d.alternos) ? { alternos: d.alternos.map((p) => (p ? { ...p, a: mapa[p.a] || p.a, b: mapa[p.b] || p.b, activo: mapa[p.activo] || p.activo } : p)) } : {}),
+  }));
+  return { ...obj, rutina: { ...obj.rutina, days, exercises } };
+}
+
 // Aplica un código importado sobre el estado actual.
 //  mode 'rutina' → solo días y ejercicios (conserva tu historial de los ejercicios con el mismo id)
 //  mode 'todo'   → reemplaza todas las secciones que trae el código (las que no trae, no se tocan)
-export function applyImport(prev, obj, mode) {
+//  gym: con dos gimnasios, en cuál se pone una rutina suelta (los demás no se tocan)
+export function applyImport(prev, codigo, mode, gym) {
+  const suelta = mode !== 'todo' && hayGimnasios(prev) && !normalizarGimnasios(codigo.gimnasios);
+  const destino = suelta ? gimDe(prev, { gym: gym || gimnasioDe(prev, ymd(new Date())) }) : null;
+  const obj = suelta ? paraUnGimnasio(prev, codigo, destino) : codigo;
   const next = { ...prev };
   const histOf = (id) => {
     if (mode === 'todo' && obj.historial && Array.isArray(obj.historial[id])) return obj.historial[id];
@@ -108,7 +132,8 @@ export function applyImport(prev, obj, mode) {
   const antiguo = !(Number(obj.musculosVersion) >= MUSCULOS_VERSION);
   if (antiguo) exercises = ejerciciosV2(exercises, Object.keys(obj.rutina.exercises));
   next.exercises = exercises;
-  next.days = obj.rutina.days;
+  next.days = suelta ? prev.days.filter((d) => gimDe(prev, d) !== destino).concat(obj.rutina.days) : obj.rutina.days;
+  if (!suelta) { if (normalizarGimnasios(obj.gimnasios)) next.gimnasios = obj.gimnasios; else delete next.gimnasios; }
   // Músculos: con "todo" se usan los del código; con "solo la rutina" se añaden los que te falten (por id)
   const mios = normalizarMusculos(prev.musculos);
   if (Array.isArray(obj.musculos) && obj.musculos.length) {
@@ -150,6 +175,7 @@ export function applyImport(prev, obj, mode) {
       if (x.entrenosHechos) next.entrenosHechos = x.entrenosHechos;
       if (x.entrenosAuto) next.entrenosAuto = x.entrenosAuto;
       if (x.entrenosNo) next.entrenosNo = x.entrenosNo;
+      if (x.elegido) next.elegido = x.elegido; else delete next.elegido;
       // Preferencias: se traen las de la copia, pero los recordatorios se vuelven a programar en este móvil
       if (x.preferencias) next.preferencias = { ...x.preferencias, recordatorios: { ...(x.preferencias.recordatorios || {}), ids: (prev.preferencias && prev.preferencias.recordatorios && prev.preferencias.recordatorios.ids) || [] } };
     }

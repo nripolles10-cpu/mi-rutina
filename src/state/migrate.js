@@ -8,6 +8,7 @@ import { clone, stripAcc, uid, ymd } from '../utils/format.js';
 import { normalizeSet } from '../utils/training.js';
 import { normalizarZonas } from '../utils/medidasZonas.js';
 import { normalizarSupTomados } from '../utils/panel.js';
+import { gimDe, normalizarElegido, normalizarGimnasios } from '../utils/gimnasios.js';
 
 /* =========================================================================
    SECCIÓN 4 · ESTADO Y MIGRACIÓN
@@ -340,9 +341,14 @@ export function normalizeCurrent(loaded, seed, appVersion) {
   next.entrenosHechos = normalizarEntrenosHechos(loaded.entrenosHechos);
   next.entrenosAuto = normalizarMarcasFecha(loaded.entrenosAuto, ['tocado', 'cerrado', 'solo', 'visto']);
   next.entrenosNo = normalizarMarcasFecha(loaded.entrenosNo);
-  // Un día de la semana solo puede tener un entreno: si hay repetidos, se queda el primero
+  // Dos gimnasios (utils/gimnasios.js): solo existe desde que añades el segundo
+  const gims = normalizarGimnasios(loaded.gimnasios);
+  if (gims) { next.gimnasios = gims; next.days.forEach((d) => { d.gym = gimDe(next, d); }); } else { delete next.gimnasios; next.days.forEach((d) => { delete d.gym; }); }
+  const elegido = normalizarElegido(loaded.elegido);
+  if (elegido) next.elegido = elegido; else delete next.elegido;
+  // En cada gimnasio, un día de la semana solo puede tener un entreno: si hay repetidos, se queda el primero
   const usados = {};
-  next.days.forEach((d) => { if (d.semana) { if (usados[d.semana]) d.semana = null; else usados[d.semana] = true; } });
+  next.days.forEach((d) => { const hueco = (d.gym || '') + '|' + d.semana; if (d.semana) { if (usados[hueco]) d.semana = null; else usados[hueco] = true; } });
   next.meta = { ...seed.meta, ...(loaded.meta || {}) };
   if (TAB_IDS.indexOf(next.meta.activeTab) === -1) next.meta.activeTab = 'rutina'; // 'cardio' (antiguo) → Entreno
   // Quien tenía abierta la antigua pestaña Cardio (y aún no tiene apartado de Entreno guardado) vuelve a Cardio

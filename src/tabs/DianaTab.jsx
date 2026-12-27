@@ -5,7 +5,8 @@ import { Icono } from '../components/Icono.jsx';
 import { CATS, CAT_IDS, ESTADO_COLOR, ESTADO_LABEL, REGIONES_MAPA, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { ConsejosDianaCard } from '../components/Herramientas.jsx';
-import { fmt } from '../utils/format.js';
+import { fmt, ymd } from '../utils/format.js';
+import { gimnasioDe, nombreGim } from '../utils/gimnasios.js';
 import { aplicarPropuesta, propuestaDiana, seriesDe, seriesDeLaSemana } from '../utils/panel.js';
 import { activeExerciseIds, muscleProgress } from '../utils/training.js';
 import { CUERPO_DIANA } from '../data/cuerpoDiana.js';
@@ -340,17 +341,18 @@ export function colorSeries(x) {
 
 function SeriesSemana({ view, setView, selected, setSelected }) {
   const { state } = useGym();
-  const datos = useMemo(() => seriesDeLaSemana(state, new Date()), [state.exercises, state.days, state.entrenosHechos]);
+  const datos = useMemo(() => seriesDeLaSemana(state, new Date()), [state.exercises, state.days, state.entrenosHechos, state.elegido]);
+  const gym = gimnasioDe(state, ymd(new Date())); // con dos gimnasios, el plan es el de la rutina de hoy
   const colorDe = useMemo(() => (id) => { const c = colorSeries(datos[id]); return c === 'var(--ac)' ? T.cyan : c; }, [datos]);
   const x = datos[selected] || { hechas: 0, plan: 0 };
-  const suyos = activeExerciseIds(state).filter((id) => state.exercises[id].cat === selected);
+  const suyos = activeExerciseIds(state, gym).filter((id) => state.exercises[id].cat === selected);
   const filas = CAT_IDS.filter((k) => datos[k] && (datos[k].plan || datos[k].hechas)).sort((a, b) => (datos[b].plan - datos[b].hechas) - (datos[a].plan - datos[a].hechas) || datos[b].plan - datos[a].plan);
   const total = filas.reduce((a, k) => ({ h: a.h + datos[k].hechas, p: a.p + Math.max(datos[k].plan, datos[k].hechas) }), { h: 0, p: 0 });
   return (
     <>
       <Card style={{ marginBottom: 14 }} testid="diana-series">
         <div className="num" style={{ fontWeight: 780, fontSize: 24, letterSpacing: '-0.02em', color: T.text }}>{total.h} de {total.p} series</div>
-        <div style={{ color: T.muted, fontSize: 14, marginBottom: 8 }}>hechas esta semana, de lunes a domingo</div>
+        <div style={{ color: T.muted, fontSize: 14, marginBottom: 8 }}>hechas esta semana, de lunes a domingo{gym ? '. El total es el de la rutina de ' + nombreGim(state, gym) : ''}</div>
         <Mapa view={view} setView={setView} selected={selected} onSelect={setSelected} colorDe={colorDe} leyenda={[['Hecho', LLENO], ['Más de la mitad', T.cyan], ['Empezado', MEDIO], ['Pendiente', NADA]]} />
         <div data-testid="diana-panel" style={{ borderTop: '1px solid var(--line)', marginTop: 12, paddingTop: 14 }}>
           <div className="num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}><span style={{ color: T.text, fontWeight: 750, fontSize: 19, letterSpacing: '-0.01em' }}>{catInfo(CATS, selected).label}</span><span style={{ color: T.muted, fontSize: 15 }}><b style={{ color: T.text }}>{x.hechas}</b> de {x.plan}</span></div>

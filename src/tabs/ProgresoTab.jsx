@@ -14,6 +14,8 @@ import { BodyMap } from './DianaTab.jsx';
 import { estadoPorGrupos, filasPorGrupos, grupoAnalisis } from '../utils/musculos.js';
 import { tendenciaDe } from '../utils/panel.js';
 import { sesionesDe } from '../utils/entreno.js';
+import { gimDeEjercicio, gimnasioDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
+import { SelectorGim } from '../components/Gimnasios.jsx';
 import { activeExerciseIds, bestSerie1, muscleProgress, serieUno, weeklySets } from '../utils/training.js';
 
 /* ---------- Peso corporal ---------- */
@@ -252,7 +254,10 @@ const tono = (n, max) => (n <= 0 ? TONOS[0] : TONOS[Math.min(4, 1 + Math.floor((
 
 export function SeriesSemanalesCard() {
   const { state } = useGym();
-  const totals = useMemo(() => weeklySets(estadoPorGrupos(state, CATS)), [state.days, state.exercises, state.musculos]);
+  // Con dos gimnasios, cada rutina es una semana entera: se ve una u otra, no la suma
+  const [elegido, setElegido] = useState(null);
+  const gym = elegido && nombreGim(state, elegido) ? elegido : gimnasioDe(state, ymd(new Date()));
+  const totals = useMemo(() => weeklySets(estadoPorGrupos(state, CATS), gym), [state.days, state.exercises, state.musculos, gym]);
   const rows = filasPorGrupos(CAT_IDS, CATS).map((f) => ({ ...f, sets: totals[f.key] || 0 }));
   const maxV = Math.max(1, ...rows.map((r) => r.sets));
   const total = rows.reduce((acc, r) => acc + r.sets, 0);
@@ -262,10 +267,11 @@ export function SeriesSemanalesCard() {
 
   return (
     <Card style={{ marginBottom: 18 }} testid="series-semanales">
+      <SelectorGim valor={gym} onChange={setElegido} testid="series-gimnasios" style={{ background: 'var(--caja2)', marginBottom: 14 }} />
       <div className="num" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="font-display" style={{ color: T.text, fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05 }}>{fmt(total)} series</div>
-          <div className="font-body" style={{ color: T.muted, fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>en total cada semana si haces toda tu rutina</div>
+          <div className="font-display" style={{ color: T.text, fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05 }}>{fmt(total)} series</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>por semana si haces toda {hayGimnasios(state) ? 'esa' : 'tu'} rutina</div>
           <div aria-hidden="true" className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, color: T.dim, fontSize: 13 }}>
             Menos<span style={{ display: 'inline-flex', gap: 3 }}>{TONOS.slice(1).map((c) => <span key={c} style={{ width: 16, height: 9, borderRadius: 4, background: c }} />)}</span>Más
           </div>
@@ -289,6 +295,9 @@ export function SeriesSemanalesCard() {
     </Card>
   );
 }
+
+// ' · Nombre del gimnasio' detrás de un ejercicio (nada si solo hay uno)
+const conGim = (state, id) => { const g = gimDeEjercicio(state, id); return g ? ' · ' + g : ''; };
 
 /* ---------- Cuánto me falta para mis objetivos por músculo ---------- */
 
@@ -321,7 +330,7 @@ export function ObjetivosMusculoCard({ onVer }) {
                 <EjMini id={it.id} size={42} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', color: T.text, fontWeight: 600, fontSize: 14.5, lineHeight: 1.25 }}>{it.name}</span>
-                  <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 2 }}>{fmt(it.best, 2)} de {fmt(it.objetivo, 2)} kg</span>
+                  <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 2 }}>{fmt(it.best, 2)} de {fmt(it.objetivo, 2)} kg{conGim(state, it.id)}</span>
                 </span>
                 <span style={{ color: it.falta > 0 ? T.muted : '#5EE6A5', fontWeight: 700, fontSize: 13.5 }}>{it.falta > 0 ? '−' + fmt(it.falta, 2) + ' kg' : 'Hecho'}</span>
               </button>
@@ -375,7 +384,7 @@ export function ProgresoEjerciciosCard({ onVer }) {
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{x.ex.name}</span>
                 <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 3 }}>
-                  {x.serie && typeof x.serie.weight === 'number' ? fmt(x.serie.weight, 2) + ' kg' + (typeof x.serie.reps === 'number' ? ' × ' + x.serie.reps : '') + ' · ' + fmtDateShort(x.dia) : 'Sin registros todavía'}
+                  {x.serie && typeof x.serie.weight === 'number' ? fmt(x.serie.weight, 2) + ' kg' + (typeof x.serie.reps === 'number' ? ' × ' + x.serie.reps : '') + ' · ' + fmtDateShort(x.dia) : 'Sin registros todavía'}{conGim(state, x.id)}
                 </span>
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>

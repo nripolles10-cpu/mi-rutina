@@ -29,6 +29,24 @@ const DIAS = [
   ['demo_c', 'Espalda y bíceps', 'Straps', ['d_jalon', 'd_remo', 'd_curl', 'd_face'], 4],
   ['demo_d', 'Pierna, femoral y glúteo', 'Cinturón', ['d_muerto', 'd_hip', 'd_abs'], 5],
 ];
+// El segundo gimnasio, con otros días, otros ejercicios y otros pesos (también cuando el ejercicio es el mismo)
+const GIMNASIOS = [{ id: 'g_centro', nombre: 'Gimnasio Centro' }, { id: 'g_norte', nombre: 'Gimnasio Norte' }];
+const EJ_NORTE = {
+  n_banca: ['Press banca con mancuernas', 'pecho', 'Banco plano.', [s('warm', 16, 12), s('top', 30, 9), s('backoff', 26, 11)], [[28, 10], [30, 9]]],
+  n_cruces: ['Cruces en polea alta', 'pecho', '', [s('top', 18, 12), s('backoff', 15, 14)], [[16, 13], [18, 12]]],
+  n_laterales: ['Elevaciones laterales', 'hombro', 'Aquí las mancuernas van de 2 en 2.', [s('top', 12, 13), s('backoff', 10, 14)], [[12, 11], [12, 13]]],
+  n_jalon: ['Jalón al pecho', 'espalda', 'Esta polea pesa menos que la del otro.', [s('top', 82, 10), s('backoff', 73, 11)], [[77, 11], [82, 10]]],
+  n_remo: ['Remo en máquina', 'espalda', 'Asiento en el 5.', [s('top', 70, 10), s('backoff', 60, 12)], [[65, 11], [70, 10]]],
+  n_curl: ['Curl martillo', 'biceps', '', [s('top', 16, 10), s('backoff', 14, 12)], [[14, 12], [16, 10]]],
+  n_prensa: ['Prensa inclinada', 'cuadriceps', 'Pies juntos y bajos.', [s('warm', 100, 12), s('top', 200, 10), s('backoff', 180, 12)], []],
+  n_tumbado: ['Femoral tumbado', 'isquios', '', [s('top', 45, 11), s('backoff', 40, 12)], []],
+  n_dragon: ['Dragon flag', 'core', 'Bajar en 4 segundos.', [s('top', null, 8), s('backoff', null, 6)], []],
+};
+const DIAS_NORTE = [
+  ['demo_n1', 'Torso', 'Muñequeras', ['n_banca', 'n_cruces', 'n_laterales'], 0, 1],
+  ['demo_n2', 'Espalda y bíceps', 'Straps', ['n_jalon', 'n_remo', 'n_curl'], 3, 3],
+  ['demo_n3', 'Pierna completa y abdomen', '', ['n_prensa', 'n_tumbado', 'n_dragon'], null, null],
+];
 
 const SUPLEMENTOS = [
   ['sup_creatina', 'Creatina', '5 g', 'Todos los días, a cualquier hora.'],
@@ -43,7 +61,7 @@ export function estadoDemo(ahora) {
   const sem = (d) => ((addDays(hoy, d).getDay() + 6) % 7) + 1;
   const exercises = {}, entrenosHechos = {}, entrenosAuto = {};
   const fecha = (off) => { const d = addDays(hoy, off); d.setHours(19, 10, 0, 0); return d; };
-  const days = DIAS.map(([id, label, equipo, ids, off]) => ({ id, label, equipo, nota: '', ids, semana: sem(off), semanaDesde: ymd(addDays(hoy, -30)) }));
+  const days = DIAS.map(([id, label, equipo, ids, off]) => ({ id, label, equipo, nota: '', ids, semana: sem(off), semanaDesde: ymd(addDays(hoy, -30)), gym: 'g_centro' }));
   DIAS.forEach(([dayId, , , ids, off]) => {
     for (let w = 1; w <= 5; w++) entrenosHechos[ymd(fecha(off - 7 * w))] = dayId;
     ids.forEach((id) => {
@@ -54,6 +72,15 @@ export function estadoDemo(ahora) {
         return { date: fecha(off - 7 * (prog.length - i)).toISOString(), sets };
       });
       exercises[id] = { name, cat, comentario, currentSets, history, ...(extra || {}) };
+    });
+  });
+  DIAS_NORTE.forEach(([id, label, equipo, ids, off, hechoEn]) => {
+    days.push({ id, label, equipo, nota: '', ids, semana: off === null ? null : sem(off), semanaDesde: off === null ? null : ymd(addDays(hoy, -14)), gym: 'g_norte' });
+    if (hechoEn !== null) [1, 2].forEach((w) => { entrenosHechos[ymd(fecha(hechoEn - 7 * w))] = id; });
+    ids.forEach((x) => {
+      const [name, cat, comentario, currentSets, prog] = EJ_NORTE[x];
+      const history = prog.map(([kg, reps], i) => ({ date: fecha(hechoEn - 7 * (prog.length - i)).toISOString(), sets: currentSets.map((y) => (y.tipo === 'top' ? { ...y, weight: kg, reps } : y)) }));
+      exercises[x] = { name, cat, comentario, currentSets, history, gym: 'g_norte' };
     });
   });
   Object.entries({ d_press: 90, d_inclinado: 32, d_laterales: 15, d_sentadilla: 150, d_femoral: 75, d_jalon: 76, d_remo: 67.5, d_curl: 20, d_hip: 145, d_muerto: 130 }).forEach(([id, kg]) => { exercises[id].objetivo = { text: kg + ' kg', value: kg }; });
@@ -72,7 +99,7 @@ export function estadoDemo(ahora) {
   for (let i = 1; i <= 9; i++) tomas[ymd(addDays(hoy, -i))] = SUPLEMENTOS.map((x) => x.id);
   tomas[ymd(hoy)] = ['sup_creatina', 'sup_omega'];
   return migrateState({
-    version: APP_VERSION, days, exercises, entrenosHechos, entrenosAuto, entrenosNo: {},
+    version: APP_VERSION, gimnasios: GIMNASIOS, days, exercises, entrenosHechos, entrenosAuto, entrenosNo: {},
     cardio: [{ id: 'cinta', name: 'Cinta inclinada', modo: 'veces', veces: 3, dias: [], detalle: '20 min, inclinación 12', hechos: [ymd(addDays(hoy, -1))] }],
     formulario: { nombre: 'Álex', edad: 27, sexo: 'M', alturaCm: 178, pesoInicialKg: 82, actividad: 'moderado' },
     medidas: { historial: [84.5, 84, 83.4, 82.8].map((v, i) => ({ id: 'cin' + i, tipo: 'cintura', valor: v, date: fecha(-21 * (3 - i)).toISOString() })) },

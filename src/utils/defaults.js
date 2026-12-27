@@ -7,18 +7,21 @@ import { APP_VERSION } from '../data/catalog.js';
 import { buildInitialState } from '../state/migrate.js';
 import { applyImport, validateShareObj } from './share.js';
 import { clone } from './format.js';
+import { diasDe, gimnasiosDe } from './gimnasios.js';
 
 // Crea el contenido de defaultData.json a partir de un estado de la app (o de un código ya decodificado).
 // opts.recetas: incluir recetas y favoritas (por defecto sí).
 export function buildDefaultData(source, opts) {
   const o = { recetas: true, ...(opts || {}) };
   // source puede ser un estado de la app o un objeto de código GYMR1 decodificado
-  const days = source.days || (source.rutina && source.rutina.days) || [];
+  // Con dos gimnasios, solo la rutina del primero
+  const gims = gimnasiosDe(source);
+  const days = gims.length ? diasDe(source, gims[0].id) : source.days || (source.rutina && source.rutina.days) || [];
   const allEx = source.exercises || (source.rutina && source.rutina.exercises) || {};
   const usados = {};
   days.forEach((d) => (d.ids || []).forEach((id) => { if (allEx[id]) usados[id] = true; }));
   const exercises = {};
-  Object.keys(usados).forEach((id) => { const e = { ...allEx[id] }; delete e.history; delete e.marcaAntigua; delete e.marcasHoy; exercises[id] = e; });
+  Object.keys(usados).forEach((id) => { const e = { ...allEx[id] }; delete e.history; delete e.marcaAntigua; delete e.marcasHoy; delete e.gym; exercises[id] = e; });
   const out = {
     app: 'gymtracker', v: 1, appVersion: APP_VERSION, tipo: 'datos-por-defecto', creado: new Date().toISOString(), nombre: '',
     rutina: { days: clone(days).map((d) => ({ id: d.id, label: d.label, equipo: d.equipo || '', nota: d.nota || '', ids: d.ids.filter((id) => exercises[id]) })), exercises: clone(exercises) },

@@ -17,6 +17,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Keyboard } from '@capacitor/keyboard';
 import { Clipboard } from '@capacitor/clipboard';
+import { ATAQUE_DESCANSO, DURACION_DESCANSO, NOTAS_DESCANSO, TIMBRE_DESCANSO } from '../utils/campana.js';
 import { copyText } from '../utils/clipboard.js';
 import { safeUrl } from '../utils/format.js';
 import { elegirCopia, idbGuardar, idbLeer } from '../state/espejoIdb.js';
@@ -27,10 +28,10 @@ export const FOTOS_KEY = 'gymtracker_fotos_v1'; // fotos en base64 (navegador, y
 const FOTOS_NATIVE_KEY = 'gymtracker_fotos_v2'; // móvil: { idEjercicio: ruta del archivo }
 export const NATIVE_AVISO = 'Esta función solo está disponible en la app instalada en el móvil.';
 // Canal del aviso de fin de descanso. Es un id nuevo a propósito: Android no cambia el sonido de un canal ya creado.
-export const NOTIF_CANAL = 'descanso_v3';
+export const NOTIF_CANAL = 'descanso_v4';
 // Canales de versiones anteriores (otros sonidos): se borran al arrancar
-const NOTIF_CANALES_ANTIGUOS = ['descanso', 'descanso_v2'];
-// Sonido del aviso: android/app/src/main/res/raw/descanso_aviso.wav (canal) y public/sonidos/descanso.wav (dentro de la app)
+const NOTIF_CANALES_ANTIGUOS = ['descanso', 'descanso_v2', 'descanso_v3'];
+// Sonido del aviso (lo hace scripts/sonido-descanso.mjs): android/app/src/main/res/raw/descanso_aviso.wav (canal) y public/sonidos/descanso.wav (dentro de la app)
 export const SONIDO_DESCANSO = 'sonidos/descanso.wav';
 export const NOTIF_ID_DESCANSO = 1001;
 export const NOTIF_CANAL_RECORDATORIOS = 'recordatorios';
@@ -197,7 +198,7 @@ export const Native = {
     MEM.fotos = mapa;
     // Canal de notificaciones de prioridad alta para el descanso
     try {
-      await LocalNotifications.createChannel({ id: NOTIF_CANAL, name: 'Fin del descanso', description: 'Aviso fuerte cuando termina el descanso entre series', importance: 5, visibility: 1, vibration: true, sound: 'descanso_aviso' });
+      await LocalNotifications.createChannel({ id: NOTIF_CANAL, name: 'Fin del descanso', description: 'Campanita cuando termina el descanso entre series', importance: 5, visibility: 1, vibration: true, sound: 'descanso_aviso' });
     } catch (e) { /* sin canal: Android usa el de por defecto */ }
     for (const id of NOTIF_CANALES_ANTIGUOS) {
       try { await LocalNotifications.deleteChannel({ id }); } catch (e) { /* ya no existe */ }
@@ -371,7 +372,7 @@ export const Native = {
 
   beep() { // NATIVE-HOOK
     // Respaldo dentro de la app (cuando no hay notificación): el mismo sonido que el canal.
-    // Si aún no está cargado, suena la melodía de siempre.
+    // Si aún no está cargado, se tocan las mismas notas al momento.
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
@@ -387,21 +388,19 @@ export const Native = {
       }
       if (shared) cargarSonidoDescanso(ctx);
       const t0 = ctx.currentTime + 0.02;
-      const notas = [[880, 0], [1108.7, 0.22], [1318.5, 0.44], [1318.5, 0.70]];
-      notas.forEach(([f, dt]) => {
-        const largo = dt === 0.70 ? 0.9 : 0.32;
-        [[1, 1], [2, 0.45], [3, 0.15]].forEach(([mult, peso]) => {
+      NOTAS_DESCANSO.forEach(([f, dt, fuerza]) => {
+        TIMBRE_DESCANSO.forEach(([mult, peso, largo]) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine'; osc.frequency.value = f * mult;
           gain.gain.setValueAtTime(0.0001, t0 + dt);
-          gain.gain.linearRampToValueAtTime(0.6 * peso, t0 + dt + 0.008);
+          gain.gain.linearRampToValueAtTime(0.5 * peso * fuerza, t0 + dt + ATAQUE_DESCANSO);
           gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + largo);
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(t0 + dt); osc.stop(t0 + dt + largo + 0.05);
         });
       });
-      if (!shared) setTimeout(() => { try { ctx.close(); } catch (e) { /* ya cerrado */ } }, 2000);
+      if (!shared) setTimeout(() => { try { ctx.close(); } catch (e) { /* ya cerrado */ } }, DURACION_DESCANSO * 1000 + 500);
       return true;
     } catch (e) { return false; }
   },

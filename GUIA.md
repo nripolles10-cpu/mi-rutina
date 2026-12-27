@@ -134,6 +134,7 @@ Algunas marcas (Xiaomi, Samsung, Huawei, OnePlus, Oppo, Realme…) cierran las a
 Si el aviso no llega:
 
 - En la app: **Ajustes → Pantalla y avisos → Probar aviso (10 s)** y bloquea el móvil para comprobarlo.
+- **Escuchar el sonido**, en la misma tarjeta, lo toca al momento. En el móvil suena con el volumen de las notificaciones.
 - En la misma tarjeta tienes las instrucciones para tu marca (**🔋 Si el aviso no suena con la app cerrada**).
   En general: Ajustes del móvil → Apps → Mi Rutina → Batería → **Sin restricciones**.
 - Opción *Mantener la pantalla encendida mientras uses la app*: útil en el gimnasio si prefieres no bloquear.
@@ -238,8 +239,18 @@ Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba,
 
 Con el candado abierto, dentro de un día:
 
-- *Añadir ejercicio a este día* abre el listado completo: 206 ejercicios por músculo, con buscador y filtro para los de los dos lados o los de un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
+- *Añadir ejercicio a este día* abre el listado completo: 207 ejercicios por músculo, con buscador y filtro para los de los dos lados o los de un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
 - *Cambiar por otro ejercicio*, al final de cada ejercicio, pone el nuevo en su sitio. El anterior no se borra: si vuelves a elegirlo, vuelve con su historial, sus pesos y sus notas.
+
+- *Tipo: bilateral o unilateral* cambia también la imagen: a una pierna o un brazo, o a los dos lados.
+
+### Si vas a dos gimnasios
+
+- **Añadirlo:** Entreno → Rutina, abajo del todo, *¿Vas a otro gimnasio?*. Pones el nombre de los dos y eliges si la rutina nueva empieza vacía o copiada de la que tienes. La tuya se queda como está.
+- **Cada uno lleva lo suyo:** días, ejercicios, pesos e historial. El mismo ejercicio puede tener un peso en cada gimnasio.
+- **Elegir dónde estás:** en Hoy, *¿Dónde entrenas hoy?*. Con *Hacer otro entreno* eliges cualquier día de los dos. Si no eliges, sale el que tiene entreno ese día de la semana y, si los dos lo tienen, el último al que fuiste.
+- **Ver o cambiar una rutina:** en Entreno → Rutina, arriba, tocas el gimnasio. Con el lápiz cambias los nombres, añades otro (hasta cuatro) o quitas uno.
+- El calendario y la racha cuentan los entrenos de todos.
 
 ### El entreno se guarda solo
 

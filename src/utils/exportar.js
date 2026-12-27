@@ -2,6 +2,7 @@ import { DIAS_SEMANA, catIdsDe, catInfo, catsDe } from '../data/catalog.js';
 import { escHtml, fmt, ymd } from '../utils/format.js';
 import { effNutri } from '../utils/health.js';
 import { describeSet } from '../utils/training.js';
+import { gimDe, hayGimnasios, nombreGim, porGimnasio } from './gimnasios.js';
 
 /* =========================================================================
    EXPORTAR: TEXTO, EXCEL (CSV con ";" y UTF-8 con BOM) Y WORD (.doc)
@@ -18,8 +19,12 @@ export function csvEsc(v) {
 
 export function csvNum(n) { return n === null || n === undefined ? '' : String(n).replace('.', ','); }
 
+// Con dos gimnasios se añade al final la columna del gimnasio (y al importar se lee)
+export const cabeceraCon = (state, cab) => (hayGimnasios(state) ? cab.concat(['Gimnasio']) : cab);
+export const celdaGim = (state, d) => (hayGimnasios(state) ? [nombreGim(state, gimDe(state, d))] : []);
+
 export function buildCsv(state) {
-  const lines = [CSV_HEADER.join(';')];
+  const lines = [cabeceraCon(state, CSV_HEADER).join(';')];
   (state.days || []).forEach((d) => {
     (d.ids || []).forEach((id) => {
       const ex = state.exercises[id];
@@ -32,7 +37,7 @@ export function buildCsv(state) {
         else { reps = csvNum(s.reps); peso = csvNum(s.weight); }
         lines.push([d.label, d.equipo, ex.name, catInfo(catsDe(state), ex.cat).label, i + 1, TIPO_CSV[s.tipo] || 'top set', reps, peso, s.nota || '',
           ex.objetivo ? ex.objetivo.text : '', ex.objetivo && ex.objetivo.value !== null && ex.objetivo.value !== undefined ? csvNum(ex.objetivo.value) : '',
-          ex.comentario || ''].map(csvEsc).join(';'));
+          ex.comentario || ''].concat(celdaGim(state, d)).map(csvEsc).join(';'));
       });
     });
   });
@@ -46,7 +51,7 @@ export function buildDocHtml(state) {
     + '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#111}h1{font-size:20pt}h2{font-size:14pt;margin-top:18pt;border-bottom:1px solid #999}'
     + 'table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;vertical-align:top;font-size:10pt}th{background:#e8eef7;text-align:left}</style></head><body>';
   h += '<h1>Mi rutina' + (nombre ? ' — ' + escHtml(nombre) : '') + '</h1><p>Generada el ' + escHtml(new Date().toLocaleDateString('es-ES')) + '</p>';
-  (state.days || []).forEach((d) => {
+  porGimnasio(state).forEach((g) => { if (g.nombre) h += '<h1>' + escHtml(g.nombre) + '</h1>'; g.dias.forEach((d) => {
     h += '<h2>' + escHtml(d.label) + '</h2>';
     if (d.equipo) h += '<p><b>Llevar:</b> ' + escHtml(d.equipo) + '</p>';
     if (d.nota) h += '<p><i>' + escHtml(d.nota) + '</i></p>';
@@ -59,7 +64,7 @@ export function buildDocHtml(state) {
         + '</td><td>' + escHtml(ex.objetivo ? ex.objetivo.text : '') + '</td><td>' + escHtml(ex.comentario || '').replace(/\n/g, '<br>') + '</td></tr>';
     });
     h += '</table>';
-  });
+  }); });
   return h + '</body></html>';
 }
 
@@ -71,7 +76,7 @@ export function buildTxt(state) {
   L.push('MI RUTINA' + (f.nombre ? ' — ' + f.nombre : ''));
   L.push('Generada el ' + new Date().toLocaleDateString('es-ES'));
   L.push('');
-  (state.days || []).forEach((d, i) => {
+  porGimnasio(state).forEach((g) => { if (g.nombre) { L.push(raya); L.push(g.nombre.toUpperCase()); L.push(raya); L.push(''); } g.dias.forEach((d, i) => {
     L.push(raya); L.push('DÍA ' + (i + 1) + ': ' + d.label.toUpperCase() + (d.semana ? ' · ' + DIAS_SEMANA[d.semana - 1].toUpperCase() : '')); L.push(raya);
     if (d.equipo) L.push('Llevar: ' + d.equipo);
     if (d.nota) L.push('Nota del día: ' + d.nota);
@@ -87,7 +92,7 @@ export function buildTxt(state) {
       if (ex.comentario) L.push('   Comentarios: ' + String(ex.comentario).replace(/\n/g, '\n      '));
       L.push('');
     });
-  });
+  }); });
   if ((state.cardio || []).length) {
     L.push(raya); L.push('CARDIO'); L.push(raya);
     state.cardio.forEach((c) => L.push('- ' + c.name + (c.frecuencia ? ' · ' + c.frecuencia : '') + (c.detalle ? ' · ' + c.detalle : '')));
@@ -137,7 +142,7 @@ export function textoRepsPeso(s) {
 }
 
 export function buildCsvSeries(state) {
-  const lines = [CSV_SERIES_HEADER.join(';')];
+  const lines = [cabeceraCon(state, CSV_SERIES_HEADER).join(';')];
   const cats = catsDe(state);
   (state.days || []).forEach((d) => {
     (d.ids || []).forEach((id, orden) => {
@@ -146,7 +151,7 @@ export function buildCsvSeries(state) {
       const musculo = catInfo(cats, ex.cat).label;
       const fila = (serie, i, fecha) => {
         const rp = textoRepsPeso(serie);
-        return [d.label, orden + 1, ex.name, musculo, i + 1, TIPO_CSV[serie.tipo] || 'top set', rp.reps, rp.peso, fecha].map(csvEsc).join(';');
+        return [d.label, orden + 1, ex.name, musculo, i + 1, TIPO_CSV[serie.tipo] || 'top set', rp.reps, rp.peso, fecha].concat(celdaGim(state, d)).map(csvEsc).join(';');
       };
       (ex.history || []).filter((h) => h && !h.seed && h.date && isFinite(new Date(h.date).getTime())).forEach((h) => {
         const fecha = ymd(h.date);

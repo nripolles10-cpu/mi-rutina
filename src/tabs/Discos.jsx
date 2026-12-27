@@ -68,7 +68,7 @@ export function DiscosCard() {
   const pref = state.preferencias || {};
   const barra = typeof pref.barra === 'number' ? pref.barra : 20;
   const sin = Array.isArray(pref.discosSin) ? pref.discosSin : [];
-  const prox = useMemo(() => proximoEntreno(state, new Date()), [state.days, state.exercises, state.entrenosHechos, state.meta.activeDay]);
+  const prox = useMemo(() => proximoEntreno(state, new Date()), [state.days, state.exercises, state.entrenosHechos, state.elegido, state.meta.activeDay]);
   const pesos = useMemo(() => {
     const l = pesosDelDia(state, prox && prox.day);
     const de = l.filter((x) => usaDiscos(x.nombre));

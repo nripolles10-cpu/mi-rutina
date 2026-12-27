@@ -5,6 +5,7 @@ import { SemanaTira } from '../components/SemanaTira.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { EntrenosApuntados, PesosSubidos, ProponerSemana, TocaSubir, mayus } from '../components/AutoEntreno.jsx';
 import { EntrenoVivoModal } from '../components/EntrenoVivo.jsx';
+import { ListaEntrenos, NombreGim, SelectorGim } from '../components/Gimnasios.jsx';
 import { AvisoCopiaWeb } from '../components/AvisoCopia.jsx';
 import { AvisoDescarga } from './RutinaTab.jsx';
 import { sumarAgua } from './ComidaTab.jsx';
@@ -19,6 +20,7 @@ import { recTotals } from '../utils/comida.js';
 import { compraPorPasillos } from '../utils/compra.js';
 import { rachaSemanas, sesionesDe } from '../utils/entreno.js';
 import { addDays, fmt, fmtDateLong, fromYmd, uid, ymd } from '../utils/format.js';
+import { diasDe, gimnasioDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
 import { effNutri, entryTotals } from '../utils/health.js';
 import { alternarTodos, diasSinPesarse, resumenSup } from '../utils/panel.js';
 import { pesoActualDe } from '../utils/peso.js';
@@ -28,6 +30,7 @@ import { effectiveCount } from '../utils/training.js';
    HOY: lo que toca hoy en una sola pantalla. Entreno, pesos que suben, comidas del plan, agua, cardio y compra.
    ========================================================================= */
 
+const nombreDia = (f) => DIAS_LARGOS[(f.getDay() + 6) % 7];
 function saludo(h) { return h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
 
 export function Portada({ botones, dia }) {
@@ -51,8 +54,25 @@ export function Portada({ botones, dia }) {
 
 const heroBtn = { border: 0, borderRadius: 15, minHeight: 50, padding: '0 16px', fontWeight: 700, fontSize: 15.5, cursor: 'pointer' };
 
+const enlace = { background: 'none', border: 0, color: '#06201B', fontWeight: 700, fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', padding: '8px 0', minHeight: 44, whiteSpace: 'nowrap' };
+
+// Con dos gimnasios: en cuál estás hoy. Al empezar el entreno ya solo sale su nombre
+function DondeHoy({ sobreColor }) {
+  const { state, elegirEntreno } = useGym();
+  const hoyK = ymd(new Date());
+  if (!hayGimnasios(state)) return null;
+  const gym = gimnasioDe(state, hoyK);
+  if ((state.entrenosHechos || {})[hoyK]) return <NombreGim gym={gym} style={{ marginBottom: 8, fontSize: 15 }} />;
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontWeight: 650, fontSize: 14.5, marginBottom: 7, color: sobreColor ? undefined : T.muted }}>¿Dónde entrenas hoy?</div>
+      <SelectorGim sobreColor={sobreColor} valor={gym} onChange={(g) => elegirEntreno(hoyK, { gym: g })} testid="hoy-gimnasios" style={sobreColor ? undefined : { background: 'var(--caja2)' }} />
+    </div>
+  );
+}
+
 function Hero({ onVivo, onElegir }) {
-  const { state, setActiveDay, setActiveTab, setDentroDia, commit, noHeIdo, heEntrenado } = useGym();
+  const { state, setActiveDay, setActiveTab, setDentroDia, setGimVista, commit, noHeIdo, heEntrenado, elegirEntreno } = useGym();
   const hoyK = ymd(new Date());
   const a = autoDe(state);
   const hechoId = (state.entrenosHechos || {})[hoyK];
@@ -66,12 +86,36 @@ function Hero({ onVivo, onElegir }) {
   if (!day) {
     let prox = null;
     for (let i = 1; i <= 7 && !prox; i++) { const k = ymd(addDays(new Date(), i)); const d = diaDeLaFecha(state, k); if (d) prox = { d, i, k }; }
-    if (!state.days.some((d) => d.semana)) return null; // lo cubre "¿Es esta tu semana?"
+    const gims = hayGimnasios(state), gym = gimnasioDe(state, hoyK);
+    if (!gims && !state.days.some((d) => d.semana)) return null; // lo cubre "¿Es esta tu semana?"
+    const suyos = diasDe(state, gym);
+    // Has dicho que hoy estás en este gimnasio, o su rutina no tiene días fijos: eliges qué haces
+    const elige = gims && suyos.length > 0 && (!suyos.some((d) => d.semana) || !!(state.elegido || {})[hoyK]);
+    const montar = () => { setGimVista(gym); commit((p) => ({ ...p, meta: { ...p.meta, entrenoSec: 'rutina' } })); setDentroDia(false); setActiveTab('rutina'); };
     return (
       <div className="card" data-testid="hero-descanso" style={{ marginBottom: 12, borderRadius: 26, padding: 18 }}>
-        <div style={{ color: T.muted, fontWeight: 650, fontSize: 15 }}>Hoy descansas</div>
-        {prox && <div style={{ fontSize: 25, fontWeight: 780, letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 4 }}>{prox.i === 1 ? 'Mañana' : mayus(DIAS_LARGOS[prox.d.semana - 1])}: {prox.d.label}</div>}
-        <button onClick={onElegir} className="btn btn-ghost" style={{ marginTop: 14, width: '100%' }}>Hoy sí he entrenado</button>
+        <DondeHoy />
+        {gims && !suyos.length ? (
+          <>
+            <div style={{ fontSize: 21, fontWeight: 780, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Falta la rutina de {nombreGim(state, gym)}</div>
+            <button onClick={montar} className="btn btn-primary" style={{ marginTop: 14, width: '100%' }}>Montarla</button>
+          </>
+        ) : elige ? (
+          <>
+            <div style={{ fontSize: 21, fontWeight: 780, letterSpacing: '-0.02em', lineHeight: 1.2, marginBottom: 10 }}>¿Qué haces hoy?</div>
+            {suyos.map((d) => (
+              <button key={d.id} type="button" onClick={() => elegirEntreno(hoyK, { gym, dia: d.id })} className="tocable" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, background: 'var(--caja2)', borderRadius: 16, padding: '14px', marginBottom: 8, boxSizing: 'border-box', color: T.text, fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{d.label}<Icono n="chevron" size={18} style={{ flexShrink: 0 }} /></button>
+            ))}
+          </>
+        ) : (
+          <>
+            <div style={{ color: T.muted, fontWeight: 650, fontSize: 15 }}>Hoy descansas</div>
+            {prox && <div style={{ fontSize: 25, fontWeight: 780, letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 4 }}>{prox.i === 1 ? 'Mañana' : mayus(nombreDia(fromYmd(prox.k)))}: {prox.d.label}</div>}
+            {prox && <NombreGim dia={prox.d} style={{ color: T.muted, marginTop: 6 }} />}
+            <button onClick={() => onElegir('voy')} className="btn btn-primary" style={{ marginTop: 14, width: '100%' }}>Hoy también entreno</button>
+          </>
+        )}
+        {suyos.length > 0 && <button onClick={() => onElegir('hecho')} className="btn btn-ghost" style={{ marginTop: 8, width: '100%' }}>Hoy sí he entrenado</button>}
       </div>
     );
   }
@@ -81,8 +125,10 @@ function Hero({ onVivo, onElegir }) {
   const series = ids.reduce((n, id) => n + state.exercises[id].currentSets.reduce((b, s) => b + effectiveCount(s), 0), 0);
   const completo = !!hechoId && marca !== 'tocado';
   const enMarcha = !!hechoId && marca === 'tocado';
+  const nota = completo ? 'Guardado ✓' : enMarcha ? 'Se va guardando solo.' : a.activo && a.sinTocar && toca && toca.id === day.id ? 'Se guarda solo a las ' + a.hora + '.' : '';
   return (
     <div data-testid="hero-entreno" style={caja}>
+      <DondeHoy sobreColor />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 650, fontSize: 15.5 }}>{completo ? 'Entreno hecho' : enMarcha ? 'Entreno en marcha' : noFui ? 'Hoy no has ido' : 'Hoy toca'}</div>
@@ -114,12 +160,11 @@ function Hero({ onVivo, onElegir }) {
           </>
         )}
       </div>
-      {!noFui && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, fontSize: 14, fontWeight: 550, lineHeight: 1.35 }}>
-          <span>{completo ? 'Guardado ✓' : enMarcha ? 'Se va guardando solo.' : a.activo && a.sinTocar && toca && toca.id === day.id ? 'Se guarda solo a las ' + a.hora + '.' : ''}</span>
-          <button onClick={() => noHeIdo(hoyK)} data-testid="no-fui" style={{ background: 'none', border: 0, color: '#06201B', fontWeight: 700, fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', padding: '8px 0', minHeight: 44, whiteSpace: 'nowrap' }}>Hoy no he ido</button>
-        </div>
-      )}
+      {!noFui && nota && <div style={{ marginTop: 12, fontSize: 14, fontWeight: 550, lineHeight: 1.35 }}>{nota}</div>}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 14, marginTop: noFui || !nota ? 8 : 2, marginBottom: -8 }}>
+        {!enMarcha && state.days.length > 1 ? <button onClick={() => onElegir(completo ? 'otro' : 'voy')} data-testid="otro-entreno" style={enlace}>{completo ? 'Hice otro entreno' : 'Hacer otro entreno'}</button> : <span />}
+        {!noFui && <button onClick={() => noHeIdo(hoyK)} data-testid="no-fui" style={enlace}>Hoy no he ido</button>}
+      </div>
     </div>
   );
 }
@@ -274,19 +319,19 @@ function PermisoAvisos() {
 }
 
 export function HoyTab({ botones }) {
-  const { state, heEntrenado } = useGym();
+  const { state, heEntrenado, hiceOtro, elegirEntreno } = useGym();
   const [vivo, setVivo] = useState(null);
-  const [eligiendo, setEligiendo] = useState(false);
+  const [eligiendo, setEligiendo] = useState(null); // 'voy' (lo que haré hoy), 'hecho' o 'otro' (ya había uno apuntado)
   const hoyK = ymd(new Date());
   // Pesos que suben: los del entreno de hoy si está por hacer; si no, los del próximo
   let dia = null, cuando = '';
   if (!(state.entrenosHechos || {})[hoyK] || (state.entrenosAuto || {})[hoyK] === 'tocado') { dia = diaDeLaFecha(state, hoyK); if ((state.entrenosNo || {})[hoyK]) dia = null; if (dia) cuando = 'Hoy te toca cambiar'; }
-  for (let i = 1; i <= 7 && !dia; i++) { const d = diaDeLaFecha(state, ymd(addDays(new Date(), i))); if (d) { dia = d; cuando = 'Para ' + (i === 1 ? 'mañana' : 'el ' + DIAS_LARGOS[d.semana - 1]); } }
+  for (let i = 1; i <= 7 && !dia; i++) { const f = addDays(new Date(), i), d = diaDeLaFecha(state, ymd(f)); if (d) { dia = d; cuando = 'Para ' + (i === 1 ? 'mañana' : 'el ' + nombreDia(f)); } }
   return (
     <div data-testid="hoy">
       <Portada botones={botones} dia={diaDeLaFecha(state, hoyK)} />
       <div style={{ marginTop: -30, position: 'relative' }}>
-        <Hero onVivo={setVivo} onElegir={() => setEligiendo(true)} />
+        <Hero onVivo={setVivo} onElegir={setEligiendo} />
         <SemanaTira />
         <AvisoCopiaWeb />
         <EntrenosApuntados />
@@ -300,10 +345,11 @@ export function HoyTab({ botones }) {
       </div>
       {vivo && <EntrenoVivoModal dayId={vivo} onClose={() => setVivo(null)} />}
       {eligiendo && (
-        <Modal title="¿Qué has entrenado?" onClose={() => setEligiendo(false)}>
-          {state.days.map((d) => (
-            <button key={d.id} onClick={() => { heEntrenado(hoyK, d.id); setEligiendo(false); }} className="tocable card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, fontWeight: 700, fontSize: 16, color: T.text }}>{d.label}<Icono n="chevron" size={18} /></button>
-          ))}
+        <Modal title={eligiendo === 'voy' ? '¿Qué haces hoy?' : '¿Qué has entrenado?'} onClose={() => setEligiendo(null)}>
+          <ListaEntrenos actual={((eligiendo === 'otro' && (state.entrenosHechos || {})[hoyK]) || (diaDeLaFecha(state, hoyK) || {}).id)} onElegir={(id, gym) => {
+            if (eligiendo === 'voy') elegirEntreno(hoyK, { ...(gym ? { gym } : {}), dia: id }); else if (eligiendo === 'otro') hiceOtro(hoyK, id); else heEntrenado(hoyK, id);
+            setEligiendo(null);
+          }} />
         </Modal>
       )}
     </div>

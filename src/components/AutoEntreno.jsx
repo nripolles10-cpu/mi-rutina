@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Card, Interruptor, Label, useGym } from './ui.jsx';
 import { EjMini } from './EjMini.jsx';
 import { Icono } from './Icono.jsx';
+import { NombreGim } from './Gimnasios.jsx';
 import { objeto } from '../data/imagenes.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { addDays, fmt, fmtDateLong, fromYmd, ymd } from '../utils/format.js';
 import { DIAS_CORTOS, DIAS_LARGOS } from '../utils/cardio.js';
 import { autoDe, deducirSemana, idsDelDia, porRevisar, registroDe } from '../utils/auto.js';
+import { gimDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
 import { comidaAutoDe, comidasPorRevisar } from '../utils/comidaAuto.js';
 import { deshacerSubida, subidasPuestas, subidasVistas } from '../utils/subidas.js';
 import { aplicarSugerencia, indicePrincipal, pesoReps, sugerenciaProgresion } from '../utils/progresion.js';
@@ -20,9 +22,10 @@ export const mayus = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
 export function asignarSemana(prev, dayId, k) {
   const hoyK = ymd(new Date());
+  const gym = gimDe(prev, prev.days.find((d) => d.id === dayId)); // el mismo día de la semana puede estar en los dos gimnasios
   return { ...prev, days: prev.days.map((d) => (d.id === dayId
     ? (d.semana === k ? { ...d, semana: null, semanaDesde: null } : { ...d, semana: k, semanaDesde: hoyK })
-    : d.semana === k ? { ...d, semana: null, semanaDesde: null } : d)) };
+    : d.semana === k && gimDe(prev, d) === gym ? { ...d, semana: null, semanaDesde: null } : d)) };
 }
 
 export function BotonesSemana({ day }) {
@@ -73,7 +76,7 @@ export function ProponerSemana() {
         </>
       ) : (
         <>
-          {dias.map((d) => <div key={d.id} style={{ marginTop: 14 }}><div style={{ fontWeight: 650, fontSize: 15 }}>{d.label}</div><BotonesSemana day={d} /></div>)}
+          {dias.map((d) => <div key={d.id} style={{ marginTop: 14 }}><div style={{ fontWeight: 650, fontSize: 15 }}>{d.label}</div><NombreGim dia={d} style={{ color: T.muted, marginTop: 2 }} /><BotonesSemana day={d} /></div>)}
           {aMano && <button onClick={() => setAMano(false)} className="btn btn-primary" style={{ width: '100%', marginTop: 14 }}>Listo</button>}
         </>
       )}
@@ -99,7 +102,7 @@ export function EntrenosApuntados() {
         <div key={x.fecha} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid var(--line)', marginTop: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 650, fontSize: 15 }}>{x.day ? x.day.label : 'Entreno'}</div>
-            <div style={{ color: T.muted, fontSize: 13.5 }}>{cuando(x.fecha)}, con tus pesos</div>
+            <div style={{ color: T.muted, fontSize: 13.5 }}>{cuando(x.fecha)}{x.day && hayGimnasios(state) ? ' en ' + nombreGim(state, gimDe(state, x.day)) : ''}, con tus pesos</div>
           </div>
           <button onClick={() => noHeIdo(x.fecha)} className="btn btn-ghost" style={{ flexShrink: 0 }}>No fui</button>
         </div>

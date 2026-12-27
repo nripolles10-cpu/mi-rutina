@@ -14,6 +14,7 @@
    ========================================================================= */
 import { addDays, clone, fromYmd, ymd } from './format.js';
 import { firmaSets, marcasDeHoy, pesosDeHoy, tieneReps } from './entreno.js';
+import { diaPrevisto, gimDe, nombreGim } from './gimnasios.js';
 import { computeScore, serieUno } from './training.js';
 
 export const AUTO_DEFECTO = { activo: true, sinTocar: true, hora: '22:00', aviso: true, desde: null, pausaHasta: null };
@@ -42,10 +43,8 @@ function tieneDatos(ex) {
   return (ex.currentSets || []).some((s) => tieneReps(s) || typeof s.weight === 'number' || (s.drops || []).some((d) => d && typeof d.weight === 'number'));
 }
 
-export function diaDeLaFecha(state, fecha) {
-  const sem = semanaDeFecha(fromYmd(fecha));
-  return (state.days || []).find((d) => d.semana === sem) || null;
-}
+// El entreno que toca en una fecha (en el gimnasio de ese día, o el que hayas elegido tú): utils/gimnasios.js
+export const diaDeLaFecha = diaPrevisto;
 
 // ¿Qué día de la rutina estás haciendo? El que tenga más ejercicios tocados hoy; si empatan, el que toca hoy.
 // Para no confundir un retoque suelto con un entreno, un día que no toca hoy necesita al menos dos ejercicios.
@@ -142,6 +141,16 @@ export function cerrarDia(state, k, dayId, ahora, marca) {
   return { ...state, exercises, entrenosNo: no, entrenosHechos: { ...(state.entrenosHechos || {}), [k]: dayId }, entrenosAuto: { ...(state.entrenosAuto || {}), [k]: marca || 'cerrado' } };
 }
 
+// "Hice otro entreno": ese día pasa a ser otro (de cualquier gimnasio) y lo que se apuntó del anterior se quita
+export function cambiarEntreno(state, k, dayId, ahora) {
+  const day = (id) => (state.days || []).find((d) => d.id === id);
+  const nuevo = day(dayId), viejo = day((state.entrenosHechos || {})[k]);
+  if (!nuevo) return state;
+  const exercises = { ...state.exercises };
+  ((viejo && viejo.ids) || []).forEach((id) => { if (exercises[id] && !nuevo.ids.includes(id)) exercises[id] = sinLoAutomatico(exercises[id], k); });
+  return cerrarDia({ ...state, exercises }, k, dayId, ahora, 'cerrado');
+}
+
 export function haPasadoLaHora(ahora, hora) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hora || ''));
   return !!m && ahora.getHours() * 60 + ahora.getMinutes() >= Number(m[1]) * 60 + Number(m[2]);
@@ -180,19 +189,22 @@ export function revisarEntrenos(state, ahora) {
   return { state: st, apuntados, records: s0.records, nuevo: s0.nuevo };
 }
 
-// "No fui": quita el entreno de esa fecha y los registros que escribió la app (los tuyos a mano se quedan).
+// Un ejercicio sin lo que la app escribió ese día (los registros hechos a mano se quedan).
 // Lo que estaba en azul ese día sin guardar a mano deja de contar: si luego tocas pesos, se detecta de nuevo.
+function sinLoAutomatico(original, k) {
+  let ex = original;
+  const hist = (ex.history || []).filter((h) => !(esDe(h, k) && h.auto));
+  if (tocadoHoy(ex, k) && !hist.some((h) => esDe(h, k))) { ex = { ...ex }; delete ex.marcasHoy; }
+  if (hist.length === (ex.history || []).length) return ex;
+  const n = { ...ex, history: hist };
+  if (n.guardadoHoy && n.guardadoHoy.fecha === k) delete n.guardadoHoy;
+  return n;
+}
+
+// "No fui": quita el entreno de esa fecha y los registros que escribió la app
 export function quitarEntreno(state, k) {
   const exercises = {};
-  Object.keys(state.exercises).forEach((id) => {
-    let ex = state.exercises[id];
-    const hist = (ex.history || []).filter((h) => !(esDe(h, k) && h.auto));
-    if (tocadoHoy(ex, k) && !hist.some((h) => esDe(h, k))) { ex = { ...ex }; delete ex.marcasHoy; }
-    if (hist.length === (ex.history || []).length) { exercises[id] = ex; return; }
-    const n = { ...ex, history: hist };
-    if (n.guardadoHoy && n.guardadoHoy.fecha === k) delete n.guardadoHoy;
-    exercises[id] = n;
-  });
+  Object.keys(state.exercises).forEach((id) => { exercises[id] = sinLoAutomatico(state.exercises[id], k); });
   const hechos = { ...(state.entrenosHechos || {}) }; delete hechos[k];
   const autos = { ...(state.entrenosAuto || {}) }; delete autos[k];
   return { ...state, exercises, entrenosHechos: hechos, entrenosAuto: autos, entrenosNo: { ...(state.entrenosNo || {}), [k]: true } };
@@ -248,11 +260,12 @@ export function deducirSemana(state, ahora) {
   (state.days || []).forEach((d) => {
     const v = votos[d.id] || {};
     const total = Object.keys(v).reduce((a, s) => a + v[s], 0);
-    Object.keys(v).forEach((s) => { if (v[s] >= 2 && v[s] / total >= 0.5) cand.push({ id: d.id, sem: Number(s), n: v[s] }); });
+    Object.keys(v).forEach((s) => { if (v[s] >= 2 && v[s] / total >= 0.5) cand.push({ id: d.id, gym: gimDe(state, d), sem: Number(s), n: v[s] }); });
   });
   cand.sort((a, b) => b.n - a.n);
+  // Un entreno por día de la semana en cada gimnasio
   const out = {}, usados = {};
-  cand.forEach((c) => { if (out[c.id] || usados[c.sem]) return; out[c.id] = c.sem; usados[c.sem] = true; });
+  cand.forEach((c) => { const hueco = c.gym + '|' + c.sem; if (out[c.id] || usados[hueco]) return; out[c.id] = c.sem; usados[hueco] = true; });
   return out;
 }
 
@@ -273,9 +286,10 @@ export function avisosDeEntreno(state, ahora, semanas) {
     if ((state.entrenosHechos || {})[k] || (state.entrenosNo || {})[k] || (a.pausaHasta && k <= a.pausaHasta)) continue;
     const day = diaDeLaFecha(state, k);
     if (!day) continue;
+    const donde = nombreGim(state, gimDe(state, day));
     out.push({
       id: AVISO_ID_BASE + out.length, at: f.getTime(), title: '¿Has hecho ' + day.label + '?',
-      body: a.sinTocar ? 'Lo apunto como hecho con tus pesos. Si hoy no has ido, toca «Hoy no».' : 'Toca «Sí, hecho» y queda registrado.',
+      body: (donde ? donde + '. ' : '') + (a.sinTocar ? 'Lo apunto como hecho con tus pesos. Si hoy no has ido, toca «Hoy no».' : 'Toca «Sí, hecho» y queda registrado.'),
       extra: { que: 'entreno', fecha: k, dayId: day.id },
     });
   }

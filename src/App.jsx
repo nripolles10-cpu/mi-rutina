@@ -25,8 +25,10 @@ import { clone, fmt, fmtMS, uid, ymd } from './utils/format.js';
 import { idZonaNueva } from './utils/medidasZonas.js';
 import { aplicarObjetivoPeso, pesoActualDe } from './utils/peso.js';
 import { anadirEjercicio, cambiarEjercicio } from './utils/elegir.js';
-import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
+import { avisosDeEntreno, cambiarEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
+import { gimDe, gimnasioDe, hayGimnasios } from './utils/gimnasios.js';
+import { copiarDiaA, crearGimnasio as crearGimnasioPuro, elegirPara, quitarGimnasio as quitarGimnasioPuro, renombrarGimnasio as renombrarGimnasioPuro } from './utils/gimnasiosCambios.js';
 import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaAuto.js';
 import { revisarMenu } from './utils/menu.js';
 import { aplicarSubidas } from './utils/subidas.js';
@@ -263,7 +265,13 @@ export function App() {
     });
   }, [commit]);
 
-  const setActiveDay = useCallback((dayId) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeDay: dayId } })); }, [commit]);
+  // Con dos gimnasios: el que se está viendo en Entreno (mientras no toques nada, el de hoy). Dura la sesión.
+  const [gimVista, setGimVista] = useState(null);
+  const setActiveDay = useCallback((dayId) => {
+    const st = stateRef.current;
+    if (hayGimnasios(st)) setGimVista(gimDe(st, st.days.find((d) => d.id === dayId)));
+    commit((prev) => ({ ...prev, meta: { ...prev.meta, activeDay: dayId } }));
+  }, [commit]);
   const setActiveTab = useCallback((tab) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: tab, tabFecha: ymd(new Date()) } })); }, [commit]);
   // Entreno → Rutina: dentro de un día o en la lista. Dura la sesión (al abrir la app se empieza en la lista).
   const [dentroDia, setDentroDia] = useState(false);
@@ -277,17 +285,22 @@ export function App() {
   const updateDay = useCallback((dayId, patch, key) => {
     commit((prev) => ({ ...prev, days: prev.days.map((d) => (d.id === dayId ? { ...d, ...patch } : d)) }), { key });
   }, [commit]);
-  const addDay = useCallback((label, equipo) => {
+  const addDay = useCallback((label, equipo, gym) => {
     const id = 'day_' + uid();
-    commit((prev) => ({ ...prev, days: prev.days.concat([{ id, label, equipo: equipo || '', nota: '', ids: [] }]), meta: { ...prev.meta, activeDay: id } }));
+    commit((prev) => ({ ...prev, days: prev.days.concat([{ id, label, equipo: equipo || '', nota: '', ids: [], ...(hayGimnasios(prev) ? { gym: gimDe(prev, { gym }) } : {}) }]), meta: { ...prev.meta, activeDay: id } }));
     showToast('Día creado ✓');
   }, [commit, showToast]);
   const removeDay = useCallback((dayId) => {
     commit((prev) => {
-      const i = prev.days.findIndex((d) => d.id === dayId);
       const days = prev.days.filter((d) => d.id !== dayId);
       let activeDay = prev.meta.activeDay;
-      if (activeDay === dayId) activeDay = days.length ? days[Math.min(i, days.length - 1)].id : null;
+      if (activeDay === dayId) {
+        const gym = gimDe(prev, prev.days.find((d) => d.id === dayId));
+        const suyos = prev.days.filter((d) => gimDe(prev, d) === gym); // el de al lado, en el mismo gimnasio
+        const i = suyos.findIndex((d) => d.id === dayId);
+        const otro = suyos[i + 1] || suyos[i - 1] || days[0];
+        activeDay = otro ? otro.id : null;
+      }
       return { ...prev, days, meta: { ...prev.meta, activeDay } };
     });
     showToast('Día eliminado');
@@ -295,11 +308,37 @@ export function App() {
   const moveDay = useCallback((dayId, dir) => {
     commit((prev) => {
       const days = prev.days.slice();
-      const i = days.findIndex((d) => d.id === dayId), j = i + dir;
+      const i = days.findIndex((d) => d.id === dayId);
+      let j = i + dir;
+      while (days[j] && gimDe(prev, days[j]) !== gimDe(prev, days[i])) j += dir; // solo entre los de su gimnasio
       if (i === -1 || j < 0 || j >= days.length) return prev;
       const tmp = days[i]; days[i] = days[j]; days[j] = tmp;
       return { ...prev, days };
     });
+  }, [commit]);
+
+  /* ---------- dos gimnasios (utils/gimnasios.js) ---------- */
+  const crearGimnasio = useCallback((datos) => {
+    const r = crearGimnasioPuro(stateRef.current, datos);
+    if (!r.ok) return;
+    // Vacío: se abre el candado para poder montar los días
+    commit(() => (datos.copiar ? r.state : { ...r.state, meta: { ...r.state.meta, editMode: true } }));
+    setGimVista(r.id); setDentroDia(false);
+    showToast('Gimnasio creado ✓ Tu rutina de siempre sigue igual', undefined, 4500);
+  }, [commit, showToast]);
+  const renombrarGimnasio = useCallback((id, nombre) => { commit((prev) => renombrarGimnasioPuro(prev, id, nombre)); }, [commit]);
+  const quitarGimnasio = useCallback((id) => {
+    setGimVista(null); setDentroDia(false);
+    commitDeshacible((prev) => quitarGimnasioPuro(prev, id), 'Gimnasio quitado');
+  }, [commitDeshacible]);
+  const copiarDiaAqui = useCallback((dayId, gym) => {
+    const r = copiarDiaA(stateRef.current, dayId, gym);
+    if (r.ok) commitDeshacible(() => r.state, 'Día copiado ✓ Sus pesos van aparte');
+  }, [commitDeshacible]);
+  // Dónde entrenas y qué haces en una fecha (en Hoy y en la tira de la semana)
+  const elegirEntreno = useCallback((fecha, que) => {
+    commit((prev) => elegirPara(prev, fecha, que));
+    if (fecha === ymd(new Date())) setGimVista(null);
   }, [commit]);
 
   /* ---------- registro del día, peso, ajustes ---------- */
@@ -434,6 +473,10 @@ export function App() {
   const heEntrenado = useCallback((fecha, dayId) => {
     commitDeshacible((prev) => cerrarDia(prev, fecha, dayId, new Date(), 'cerrado'), 'Entreno registrado ✓');
   }, [commitDeshacible]);
+  // Ese día hiciste otro entreno: se quita lo que se apuntó del anterior
+  const hiceOtro = useCallback((fecha, dayId) => {
+    commitDeshacible((prev) => cambiarEntreno(prev, fecha, dayId, new Date()), 'Entreno cambiado ✓');
+  }, [commitDeshacible]);
   const noHeIdo = useCallback((fecha) => {
     commitDeshacible((prev) => quitarEntreno(prev, fecha), 'Quitado: ese día no cuenta como entreno');
   }, [commitDeshacible]);
@@ -451,7 +494,7 @@ export function App() {
     else commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: 'hoy' } }));
   }), [heEntrenado, noHeIdo, commit]);
   // El aviso se reprograma cuando cambian los días, los entrenos hechos o los ajustes
-  const claveAvisos = state ? JSON.stringify([state.preferencias.auto, state.entrenosHechos, state.entrenosNo, state.days.map((d) => [d.id, d.label, d.semana])]) : '';
+  const claveAvisos = state ? JSON.stringify([state.preferencias.auto, state.entrenosHechos, state.entrenosNo, state.gimnasios, state.elegido, state.days.map((d) => [d.id, d.label, d.semana, d.gym])]) : '';
   const reprogramarAvisos = useCallback(() => (stateRef.current && Native.isNative()
     ? Native.programarAvisosEntreno(avisosDeEntreno(stateRef.current, new Date())) : Promise.resolve(null)), []);
   useEffect(() => {
@@ -523,10 +566,10 @@ export function App() {
   };
   const replaceState = (next) => { stateRef.current = next; setState(next); persistNow(next); };
 
-  const importObj = useCallback(async (obj, mode) => {
+  const importObj = useCallback(async (obj, mode, gym) => {
     const prev = stateRef.current;
     backupPrev(prev);
-    replaceState(applyImport(prev, obj, mode));
+    replaceState(applyImport(prev, obj, mode, gym)); setGimVista(null);
     if (mode === 'todo' && obj.fotos) {
       let m = fotosRef.current;
       for (const id of Object.keys(obj.fotos)) { const r = await Native.savePhoto(id, obj.fotos[id], m); if (r.ok) m = r.mapa; }
@@ -537,7 +580,7 @@ export function App() {
   // Restaura una copia completa en JSON (ya validada). Antes guarda la copia automática del estado actual.
   const restaurarCopiaJson = useCallback(async (nuevo, fotosCopia) => {
     backupPrev(stateRef.current);
-    replaceState(nuevo);
+    replaceState(nuevo); setGimVista(null);
     if (fotosCopia) {
       let m = fotosRef.current, fallos = 0;
       for (const id of Object.keys(fotosCopia)) { const r = await Native.savePhoto(id, fotosCopia[id], m); if (r.ok) m = r.mapa; else fallos += 1; }
@@ -764,7 +807,8 @@ export function App() {
     suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
-    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
+    dentroDia, setDentroDia, gimVisto: gimVista && gimDe(state, { gym: gimVista }) === gimVista ? gimVista : gimnasioDe(state, ymd(new Date())), setGimVista,
+    crearGimnasio, renombrarGimnasio, quitarGimnasio, copiarDiaAqui, elegirEntreno, heEntrenado, hiceOtro, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [

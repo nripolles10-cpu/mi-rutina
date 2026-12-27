@@ -4,6 +4,7 @@
    ========================================================================= */
 import { DIAS_SEMANA, catInfo, catsDe } from '../data/catalog.js';
 import { describeSet } from './training.js';
+import { porGimnasio } from './gimnasios.js';
 
 // Devuelve el .docx en base64
 export async function buildDocxBase64(state) {
@@ -17,7 +18,7 @@ export async function buildDocxBase64(state) {
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun('Mi rutina' + (nombre ? ' — ' + nombre : ''))] }),
     new Paragraph({ children: [new TextRun({ text: 'Generada el ' + new Date().toLocaleDateString('es-ES'), italics: true })] }),
   ];
-  (state.days || []).forEach((d) => {
+  porGimnasio(state).forEach((g) => { if (g.nombre) children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(g.nombre)] })); g.dias.forEach((d) => {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(d.label + (d.semana ? ' · ' + DIAS_SEMANA[d.semana - 1] : ''))] }));
     if (d.equipo) children.push(new Paragraph({ children: [new TextRun({ text: 'Llevar: ', bold: true }), new TextRun(d.equipo)] }));
     if (d.nota) children.push(new Paragraph({ children: [new TextRun({ text: d.nota, italics: true })] }));
@@ -34,7 +35,7 @@ export async function buildDocxBase64(state) {
       ] }));
     });
     children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: filas }));
-  });
+  }); });
   const doc = new Document({ creator: 'Mi Rutina', title: 'Mi rutina', sections: [{ children }] });
   return Packer.toBase64String(doc);
 }

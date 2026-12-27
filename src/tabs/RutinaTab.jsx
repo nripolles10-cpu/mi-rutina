@@ -10,6 +10,7 @@ import { computeScore, effectiveCount, ensureStruct, latestSerie1, serieUno } fr
 import { EntrenoVivoModal } from '../components/EntrenoVivo.jsx';
 import { HistorialEjercicioModal, SugerenciaProgresion } from '../components/HistorialEjercicio.jsx';
 import { BotonesSemana } from '../components/AutoEntreno.jsx';
+import { AnadirGimnasio, BarraGimnasios, CopiarDeOtro, NombreGim } from '../components/Gimnasios.jsx';
 import { EjMini } from '../components/EjMini.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { IMG_PORTADAS, imagenesMaterial, portadaDe } from '../data/imagenes.js';
@@ -20,6 +21,7 @@ import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../util
 import { TEXTO_ORIGEN, indicePrincipal, pasoDe, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
 import { estadoRegistroHoy, semanaDescarga, serieAzul, pesoAzul } from '../utils/entreno.js';
 import { ladoInicioDe, pasosUnilateral } from '../utils/lados.js';
+import { diasDe, gimDe, gimnasioDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
 
 /* =========================================================================
    SECCIÓN 7 · PESTAÑAS
@@ -742,7 +744,7 @@ export function AddExerciseForm({ dayId }) {
   );
 }
 
-export function AddDayForm() {
+export function AddDayForm({ gym }) {
   const { addDay } = useGym();
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState('');
@@ -763,7 +765,7 @@ export function AddDayForm() {
       <input type="text" value={equipo} onChange={(e) => setEquipo(e.target.value)} placeholder="ej. Muñequeras, straps y cinturón" className="font-body inp" style={{ marginBottom: 14, fontSize: 13 }} />
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => setOpen(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
-        <button onClick={() => { if (label.trim()) { addDay(label.trim(), equipo.trim()); setLabel(''); setEquipo(''); setOpen(false); } }} className="font-body btn btn-primary" style={{ flex: 2 }}>Crear día</button>
+        <button onClick={() => { if (label.trim()) { addDay(label.trim(), equipo.trim(), gym); setLabel(''); setEquipo(''); setOpen(false); } }} className="font-body btn btn-primary" style={{ flex: 2 }}>Crear día</button>
       </div>
     </Card>
   );
@@ -796,15 +798,31 @@ export function guardadoHoy(ex, hoyK) {
 }
 
 export function DiasLista({ onAbrir }) {
-  const { state, setActiveDay } = useGym();
+  const { state, setActiveDay, gimVisto, elegirEntreno } = useGym();
   const [semana, setSemana] = useState(false);
-  const days = state.days || [];
+  const gims = hayGimnasios(state);
+  const days = diasDe(state, gimVisto);
   const editMode = state.meta.editMode;
   const hoyK = ymd(new Date());
+  const gimHoy = gimnasioDe(state, hoyK);
   const hoySem = semanaDeHoy();
   const hechoId = (state.entrenosHechos || {})[hoyK];
   const hayAsignados = days.some((d) => d.semana);
-  const deHoy = days.find((d) => d.semana === hoySem);
+  const toca = diaDeLaFecha(state, hoyK);
+  const deHoy = days.find((d) => toca && d.id === toca.id);
+  if (gims && !days.length) {
+    return (
+      <div>
+        <BarraGimnasios />
+        <Card testid="gimnasio-vacio">
+          <div className="font-body" style={{ color: T.text, fontWeight: 750, fontSize: 18, letterSpacing: '-0.01em', lineHeight: 1.25 }}>Monta aquí la rutina de {nombreGim(state, gimVisto)}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.5, marginTop: 4 }}>Crea un día y añádele sus ejercicios. Los pesos que pongas aquí son solo de este gimnasio.</div>
+        </Card>
+        <AddDayForm gym={gimVisto} />
+        <CopiarDeOtro gym={gimVisto} />
+      </div>
+    );
+  }
   if (!days.length) {
     return (
       <div>
@@ -816,19 +834,23 @@ export function DiasLista({ onAbrir }) {
 
   return (
     <div>
+      <BarraGimnasios />
+      {gims && gimHoy !== gimVisto && !hechoId && (
+        <button type="button" onClick={() => elegirEntreno(hoyK, { gym: gimVisto })} data-testid="hoy-aqui" className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 12 }}><Icono n="lugar" size={19} />Hoy entreno aquí</button>
+      )}
       {!hayAsignados && !semana && (
         <div className="font-body" data-testid="aviso-asignar" style={{ marginBottom: 12, color: T.muted, fontSize: 14.5, lineHeight: 1.5 }}>
           Dime qué día haces cada entreno y te marco cuál toca hoy.
         </div>
       )}
-      {hayAsignados && !deHoy && (
+      {hayAsignados && !deHoy && gimHoy === gimVisto && (
         <div className="font-body" data-testid="hoy-descansas" style={{ color: T.muted, fontSize: 15, marginBottom: 12 }}>Hoy ({DIAS_LARGOS[hoySem - 1]}) descansas</div>
       )}
       {days.map((d, i) => {
         const ids = idsActivosDelDia(d, state.exercises);
         const series = ids.reduce((a, id) => a + (state.exercises[id].currentSets || []).reduce((b, x) => b + effectiveCount(x), 0), 0);
         const cats = Array.from(new Set(ids.map((id) => state.exercises[id].cat))).slice(0, 4).map((c) => catInfo(CATS, c));
-        const esHoy = d.semana === hoySem;
+        const esHoy = !!deHoy && d.id === deHoy.id;
         const hecho = hechoId === d.id;
         const suben = ids.filter((id) => { const e = state.exercises[id]; if (registroDe(e, hoyK)) return false; const x = sugerenciaProgresion(e); return x.tipo === 'subir' && x.peso !== null; }).length;
         return (
@@ -868,7 +890,9 @@ export function DiasLista({ onAbrir }) {
         );
       })}
       {!editMode && <button onClick={() => setSemana(!semana)} className="btn btn-ghost" style={{ width: '100%', marginTop: 2 }}>{semana ? 'Listo' : hayAsignados ? 'Cambiar los días de la semana' : 'Elegir mis días'}</button>}
-      {editMode && <AddDayForm />}
+      {editMode && <AddDayForm gym={gimVisto} />}
+      {editMode && <CopiarDeOtro gym={gimVisto} />}
+      <AnadirGimnasio />
     </div>
   );
 }
@@ -960,9 +984,11 @@ function TerminarEntreno({ day }) {
 }
 
 export function RutinaTab({ onVolver }) {
-  const { state, setActiveDay, updateDay, moveDay, removeDay, askConfirm, duplicarDia } = useGym();
+  const { state, setActiveDay, updateDay, moveDay, removeDay, askConfirm, duplicarDia, gimVisto } = useGym();
   const [vivo, setVivo] = useState(null);
-  const days = state.days || [];
+  const abierto = (state.days || []).find((d) => d.id === state.meta.activeDay);
+  const gym = abierto ? gimDe(state, abierto) : gimVisto;
+  const days = diasDe(state, gym); // con dos gimnasios, solo los del suyo
   const editMode = state.meta.editMode;
   const dayIndex = Math.max(0, days.findIndex((d) => d.id === state.meta.activeDay));
   const day = days[dayIndex] || days[0];
@@ -983,6 +1009,7 @@ export function RutinaTab({ onVolver }) {
 
   const idsActivos = idsActivosDelDia(day, state.exercises);
   const seriesDia = idsActivos.reduce((a, id) => a + (state.exercises[id].currentSets || []).reduce((b, x) => b + effectiveCount(x), 0), 0);
+  const tocaHoy = diaDeLaFecha(state, ymd(new Date()));
   const minutos = minutosDelDia(idsActivos.map((id) => state.exercises[id]), state.preferencias);
 
   return (
@@ -993,9 +1020,10 @@ export function RutinaTab({ onVolver }) {
 
       <div>
         <Banner src={portadaDe(idsActivos.map((id) => state.exercises[id].cat))} alto={150} style={{ marginBottom: 10 }}>
+          <NombreGim dia={day} style={{ color: '#FFFFFF', marginBottom: 4 }} />
           <div className="font-body" data-testid="dia-subtitulo" style={{ color: day.semana ? 'var(--ac-claro)' : 'rgba(255,255,255,0.8)', fontSize: 14.5, fontWeight: 700 }}>
             {day.semana ? mayus(DIAS_LARGOS[day.semana - 1]) : 'Sin día asignado'}
-            {day.semana === semanaDeHoy() && ', hoy'}
+            {tocaHoy && tocaHoy.id === day.id && ', hoy'}
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
             {editMode ? (
@@ -1065,7 +1093,7 @@ export function RutinaTab({ onVolver }) {
         ))}
         {!editMode && <TerminarEntreno day={day} />}
         {editMode && <AddExerciseForm dayId={day.id} />}
-        {editMode && <AddDayForm />}
+        {editMode && <AddDayForm gym={gym} />}
         {editMode && (
           <button onClick={() => duplicarDia(day.id)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>Duplicar este día</button>
         )}

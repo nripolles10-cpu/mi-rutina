@@ -8,6 +8,7 @@
 import { APP_VERSION, catReserva, catsDe } from '../data/catalog.js';
 import { parseDecimal, parseNum, stripAcc, uid } from './format.js';
 import { normalizeSet } from './training.js';
+import { gimDe, gimnasiosDe } from './gimnasios.js';
 
 export const PLANTILLA_CSV = '\uFEFF' + [
   'Dia;Equipo;Ejercicio;Musculo;Serie;Tipo;Repeticiones;Peso_kg;Nota_serie;Objetivo;Objetivo_kg;Comentarios',
@@ -48,7 +49,7 @@ const norm = (s) => stripAcc(String(s === null || s === undefined ? '' : s)).toL
 const COLS = {
   dia: ['dia'], equipo: ['equipo', 'llevar'], ejercicio: ['ejercicio', 'nombre'], musculo: ['musculo'], serie: ['serie', 'n'],
   tipo: ['tipo', 'tipodeserie'], reps: ['repeticiones', 'reps'], peso: ['pesokg', 'peso', 'kg'], nota: ['notaserie', 'nota'],
-  objetivo: ['objetivo'], objetivoKg: ['objetivokg'], comentarios: ['comentarios', 'comentario', 'tecnica'],
+  objetivo: ['objetivo'], objetivoKg: ['objetivokg'], comentarios: ['comentarios', 'comentario', 'tecnica'], gimnasio: ['gimnasio', 'gym'],
 };
 const TIPOS = { topset: 'top', top: 'top', backoff: 'backoff', restpause: 'rp', rp: 'rp', dropset: 'drop', drop: 'drop', calentamiento: 'warm', warm: 'warm', aproximacion: 'aprox', aprox: 'aprox' };
 
@@ -69,8 +70,9 @@ const numero = (v) => {
 
 // Convierte filas (de CSV o Excel) en una rutina con el formato de los códigos de la app.
 // prevState (opcional): para reutilizar los ejercicios que ya tienes con el mismo nombre y no perder su historial.
+// Con una columna «Gimnasio» con dos nombres o más, sale una rutina para cada uno. gym (opcional): el tuyo en el que se va a poner.
 // Devuelve { ok, obj, avisos, resumen } o { ok: false, error }.
-export function rowsToRutina(rows, prevState) {
+export function rowsToRutina(rows, prevState, gym) {
   if (!rows || rows.length < 2) return { ok: false, error: 'El archivo está vacío o solo tiene la cabecera.' };
   const head = rows[0].map(norm);
   const idx = {};
@@ -80,6 +82,9 @@ export function rowsToRutina(rows, prevState) {
   const avisos = [];
   const cats = catsDe(prevState); // tus músculos (también los que hayas creado)
   const reserva = catReserva(cats);
+  const nombres = idx.gimnasio >= 0 ? Array.from(new Set(rows.slice(1).map((r) => String(r[idx.gimnasio] || '').trim()).filter(Boolean))) : [];
+  const mios = gimnasiosDe(prevState);
+  const gimnasios = nombres.length > 1 ? nombres.map((nombre) => ({ id: (mios.find((g) => norm(g.nombre) === norm(nombre)) || { id: 'g_' + uid() }).id, nombre })) : null;
   const days = [];
   const dayByLabel = {};
   const exByKey = {}; // día|nombre → datos
@@ -88,11 +93,13 @@ export function rowsToRutina(rows, prevState) {
     const dia = String(get(r, 'dia') || '').trim();
     const nombre = String(get(r, 'ejercicio') || '').trim();
     if (!dia || !nombre) { avisos.push('Fila ' + fila + ': sin día o sin ejercicio, se ignora.'); return; }
-    let d = dayByLabel[dia];
-    if (!d) { d = { id: null, label: dia, equipo: '', nota: '', keys: [] }; dayByLabel[dia] = d; days.push(d); }
+    const g = gimnasios ? (gimnasios.find((x) => x.nombre === String(get(r, 'gimnasio') || '').trim()) || gimnasios[0]).id : null;
+    const claveDia = g ? g + '|' + dia : dia;
+    let d = dayByLabel[claveDia];
+    if (!d) { d = { id: null, label: dia, equipo: '', nota: '', keys: [], ...(g ? { gym: g } : {}) }; dayByLabel[claveDia] = d; days.push(d); }
     const eq = String(get(r, 'equipo') || '').trim();
     if (eq && !d.equipo) d.equipo = eq;
-    const key = dia + '|' + nombre;
+    const key = claveDia + '|' + nombre;
     let ex = exByKey[key];
     if (!ex) {
       const mus = musculoDe(get(r, 'musculo'), cats);
@@ -130,34 +137,42 @@ export function rowsToRutina(rows, prevState) {
 
   // Ids: se reutilizan los de tus ejercicios con el mismo nombre (así se conserva su historial)
   const prevEx = (prevState && prevState.exercises) || {};
-  const prevDays = (prevState && prevState.days) || [];
+  // (y solo los del mismo gimnasio, para no juntar sus pesos)
+  const enOtro = (id, g) => {
+    if (!mios.length) return false;
+    const suyos = (prevState.days || []).filter((d) => d.ids.includes(id));
+    return !(suyos.length ? suyos : [prevEx[id]]).some((x) => gimDe(prevState, x) === g);
+  };
   const usados = {};
   const exercises = {};
   const defsIguales = (a, b) => JSON.stringify([a.cat, a.currentSets, a.objetivo, a.comentario]) === JSON.stringify([b.cat, b.currentSets, b.objetivo, b.comentario]);
   days.forEach((d) => {
+    const g = d.gym || gym || null;
+    const prevDays = ((prevState && prevState.days) || []).filter((x) => !g || !mios.length || gimDe(prevState, x) === g);
     const prevDay = prevDays.find((x) => norm(x.label) === norm(d.label));
     d.id = prevDay && !days.some((o) => o !== d && o.id === prevDay.id) ? prevDay.id : 'day_' + uid();
     d.ids = d.keys.map((key) => {
       const e = exByKey[key];
       const currentSets = e.sets.sort((a, b) => a.orden - b.orden).map((x, i) => normalizeSet(x.set, i));
       const def = { name: e.name, cat: e.cat, comentario: e.comentario, objetivo: e.objetivo, currentSets };
-      const candidatos = Object.keys(prevEx).filter((id) => prevEx[id] && norm(prevEx[id].name) === norm(e.name));
+      const candidatos = Object.keys(prevEx).filter((id) => prevEx[id] && norm(prevEx[id].name) === norm(e.name) && !(g && enOtro(id, g)));
       // Primero el que ya está en este mismo día, luego cualquiera con el mismo nombre
       candidatos.sort((a, b) => (prevDay && prevDay.ids.indexOf(b) !== -1 ? 1 : 0) - (prevDay && prevDay.ids.indexOf(a) !== -1 ? 1 : 0));
       let id = candidatos.find((c) => !usados[c]);
       // Mismo ejercicio repetido en otro día con las mismas series: se comparte (como el gemelo de la rutina de serie)
-      const yaUsado = candidatos.find((c) => usados[c] && defsIguales(exercises[c], def));
+      const yaUsado = candidatos.find((c) => usados[c] === (g || true) && defsIguales(exercises[c], def));
       if (yaUsado) return yaUsado;
       if (!id) id = 'imp_' + uid();
-      usados[id] = true;
-      exercises[id] = { ...(prevEx[id] ? { altName: prevEx[id].altName || null, marcaAntigua: prevEx[id].marcaAntigua || null } : {}), ...def };
+      usados[id] = g || true;
+      exercises[id] = { ...(prevEx[id] ? { altName: prevEx[id].altName || null, marcaAntigua: prevEx[id].marcaAntigua || null } : {}), ...def, ...(g ? { gym: g } : {}) };
       return id;
     });
   });
   const obj = {
     app: 'gymtracker', v: 1, appVersion: APP_VERSION, creado: new Date().toISOString(), nombre: '', origen: 'csv',
-    rutina: { days: days.map((d) => ({ id: d.id, label: d.label, equipo: d.equipo, nota: '', ids: d.ids })), exercises },
+    rutina: { days: days.map((d) => ({ id: d.id, label: d.label, equipo: d.equipo, nota: '', ids: d.ids, ...(d.gym ? { gym: d.gym } : {}) })), exercises },
+    ...(gimnasios ? { gimnasios } : {}),
   };
   const nSeries = Object.keys(exercises).reduce((a, id) => a + exercises[id].currentSets.length, 0);
-  return { ok: true, obj, avisos, resumen: days.length + ' días, ' + Object.keys(exercises).length + ' ejercicios y ' + nSeries + ' series' };
+  return { ok: true, obj, avisos, resumen: (gimnasios ? gimnasios.length + ' gimnasios, ' : '') + days.length + ' días, ' + Object.keys(exercises).length + ' ejercicios y ' + nSeries + ' series' };
 }

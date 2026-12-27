@@ -224,6 +224,7 @@ const FILAS = [
   ['rotacionMaq', 'Rotación de torso en máquina', 'core', [], 'uni'],
   ['escaladores', 'Escaladores', 'core', ['Mountain climbers']],
   ['hollow', 'Hollow hold', 'core'],
+  ['dragonFlag', 'Dragon flag', 'core', ['Dragon flags', 'Bandera del dragón']],
   ['maleta', 'Paseo de la maleta', 'core', ['Suitcase carry'], 'uni'],
   // Antebrazo y cuerpo entero
   ['munecaInversa', 'Curl de muñeca inverso', 'antebrazo'],
@@ -251,16 +252,38 @@ export function ejercicioDe(nombre) {
   return POR_CLAVE[n] || null;
 }
 
+// El mismo ejercicio con los dos lados a la vez y con uno: [los dos, uno]. Con varios para el mismo, manda el primero
+const PAREJAS = [
+  ['extCuadricepsBi', 'extCuadricepsUni'], ['prensaInclinada', 'prensaIncUni'], ['prensaHoriz', 'prensaPlacas'], ['hack', 'hackUni'],
+  ['femoralSentadoA', 'femoralSentUni'], ['femoralTumbado', 'femoralTumbUni'], ['gemelo', 'gemeloUni'], ['gemeloPrensa', 'gemeloPrensaUni'],
+  ['hipThrust', 'hipThrustUni'], ['rumano', 'rumanoUni'], ['rumanoManc', 'rumanoUni'],
+  ['pressMaq', 'pressMaqUni'], ['pressBancaManc', 'pressBancaUni'], ['pressIncManc', 'pressIncUni'], ['aperturasMaq', 'aperturasUni'],
+  ['crucesAlta', 'cruceUni'], ['crucesMedia', 'cruceUni'], ['crucesBaja', 'cruceUni'],
+  ['pressHombroManc', 'pressHombroUni'], ['elevLat', 'elevLatUni'], ['aperturasAtras', 'aperturasAtrasUni'], ['cruceInverso', 'pajaroPoleaUni'],
+  ['jalonAncho', 'jalonPecho'], ['jalonNeutro', 'jalonPecho'], ['jalonMaq', 'jalonMaqUni'], ['remoPoleaBaja', 'remoGironda'], ['remoMaquina', 'remoMaqUni'],
+  ['remoIncManc', 'remoIncUni'], ['pullover', 'pulloverUni'], ['encogManc', 'encogUni'],
+  ['bayesianDos', 'curlBayesian'], ['curlPredicador', 'predicadorMaqUni'], ['curlMaq', 'predicadorMaqUni'], ['predicadorZ', 'predicadorUni'],
+  ['curlPolea', 'curlPoleaUni'], ['curlMartillo', 'martilloCruzadoUni'],
+  ['extTricepsPolea', 'tricepsPoleaUni'], ['tricepsCuerda', 'tricepsPoleaUni'], ['tricepsNuca', 'tricepsNucaUni'],
+];
+const A_UNO = {}, A_DOS = {};
+PAREJAS.forEach(([dos, uno]) => { A_UNO[dos] = uno; if (!A_DOS[uno]) A_DOS[uno] = dos; });
+// La imagen según cómo lo tengas puesto («Bilateral» o «Unilateral»). Si no has dicho nada, la del ejercicio
+function segunLado(id, lado) {
+  const otro = lado === 'unilateral' ? A_UNO[id] : lado === 'bilateral' ? A_DOS[id] : null;
+  return (otro && IMG_EJERCICIOS[otro]) || IMG_EJERCICIOS[id] || null;
+}
+
 // Imagen de un ejercicio: por su nombre y, si le cambiaste algo al nombre, por su id de serie cuando aún se parece
 export function imagenEjercicio(id, ex) {
   const nombre = ex && ex.name;
   const e = ejercicioDe(nombre);
-  if (e) return IMG_EJERCICIOS[e.id] || null;
+  if (e) return segunLado(e.id, ex.lado);
   const base = EJERCICIOS.find((x) => x.id === id);
   if (!base) return null;
   const palabras = limpio(nombre).split(' ');
   const suyas = base.claves[0].split(' ').filter((p) => p.length > 3);
-  return suyas.length && suyas.every((p) => palabras.includes(p)) ? IMG_EJERCICIOS[id] || null : null;
+  return suyas.length && suyas.every((p) => palabras.includes(p)) ? segunLado(id, ex.lado) : null;
 }
 
 // Todos, o los que contienen lo que escribes (sin tildes y en cualquier orden)

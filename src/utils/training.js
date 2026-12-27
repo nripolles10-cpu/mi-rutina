@@ -1,5 +1,6 @@
 import { DISCOS_KG, SET_TYPES, TABLA_1RM, TIPOS_SIN_SERIE, catIdsDe } from '../data/catalog.js';
-import { fmt, mean, num, numOrNull, nz } from '../utils/format.js';
+import { fmt, mean, num, numOrNull, nz, ymd } from '../utils/format.js';
+import { diasDe, gimnasioDe } from './gimnasios.js';
 
 /* =========================================================================
    SERIES: tipos y estructura
@@ -91,19 +92,20 @@ export function latestSerie1(ex) {
   return s && typeof s.weight === 'number' ? s.weight : null;
 }
 
-// Solo cuentan los ejercicios que están en algún día
-export function activeExerciseIds(state) {
+// Solo cuentan los ejercicios que están en algún día (de todos los gimnasios, o de uno)
+export function activeExerciseIds(state, gym) {
   const set = new Set();
-  (state.days || []).forEach((d) => (d.ids || []).forEach((id) => { if (state.exercises[id]) set.add(id); }));
+  diasDe(state, gym).forEach((d) => (d.ids || []).forEach((id) => { if (state.exercises[id]) set.add(id); }));
   return Array.from(set);
 }
 
 // Series efectivas semanales por músculo. Cada ejercicio cuenta SOLO para el músculo que le asignas.
 // Un ejercicio compartido entre dos días (como el gemelo) cuenta en cada día en que aparece.
-export function weeklySets(state) {
+// Con dos gimnasios es la rutina de uno (sin decir cuál, el de hoy): sumar las dos sería el doble de lo que haces.
+export function weeklySets(state, gym) {
   const totals = {};
   catIdsDe(state).forEach((k) => { totals[k] = 0; });
-  (state.days || []).forEach((day) => {
+  diasDe(state, gym || gimnasioDe(state, ymd(new Date()))).forEach((day) => {
     (day.ids || []).forEach((id) => {
       const ex = state.exercises[id];
       if (!ex) return;

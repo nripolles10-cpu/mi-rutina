@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Modal, useGym } from './ui.jsx';
 import { EjMini } from './EjMini.jsx';
 import { Icono } from './Icono.jsx';
+import { ListaEntrenos, NombreGim, SelectorGim } from './Gimnasios.jsx';
 import { T } from '../data/theme.js';
 import { DIAS_CORTOS } from '../utils/cardio.js';
 import { idsDelDia, registroDe } from '../utils/auto.js';
 import { fmt, fmtDateLong, fromYmd } from '../utils/format.js';
+import { gimnasioDe } from '../utils/gimnasios.js';
 import { semanaDeEntrenos } from '../utils/panel.js';
 import { indicePrincipal, pesoReps } from '../utils/progresion.js';
 
@@ -44,14 +46,19 @@ export function SemanaTira() {
 }
 
 function DiaDeLaSemana({ x, onClose }) {
-  const { state, heEntrenado, noHeIdo, setActiveDay, setDentroDia, setActiveTab, commit } = useGym();
+  const { state, heEntrenado, hiceOtro, elegirEntreno, noHeIdo, setActiveDay, setDentroDia, setActiveTab, commit } = useGym();
   const [eligiendo, setEligiendo] = useState(false);
   const { day, estado, fecha } = x;
   const futuro = !x.esHoy && !x.pasado;
   const hecho = estado === 'hecho' || estado === 'marcha';
   const ids = day ? idsDelDia(day, state.exercises) : [];
   const abrir = () => { setActiveDay(day.id); commit((p) => ({ ...p, meta: { ...p.meta, entrenoSec: 'rutina' } })); setDentroDia(true); setActiveTab('rutina'); };
-  const elegir = (id) => { heEntrenado(fecha, id); onClose(); };
+  // Si aún no ha llegado, es el plan de ese día; si ya pasó (o es hoy), lo que hiciste
+  const elegir = (id, gym) => {
+    if (futuro) { elegirEntreno(fecha, { ...(gym ? { gym } : {}), dia: id }); setEligiendo(false); return; }
+    if (hecho) hiceOtro(fecha, id); else heEntrenado(fecha, id);
+    onClose();
+  };
   return (
     <Modal title={mayus(fmtDateLong(fromYmd(fecha).toISOString()))} onClose={onClose}>
       <div data-testid="dia-semana">
@@ -60,8 +67,10 @@ function DiaDeLaSemana({ x, onClose }) {
           <span>
             <span style={{ display: 'block', color: T.muted, fontSize: 14, fontWeight: 650 }}>{estado === 'no' && !x.dijoNo ? 'Sin apuntar' : QUE[estado]}</span>
             {day && estado !== 'libre' && <span style={{ display: 'block', color: T.text, fontSize: 19, fontWeight: 750, lineHeight: 1.2 }}>{day.label}</span>}
+            {day && estado !== 'libre' && <NombreGim dia={day} style={{ color: T.muted, marginTop: 4 }} />}
           </span>
         </div>
+        {!hecho && !x.pasado && !eligiendo && <SelectorGim valor={gimnasioDe(state, fecha)} onChange={(g) => elegirEntreno(fecha, { gym: g })} testid="dia-gimnasios" style={{ marginBottom: 14 }} />}
         {day && estado !== 'libre' && !eligiendo && (
           <div className="card" style={{ padding: '4px 14px', marginBottom: 14 }}>
             {ids.map((id, i) => {
@@ -81,13 +90,15 @@ function DiaDeLaSemana({ x, onClose }) {
         )}
         {eligiendo ? (
           <>
-            <div style={{ color: T.muted, fontSize: 14.5, marginBottom: 10 }}>¿Qué entrenaste ese día?</div>
-            {state.days.map((d) => <button key={d.id} type="button" onClick={() => elegir(d.id)} className="tocable card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, fontWeight: 700, fontSize: 16, color: T.text }}>{d.label}<Icono n="chevron" size={18} /></button>)}
+            <div style={{ color: T.muted, fontSize: 14.5, marginBottom: 10 }}>{futuro ? '¿Qué harás ese día?' : '¿Qué entrenaste ese día?'}</div>
+            <ListaEntrenos actual={day ? day.id : null} onElegir={elegir} />
           </>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {!futuro && !hecho && day && <button type="button" onClick={() => elegir(day.id)} className="btn btn-primary">Sí fui: apúntalo con mis pesos</button>}
             {!futuro && !hecho && <button type="button" onClick={() => setEligiendo(true)} className={'btn ' + (day ? 'btn-ghost' : 'btn-primary')}>{day ? 'Hice otro entreno' : 'Ese día sí entrené'}</button>}
+            {estado === 'hecho' && state.days.length > 1 && <button type="button" onClick={() => setEligiendo(true)} className="btn btn-ghost">Hice otro entreno</button>}
+            {futuro && state.days.length > 0 && <button type="button" onClick={() => setEligiendo(true)} className="btn btn-ghost">{day ? 'Cambiar el entreno de ese día' : 'Ese día también entreno'}</button>}
             {day && <button type="button" onClick={abrir} className="btn btn-ghost">Ver los ejercicios de {day.label}</button>}
             {!futuro && !x.dijoNo && (hecho || day) && <button type="button" onClick={() => { noHeIdo(fecha); onClose(); }} className="btn btn-danger">Ese día no fui</button>}
           </div>
