@@ -13,6 +13,7 @@ import { BotonesSemana } from '../components/AutoEntreno.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { imagenesMaterial } from '../data/imagenes.js';
 import { imagenEjercicio } from '../data/ejercicios.js';
+import { Foto } from '../components/Foto.jsx';
 import { ElegirEjercicio } from '../components/ElegirEjercicio.jsx';
 import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../utils/auto.js';
 import { TEXTO_ORIGEN, indicePrincipal, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
@@ -518,7 +519,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
           </div>
         )}
         {imagen
-          ? <img src={imagen} alt="" style={{ width: 76, height: 88, borderRadius: 18, objectFit: 'cover', flexShrink: 0, filter: foto ? undefined : 'brightness(1.35)' }} />
+          ? <Foto src={imagen} titulo={ex.name} brillo={foto ? undefined : 1.35} style={{ width: 76, height: 88, borderRadius: 18, flexShrink: 0 }} />
           : <span style={{ width: 50, height: 50, borderRadius: 16, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: mc + '26', color: mc }}><Icono n="pesa" size={24} /></span>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 16.5, lineHeight: 1.25, letterSpacing: '-0.01em' }}>
@@ -1031,7 +1032,7 @@ export function RutinaTab({ onVolver }) {
         <>
           {day.equipo && (
             <div className="font-body" style={{ display: 'flex', gap: 9, alignItems: 'center', color: T.text, fontWeight: 600, fontSize: 15, marginBottom: 12, whiteSpace: 'pre-wrap' }}>{imagenesMaterial(day.equipo).length
-              ? <span style={{ display: 'inline-flex', gap: 5, flexShrink: 0 }}>{imagenesMaterial(day.equipo).slice(0, 3).map((x) => <img key={x} src={x} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover' }} />)}</span>
+              ? <span style={{ display: 'inline-flex', gap: 5, flexShrink: 0 }}>{imagenesMaterial(day.equipo).slice(0, 3).map((x) => <Foto key={x} src={x} titulo="material" style={{ width: 42, height: 42, borderRadius: 13 }} />)}</span>
               : <span style={{ color: '#F5B54A', display: 'inline-flex' }}><Icono n="bolsa" size={20} /></span>}<span>Llevar: {day.equipo}</span></div>
           )}
           {day.nota && (

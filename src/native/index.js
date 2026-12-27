@@ -71,7 +71,9 @@ export function compressImage(input, maxDim, quality) {
           else if (h >= w && h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
           const canvas = document.createElement('canvas');
           canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
           if (revoke) URL.revokeObjectURL(url);
           resolver(canvas.toDataURL('image/jpeg', quality));
         } catch (e) { if (revoke) URL.revokeObjectURL(url); rechazar(e); }
@@ -295,8 +297,9 @@ export const Native = {
     try { return Capacitor.convertFileSrc(v); } catch (e) { return null; }
   },
 
-  // Convierte el mapa de fotos a dataURL (para meterlas en una copia de seguridad o un código)
-  async photosAsDataUrls(mapa) {
+  // Convierte el mapa de fotos a dataURL (para meterlas en una copia de seguridad o un código).
+  // Con maxDim, además las reduce para que ocupen poco.
+  async photosAsDataUrls(mapa, maxDim) {
     const out = {};
     for (const id of Object.keys(mapa || {})) {
       const v = mapa[id];
@@ -304,20 +307,24 @@ export const Native = {
       if (String(v).indexOf('data:') === 0) { out[id] = v; continue; }
       try { const r = await Filesystem.readFile({ path: v }); out[id] = 'data:image/jpeg;base64,' + r.data; } catch (e) { /* foto ilegible: se omite */ }
     }
+    if (maxDim) {
+      for (const id of Object.keys(out)) { try { out[id] = await compressImage(out[id], maxDim, 0.65); } catch (e) { /* se queda como estaba */ } }
+    }
     return out;
   },
 
-  // Elige una foto. origen: 'camara' | 'galeria'. Devuelve un dataURL JPEG (por defecto ~500 px, calidad 0,65) o null si se cancela.
+  // Elige una foto. origen: 'camara' | 'galeria'. Devuelve un dataURL JPEG o null si se cancela.
+  // En el móvil va a un archivo y se guarda nítida (1400 px); en el navegador el sitio es muy justo y se guarda más pequeña.
   async pickPhoto(origen, maxDim, calidad) { // NATIVE-HOOK
-    const tam = maxDim || 500, q = calidad || 0.65;
+    const tam = maxDim || (isNative() ? 1400 : 700), q = calidad || (isNative() ? 0.85 : 0.7);
     if (isNative()) {
       try {
         let webPath = null;
         if (origen === 'camara') {
-          const r = await Camera.takePhoto({ quality: 80, correctOrientation: true, saveToGallery: false });
+          const r = await Camera.takePhoto({ quality: 92, correctOrientation: true, saveToGallery: false });
           webPath = r && r.webPath;
         } else {
-          const r = await Camera.chooseFromGallery({ mediaType: MediaTypeSelection.Photo, allowMultipleSelection: false, limit: 1, quality: 80 });
+          const r = await Camera.chooseFromGallery({ mediaType: MediaTypeSelection.Photo, allowMultipleSelection: false, limit: 1, quality: 92 });
           webPath = r && r.results && r.results[0] && r.results[0].webPath;
         }
         if (!webPath) return null;

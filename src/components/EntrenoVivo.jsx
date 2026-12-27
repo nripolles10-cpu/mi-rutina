@@ -11,6 +11,7 @@ import { estadoRegistroHoy, pesoAzul, serieAzul, tieneReps } from '../utils/entr
 import { pasosUnilateral } from '../utils/lados.js';
 import { bloquesDelDia } from '../tabs/RutinaTab.jsx';
 import { imagenEjercicio } from '../data/ejercicios.js';
+import { Foto } from './Foto.jsx';
 import { SugerenciaProgresion } from './HistorialEjercicio.jsx';
 
 /* =========================================================================
@@ -190,7 +191,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
       )}
 
       <div className="card" style={{ padding: 16, borderLeft: '4px solid ' + color }}>
-        {imagen && <img src={imagen} alt="" style={{ float: 'right', width: 92, height: 92, borderRadius: 20, objectFit: 'cover', margin: '0 0 8px 12px' }} />}
+        {imagen && <Foto src={imagen} titulo={ex.name} style={{ float: 'right', width: 104, height: 104, borderRadius: 20, margin: '0 0 8px 12px' }} />}
         <div className="font-body" style={{ color, fontWeight: 700, fontSize: 13 }}>{catInfo(CATS, ex.cat).label} · ejercicio {idx + 1} de {lista.length}</div>
         <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>{ex.name}</div>
         <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>

@@ -47,11 +47,16 @@ export function marcaCopia(d) {
    Si las fotos no caben o no se pueden leer, la copia se hace igual sin ellas: los datos nunca se quedan sin guardar. */
 export const MAX_FOTOS_COPIA = 20 * 1024 * 1024;
 export async function textoCopia(state, leerFotos) {
-  let fotosCopia = null;
-  try { fotosCopia = await leerFotos(); } catch (e) { fotosCopia = null; }
-  const ids = fotosCopia ? Object.keys(fotosCopia) : [];
-  const peso = ids.reduce((n, id) => n + String(fotosCopia[id]).length, 0);
-  return JSON.stringify(ids.length && peso <= MAX_FOTOS_COPIA ? { ...state, fotosCopia } : state);
+  // Primero con toda su calidad y, si no caben, reducidas (leerFotos recibe el tamaño máximo)
+  for (const tam of [undefined, 500]) {
+    let fotosCopia = null;
+    try { fotosCopia = await leerFotos(tam); } catch (e) { fotosCopia = null; }
+    const ids = fotosCopia ? Object.keys(fotosCopia) : [];
+    if (!ids.length) break;
+    const peso = ids.reduce((n, id) => n + String(fotosCopia[id]).length, 0);
+    if (peso <= MAX_FOTOS_COPIA) return JSON.stringify({ ...state, fotosCopia });
+  }
+  return JSON.stringify(state);
 }
 // Fotos que trae una copia (solo imágenes de verdad), o null si no lleva
 export function fotosDeCopia(obj) {

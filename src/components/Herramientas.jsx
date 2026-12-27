@@ -5,6 +5,7 @@ import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, stripAcc, uid } from '../utils/format.js';
 import { IMG_OBJETOS, IMG_RECETAS } from '../data/imagenes.js';
+import { Foto } from './Foto.jsx';
 import { effNutri, entryTotals } from '../utils/health.js';
 import { recetasConLoQueTienes, sugerirParaFaltan, consejosDebiles, CARDIO_OBJETIVOS_SIN_IA, CARDIO_PRESETS, cardioPresetParaGuardar } from '../utils/sinIA.js';
 
@@ -20,11 +21,18 @@ const DIBUJOS = [
   [/ternera|solomillo|cerdo|lomo/, '🥩'], [/pollo|pavo/, '🍗'], [/arroz|poke/, '🍚'], [/ensalada|tofu|verdura/, '🥗'], [/platano/, '🍌'], [/manzana/, '🍎'], [/nuez|nueces|almendra|cacahuete|frutos secos/, '🥜'],
 ];
 const TONOS = [['#F5B54A', '#6E3A14'], ['#2DD4BF', '#0F4550'], ['#8B9BFF', '#2B2C66'], ['#FB7185', '#642039'], ['#A3E635', '#36541A'], ['#38BDF8', '#173F66']];
-export function FotoReceta({ receta, size = 52, radio = 14, ancha }) {
+// Tu foto si la has hecho; si no, la que trae la app
+export function useImagenReceta(id) {
   const { fotos } = useGym();
-  const id = 'rec_' + receta.id;
-  const src = fotos && fotos[id] ? Native.photoSrc(fotos[id]) : IMG_RECETAS[receta.id] || null;
+  const propia = fotos && fotos['rec_' + id];
+  return propia ? Native.photoSrc(propia) : IMG_RECETAS[id] || null;
+}
+
+// La pequeña se amplía al tocarla; la ancha va en tarjetas que ya se tocan para abrir o elegir
+export function FotoReceta({ receta, size = 52, radio = 14, ancha }) {
+  const src = useImagenReceta(receta.id);
   const caja = ancha ? { width: '100%', aspectRatio: '4 / 3', display: 'block' } : { width: size, height: size, borderRadius: radio, flexShrink: 0 };
+  if (src && !ancha) return <Foto src={src} titulo={receta.nombre} lazy style={caja} />;
   if (src) return <img src={src} alt="" loading="lazy" style={{ ...caja, objectFit: 'cover' }} />;
   const n = stripAcc(receta.nombre).toLowerCase();
   const dibujo = DIBUJOS.find((x) => x[0].test(n));
@@ -40,18 +48,18 @@ export function useFotoComida(id) {
   const { fotos, setFoto, delFoto } = useGym();
   const src = id && fotos && fotos[id] ? Native.photoSrc(fotos[id]) : null;
   const poner = async (origen) => {
-    try { const f = await Native.pickPhoto(origen, 900, 0.72); if (f) await setFoto(id, f); } catch (e) { /* cancelada */ }
+    try { const f = await Native.pickPhoto(origen); if (f) await setFoto(id, f); } catch (e) { /* cancelada */ }
   };
   return { src, poner, quitar: () => delFoto(id) };
 }
 
-export function FotoRecetaCabecera({ recetaId }) {
+export function FotoRecetaCabecera({ recetaId, nombre }) {
   const { src: propia, poner, quitar } = useFotoComida('rec_' + recetaId);
   const src = propia || IMG_RECETAS[recetaId] || null;
   const { askConfirm } = useGym();
   return (
     <div style={{ marginBottom: 12 }}>
-      {src && <img src={src} alt="Foto del plato" style={{ width: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: 16, display: 'block', marginBottom: 8 }} />}
+      {src && <Foto src={src} titulo={nombre} alt="Foto del plato" style={{ width: '100%', maxHeight: 300, borderRadius: 16, display: 'block', marginBottom: 8 }} />}
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => poner('camara')} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>📷 {propia ? 'Otra foto' : 'Hacer foto de mi plato'}</button>
         <button onClick={() => poner('galeria')} className="font-body btn btn-ghost" style={{ flex: propia ? 1 : 0.6, fontSize: 13.5 }}>🖼️ Galería</button>
@@ -63,16 +71,10 @@ export function FotoRecetaCabecera({ recetaId }) {
 
 export function FotoMini({ id, size }) {
   const { fotos } = useGym();
-  const [grande, setGrande] = useState(false);
   const src = id && fotos && fotos[id] ? Native.photoSrc(fotos[id]) : null;
   if (!src) return null;
   const t = size || 46;
-  return (
-    <>
-      <img src={src} alt="Foto" onClick={(e) => { e.stopPropagation(); setGrande(true); }} style={{ width: t, height: t, objectFit: 'cover', borderRadius: 10, flexShrink: 0, cursor: 'zoom-in' }} />
-      {grande && <Modal title="📷 Foto" onClose={() => setGrande(false)}><img src={src} alt="Foto en grande" style={{ width: '100%', borderRadius: 14 }} /></Modal>}
-    </>
-  );
+  return <Foto src={src} alt="Foto" style={{ width: t, height: t, borderRadius: 10, flexShrink: 0 }} />;
 }
 
 /* ---------- 1) Qué comer para cubrir lo que te falta hoy ---------- */

@@ -65,6 +65,9 @@ describe('copia con fotos', () => {
     expect(await textoCopia(s, async () => ({}))).toBe(limpio);
     expect(await textoCopia(s, async () => { throw new Error('x'); })).toBe(limpio);
     expect(await textoCopia(s, async () => ({ a: 'x'.repeat(MAX_FOTOS_COPIA + 1) }))).toBe(limpio);
+    // Si con toda su calidad no caben, van reducidas
+    const r = JSON.parse(await textoCopia(s, async (tam) => ({ a: tam ? 'pequeña' : 'x'.repeat(MAX_FOTOS_COPIA + 1) })));
+    expect(r.fotosCopia).toEqual({ a: 'pequeña' });
     expect(leerCopiaJson(limpio).fotos).toBe(null);
     expect(fotosDeCopia({ fotosCopia: { a: 'http://x', b: foto } })).toEqual({ b: foto });
   });

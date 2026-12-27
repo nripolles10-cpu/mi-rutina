@@ -5,6 +5,7 @@ import { CATS, CAT_IDS, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
 import { buscarEjercicios, ejercicioDe } from '../data/ejercicios.js';
+import { LupaFoto } from './Foto.jsx';
 
 /* =========================================================================
    ELEGIR EJERCICIO: listado completo por músculo, con buscador y con variantes a uno o a los dos lados.
@@ -63,6 +64,7 @@ export function ElegirEjercicio({ titulo, boton, dayId, catInicial, onElegir, on
                     {IMG_EJERCICIOS[e.id]
                       ? <img src={IMG_EJERCICIOS[e.id]} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block', filter: 'brightness(1.3)' }} />
                       : <span style={{ width: '100%', aspectRatio: '2', display: 'flex', alignItems: 'center', justifyContent: 'center', background: m.color + '1f', color: m.color }}><Icono n="pesa" size={32} /></span>}
+                    <LupaFoto src={IMG_EJERCICIOS[e.id]} titulo={e.nombre} brillo={1.3} style={{ top: 6, right: 6 }} />
                     <span style={{ padding: '10px 12px 12px', lineHeight: 1.25 }}>
                       <b style={{ fontWeight: 650, fontSize: 15 }}>{e.nombre}</b>
                       {e.uni && <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 3 }}>Un lado cada vez</span>}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FotoMini, FotoReceta, FotoRecetaCabecera, RecetasEnCasa, SugerenciasFaltan } from '../components/Herramientas.jsx';
+import { FotoMini, FotoReceta, FotoRecetaCabecera, RecetasEnCasa, SugerenciasFaltan, useImagenReceta } from '../components/Herramientas.jsx';
+import { Foto, LupaFoto } from '../components/Foto.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { CompraSec } from './CompraSec.jsx';
 import { rellenarSemana } from '../utils/compra.js';
@@ -19,7 +20,7 @@ function TituloMomento({ m }) {
   const img = imagenMomento(m[0]);
   return (
     <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 10 }}>
-      {img && <img src={img} alt="" style={{ width: 44, height: 44, borderRadius: 14, objectFit: 'cover' }} />}
+      {img && <Foto src={img} titulo={m[1].replace(/^\S+\s/, '')} style={{ width: 44, height: 44, borderRadius: 14 }} />}
       {img ? m[1].replace(/^\S+\s/, '') : m[1]}
     </div>
   );
@@ -297,7 +298,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
 
   return (
     <Modal title="Receta" onClose={onClose}>
-      <FotoRecetaCabecera recetaId={receta.id} />
+      <FotoRecetaCabecera recetaId={receta.id} nombre={receta.nombre} />
       <Card style={{ marginBottom: 12 }}>
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 17 }}>{receta.nombre}</div>
         <div className="font-body" style={{ color: T.muted, fontSize: 13, margin: '4px 0 8px' }}>{tipoRecetaLabel(receta.tipo)} · {receta.objetivos.map((o) => OBJETIVOS[o] ? OBJETIVOS[o].label : o).join(', ') || 'sin objetivo'}</div>
@@ -358,10 +359,12 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
 
 function TarjetaReceta({ r, onVer, fav, onFav }) {
   const t = recTotals(r, 1);
+  const img = useImagenReceta(r.id);
   return (
     <div className="card" data-receta={r.id} role="button" tabIndex={0} onClick={onVer} onKeyDown={(e) => { if (e.key === 'Enter') onVer(); }} style={{ padding: 0, overflow: 'hidden', cursor: 'pointer', borderRadius: 20 }}>
       <div style={{ position: 'relative' }}>
         <FotoReceta receta={r} ancha />
+        <LupaFoto src={img} titulo={r.nombre} style={{ top: 6, left: 6 }} />
         <button title="Favorita" aria-pressed={fav} aria-label={(fav ? 'Quitar de favoritas ' : 'Hacer favorita ') + r.nombre} onClick={(e) => { e.stopPropagation(); onFav(); }} style={{ position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 999, border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(11,22,21,0.62)', color: fav ? '#F5B54A' : '#F4F8F6', fontSize: 19, padding: 0 }}>{fav ? '★' : '☆'}</button>
       </div>
       <div style={{ padding: '10px 12px 13px' }}>

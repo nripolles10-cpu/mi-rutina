@@ -100,7 +100,7 @@ export function CodeModal({ modo, onClose }) {
     setGenerando(true);
     try {
       // En el móvil las fotos están en archivos: se leen para meterlas en el código
-      const fotosCodigo = o.fotos ? await Native.photosAsDataUrls(fotos) : null;
+      const fotosCodigo = o.fotos ? await Native.photosAsDataUrls(fotos, 500) : null;
       setCode(encodeShare(buildShareObject(state, o, fotosCodigo)));
     } finally { setGenerando(false); }
   };

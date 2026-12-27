@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Chip, Modal, useGym } from '../components/ui.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { FotoReceta } from '../components/Herramientas.jsx';
+import { FotoReceta, useImagenReceta } from '../components/Herramientas.jsx';
+import { LupaFoto } from '../components/Foto.jsx';
 import { TIPO_RECETA } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { recTotals } from '../utils/comida.js';
 import { fmt, stripAcc } from '../utils/format.js';
+
+function LupaReceta({ r }) { return <LupaFoto src={useImagenReceta(r.id)} titulo={r.nombre} style={{ top: 6, left: 6 }} />; }
 
 /* Marcar de golpe los platos que quieres cocinar: sus ingredientes van a la compra */
 export function ElegirRecetasModal({ onClose }) {
@@ -35,6 +38,7 @@ export function ElegirRecetasModal({ onClose }) {
             <button key={r.id} type="button" aria-pressed={on} onClick={() => alternar(r.id)} className="tocable" style={{ background: 'var(--caja)', borderRadius: 20, overflow: 'hidden', padding: 0, boxShadow: on ? '0 0 0 2.5px var(--ac)' : 'none', display: 'flex', flexDirection: 'column' }}>
               <span style={{ position: 'relative', display: 'block' }}>
                 <FotoReceta receta={r} ancha />
+                <LupaReceta r={r} />
                 {on && <span style={{ position: 'absolute', top: 8, right: 8, width: 30, height: 30, borderRadius: 999, background: 'var(--ac)', color: '#06201B', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icono n="check" size={18} grosor={2.8} /></span>}
               </span>
               <span style={{ display: 'block', padding: '10px 12px 13px' }}>

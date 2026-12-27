@@ -457,7 +457,7 @@ export function App() {
     if (!c || copiando.current || noSaveRef.current || !Native.isNative() || (!forzar && (!c.activa || !tocaCopia(c.ultima, Date.now())))) return null;
     copiando.current = true;
     try {
-      const r = await Native.guardarCopia('mi-rutina-' + marcaCopia(new Date()) + '.json', await textoCopia(st, () => Native.photosAsDataUrls(fotosRef.current)));
+      const r = await Native.guardarCopia('mi-rutina-' + marcaCopia(new Date()) + '.json', await textoCopia(st, (tam) => Native.photosAsDataUrls(fotosRef.current, tam)));
       const archivos = r.ok ? c.archivos.concat([r.ruta]) : c.archivos;
       const viejos = archivos.slice(0, Math.max(0, archivos.length - 4));
       for (const f of viejos) await Native.borrarCopia(f);
