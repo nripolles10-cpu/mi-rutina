@@ -18,7 +18,7 @@ export function Chip({ active, onClick, children, accent, style }) {
   const c = accent || T.cyan;
   return (
     <button onClick={onClick} className="font-body chip" style={{
-      padding: '9px 14px', borderRadius: 999, fontSize: 13.5, fontWeight: 650, whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer',
+      padding: '9px 14px', minHeight: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', borderRadius: 999, fontSize: 13.5, fontWeight: 650, whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer',
       border: '1.5px solid ' + (active ? c : 'transparent'), background: active ? c + '2B' : 'var(--caja2)', color: active ? '#FFFFFF' : 'var(--muted)',
       ...style,
     }}>{children}</button>
@@ -93,14 +93,14 @@ export function TextField({ value, onChange, placeholder, multiline, forceEditab
   const { state } = useGym();
   const editable = forceEditable || state.meta.editMode;
   if (!editable) {
-    return <div className="font-body" style={{ color: value ? T.text : T.dim, fontSize: 13, padding: '8px 2px', fontStyle: value ? 'normal' : 'italic', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{value || placeholder || '—'}</div>;
+    return <div className="font-body" style={{ color: value ? T.text : T.dim, fontSize: 14.5, padding: '8px 2px', fontStyle: value ? 'normal' : 'italic', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{value || placeholder || '—'}</div>;
   }
   if (multiline) {
     const text = value || '';
     const autoRows = rows || Math.max(3, Math.min(10, text.split('\n').length + Math.floor(text.length / 40)));
-    return <textarea value={text} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={autoRows} className="font-body inp" style={{ resize: 'vertical', fontSize: 13, lineHeight: 1.5 }} />;
+    return <textarea value={text} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={autoRows} className="font-body inp" style={{ resize: 'vertical', fontSize: 14.5, lineHeight: 1.5 }} />;
   }
-  return <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-body inp" style={{ fontSize: 13 }} />;
+  return <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-body inp" style={{ fontSize: 14.5 }} />;
 }
 
 export function SectionTitle({ emoji, children, style, accion }) {
@@ -134,11 +134,11 @@ export function EditLockBar({ showFill }) {
         width: '100%', background: 'rgba(245,181,74,0.16)', color: '#FCD34D', border: 0,
         borderRadius: 14, padding: '12px 14px', fontWeight: 700, fontSize: 14, cursor: 'pointer',
       }}>
-        🔓 Modo edición · toca aquí o en 🔓 para bloquear
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}><Icono n="abierto" size={18} />Modo edición: toca aquí para bloquear</span>
       </button>
       {showFill && (
         <button onClick={rellenarObjetivosFaltantes} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, padding: '9px', fontSize: 13.5 }}>
-          🧮 Rellenar objetivos que faltan (+12,5%)
+          Rellenar objetivos que faltan (+12,5%)
         </button>
       )}
     </div>
@@ -218,11 +218,11 @@ export function LabeledNum({ label, value, onChange, placeholder, suffix }) {
   );
 }
 
-export function SupRow({ label, value, highlight }) {
+export function SupRow({ label, value, highlight, color }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--line)' }}>
-      <span className="font-body" style={{ color: T.muted, fontSize: 13 }}>{label}</span>
-      <span className="font-body" style={{ color: highlight ? '#FCD34D' : T.text, fontWeight: 700, fontSize: 13.5, textAlign: 'right' }}>{value}</span>
+      <span className="font-body" style={{ color: T.muted, fontSize: 14 }}>{label}</span>
+      <span className="font-body num" style={{ color: color || (highlight ? '#F5B54A' : T.text), fontWeight: 700, fontSize: 14.5, textAlign: 'right' }}>{value}</span>
     </div>
   );
 }
@@ -263,9 +263,9 @@ export function Stepper({ value, onChange, min, max, step, suffix }) {
   const st = step || 1;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <MiniBtn disabled={value <= min} onClick={() => onChange(Math.max(min, Math.round((value - st) * 100) / 100))}>−</MiniBtn>
+      <button type="button" aria-label="Bajar" disabled={value <= min} onClick={() => onChange(Math.max(min, Math.round((value - st) * 100) / 100))} className="btn btn-ghost" style={{ width: 48, height: 48, padding: 0 }}><Icono n="restar" size={20} grosor={2.4} /></button>
       <span className="font-display" style={{ color: T.text, fontSize: 22, fontWeight: 700, minWidth: 64, textAlign: 'center' }}>{fmt(value, 2)}{suffix ? ' ' + suffix : ''}</span>
-      <MiniBtn disabled={value >= max} onClick={() => onChange(Math.min(max, Math.round((value + st) * 100) / 100))}>+</MiniBtn>
+      <button type="button" aria-label="Subir" disabled={value >= max} onClick={() => onChange(Math.min(max, Math.round((value + st) * 100) / 100))} className="btn btn-ghost" style={{ width: 48, height: 48, padding: 0 }}><Icono n="sumar" size={20} grosor={2.4} /></button>
     </div>
   );
 }
@@ -282,10 +282,25 @@ export function MacroLine({ t, small }) {
 
 export function CheckRow({ on, onClick, children }) {
   return (
-    <div onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', cursor: 'pointer' }}>
-      <span style={{ width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (on ? T.cyan : 'var(--line2)'), background: on ? T.cyan : 'transparent', color: '#06201B', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</span>
-      <span className="font-body" style={{ color: T.text, fontSize: 13 }}>{children}</span>
-    </div>
+    <button type="button" role="checkbox" aria-checked={!!on} onClick={onClick} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', cursor: 'pointer', width: '100%', background: 'none', border: 0, textAlign: 'left', color: T.text }}>
+      <span style={{ width: 24, height: 24, borderRadius: 8, boxShadow: on ? 'none' : 'inset 0 0 0 2px var(--line2)', background: on ? 'var(--ac)' : 'transparent', color: '#06201B', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on && <Icono n="check" size={16} grosor={3} />}</span>
+      <span style={{ fontSize: 14.5, lineHeight: 1.4 }}>{children}</span>
+    </button>
+  );
+}
+
+// Una función que se enciende o se apaga: título, qué hace y el interruptor a la derecha
+export function Interruptor({ on, onClick, titulo, children, primero }) {
+  return (
+    <button type="button" role="switch" aria-checked={!!on} onClick={onClick} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: primero ? '2px 0 14px' : '14px 0', width: '100%', background: 'none', border: 0, borderTop: primero ? 0 : '1px solid var(--line)', textAlign: 'left', color: T.text, cursor: 'pointer' }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 15.5, fontWeight: 650, lineHeight: 1.35 }}>{titulo}</span>
+        {children && <span style={{ display: 'block', color: T.muted, fontSize: 13.5, lineHeight: 1.45, marginTop: 3 }}>{children}</span>}
+      </span>
+      <span aria-hidden="true" style={{ width: 52, height: 32, borderRadius: 999, flexShrink: 0, padding: 3, boxSizing: 'border-box', background: on ? 'var(--ac)' : 'var(--caja3)', transition: 'background .2s' }}>
+        <span style={{ display: 'block', width: 26, height: 26, borderRadius: 999, background: on ? '#06201B' : '#C9D6D2', transform: on ? 'translateX(20px)' : 'none', transition: 'transform .2s' }} />
+      </span>
+    </button>
   );
 }
 
@@ -315,5 +330,61 @@ export function Segmentos({ opciones, valor, onChange, testid }) {
         );
       })}
     </div>
+  );
+}
+
+/* ---------- Piezas visuales compartidas ---------- */
+
+// Cabecera con foto: la imagen al fondo, oscurecida por abajo y por la izquierda para que el texto se lea
+export function Banner({ src, alto = 138, children, style, testid }) {
+  return (
+    <div data-testid={testid} style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', minHeight: alto, boxSizing: 'border-box', padding: 16, marginBottom: 14, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', backgroundColor: 'var(--caja)',
+      ...(src ? { backgroundImage: 'linear-gradient(180deg, rgba(11,22,21,0.12), rgba(11,22,21,0.82)), linear-gradient(90deg, rgba(11,22,21,0.62), rgba(11,22,21,0) 72%), url(' + src + ')', backgroundSize: 'cover', backgroundPosition: 'center' } : {}), ...style }}>
+      {children}
+    </div>
+  );
+}
+
+// Miniatura cuadrada: la imagen si la hay; si no, el icono sobre su color
+export function Miniatura({ src, icono, color = 'var(--ac)', size = 52, radio, style }) {
+  const r = radio || Math.round(size * 0.3);
+  if (src) return <img src={src} alt="" loading="lazy" style={{ width: size, height: size, borderRadius: r, objectFit: 'cover', flexShrink: 0, display: 'block', ...style }} />;
+  return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: r, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--caja2)', color, ...style }}><Icono n={icono} size={Math.round(size * 0.46)} /></span>;
+}
+
+// Explicación que solo ocupa sitio si la pides
+export function Ayuda({ titulo = 'Cómo se calcula', children, style }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <div style={style}>
+      <button type="button" onClick={() => setVer(!ver)} aria-expanded={ver} className="font-body" style={{ background: 'none', border: 0, padding: '8px 0', minHeight: 42, color: T.muted, fontWeight: 650, fontSize: 13.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <Icono n="info" size={17} />{titulo}<Icono n="abajo" size={14} style={{ transform: ver ? 'rotate(180deg)' : 'none' }} />
+      </button>
+      {ver && <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, paddingBottom: 6 }}>{children}</div>}
+    </div>
+  );
+}
+
+// Curva pequeña, sin ejes
+export function Chispa({ valores, color = 'var(--ac)', ancho = 72, alto = 30 }) {
+  const v = (valores || []).filter((x) => typeof x === 'number');
+  if (v.length < 2) return <span style={{ width: ancho, height: alto, flexShrink: 0 }} />;
+  const min = Math.min(...v), max = Math.max(...v), r = max - min || 1;
+  const p = v.map((y, i) => [3 + (i / (v.length - 1)) * (ancho - 6), max === min ? alto / 2 : 4 + (1 - (y - min) / r) * (alto - 8)]);
+  return (
+    <svg width={ancho} height={alto} viewBox={'0 0 ' + ancho + ' ' + alto} aria-hidden="true" style={{ flexShrink: 0, display: 'block' }}>
+      <path d={p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ')} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={p[p.length - 1][0]} cy={p[p.length - 1][1]} r="3" fill={color} />
+    </svg>
+  );
+}
+
+// Botón redondo de «hecho», el mismo en toda la app
+export function BotonHecho({ on, onClick, etiqueta, size = 46, testid, icono = 'check' }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={!!on} aria-label={etiqueta} data-testid={testid}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.35), border: 0, flexShrink: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: on ? '#5EE6A5' : 'var(--caja2)', color: on ? '#06201B' : 'var(--dim)' }}>
+      <Icono n={icono} size={Math.round(size * 0.48)} grosor={2.4} />
+    </button>
   );
 }

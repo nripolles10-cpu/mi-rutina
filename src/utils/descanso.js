@@ -35,3 +35,21 @@ export function descansoTrasSerie({ tipo, unilateral, ladoPendiente }, prefs = {
   if (tipo === 'aprox') return Number(prefs.descansoAproximacion) || DESCANSO_APROX_DEFECTO;
   return Number(prefs.descanso) || DESCANSO_SERIES_DEFECTO;
 }
+
+/* Cuánto dura un entreno con tus series y tus descansos: unos 4 segundos por repetición, el descanso de cada serie
+   (y el de entre lados), y un minuto y medio para cambiar de ejercicio. Redondeado a 5 minutos. */
+export function minutosDelDia(ejercicios, prefs = {}) {
+  let seg = 0;
+  (ejercicios || []).filter(Boolean).forEach((ex) => {
+    const sets = ex.currentSets || [];
+    sets.forEach((s) => {
+      const reps = s.tipo === 'rp' ? (s.tandas || []).reduce((a, r) => a + (Number(r) || 0), 0) + (s.tandas || []).length * 4
+        : s.tipo === 'drop' ? (s.drops || []).reduce((a, d) => a + ((d && Number(d.reps)) || 0), 0) : Number(s.reps) || 10;
+      const uni = ex.lado === 'unilateral';
+      seg += reps * 4 * (uni ? 2 : 1) + descansoTrasSerie({ tipo: s.tipo }, prefs);
+      if (uni) seg += descansoTrasSerie({ tipo: s.tipo, unilateral: true, ladoPendiente: true }, prefs, ex.descansoLados);
+    });
+    if (sets.length) seg += 90;
+  });
+  return seg ? Math.max(5, Math.round(seg / 300) * 5) : 0;
+}

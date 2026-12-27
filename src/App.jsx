@@ -14,7 +14,7 @@ import { BACKUP_KEY, readInitialState } from './state/storage.js';
 import { AjustesScreen } from './tabs/Ajustes.jsx';
 import { ComidaTab } from './tabs/ComidaTab.jsx';
 import { DianaFisicaTab } from './tabs/DianaTab.jsx';
-import { ExtrasTab } from './tabs/ExtrasTab.jsx';
+import { ExtrasTab, RECURSOS, recursoDe } from './tabs/ExtrasTab.jsx';
 import { HoyTab } from './tabs/HoyTab.jsx';
 import { MasTab } from './tabs/MasTab.jsx';
 import { Icono } from './components/Icono.jsx';
@@ -29,11 +29,12 @@ import { avisosDeEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntreno
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
 import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaAuto.js';
 import { revisarMenu } from './utils/menu.js';
+import { aplicarSubidas } from './utils/subidas.js';
 import { marcaCopia, textoCopia, tocaCopia } from './utils/copias.js';
 import { applyImport } from './utils/share.js';
-import { activeExerciseIds, bestSerie1, computeScore, normalizeSet } from './utils/training.js';
+import { activeExerciseIds, bestSerie1, computeScore, normalizeSet, serieUno } from './utils/training.js';
 
-const NOTIF_DESCANSO = { id: NOTIF_ID_DESCANSO, title: '⏱️ Descanso terminado', body: 'Empieza la siguiente serie' };
+const NOTIF_DESCANSO = { id: NOTIF_ID_DESCANSO, title: 'Descanso terminado', body: 'Empieza la siguiente serie' };
 
 export function App() {
   const [state, setState] = useState(null);
@@ -165,6 +166,12 @@ export function App() {
   }, [commit, showToast, hideToast, scheduleSave]);
 
   /* ---------- botón Atrás de Android y Escape en el PC ---------- */
+  // Sin nada abierto encima: de un día a la lista, de Diana o un recurso a Más, y de cualquier pestaña a Hoy
+  const pestana = state ? state.meta.activeTab : 'hoy';
+  useBackHandler(pestana !== 'hoy', () => {
+    if (pestana === 'rutina' && dentroDia) { setDentroDia(false); return; }
+    setActiveTab(pestana === 'fisico' || pestana === 'extras' ? 'mas' : 'hoy');
+  });
   useBackHandler(screen === 'settings', () => setScreen('main'));
   useEffect(() => {
     const quitar = Native.onBackButton(() => { if (!handleBack()) Native.exitApp(); });
@@ -260,7 +267,8 @@ export function App() {
   const setActiveTab = useCallback((tab) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: tab, tabFecha: ymd(new Date()) } })); }, [commit]);
   // Entreno → Rutina: dentro de un día o en la lista. Dura la sesión (al abrir la app se empieza en la lista).
   const [dentroDia, setDentroDia] = useState(false);
-  const [ancla, setAncla] = useState(null); // apartado de Recursos al que se entra desde Más
+  // Suplementos, 1RM, Discos y Glosario: cada uno con su pantalla, dentro de Más
+  const abrirRecurso = useCallback((id) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, activeTab: 'extras', recurso: id, tabFecha: ymd(new Date()) } })); }, [commit]);
   const toggleEditMode = useCallback(() => { commit((prev) => ({ ...prev, meta: { ...prev.meta, editMode: !prev.meta.editMode } })); }, [commit]);
   const setPreferencia = useCallback((patch) => {
     commit((prev) => ({ ...prev, preferencias: { ...(prev.preferencias || {}), ...patch } }));
@@ -343,15 +351,15 @@ export function App() {
     const iHoy = hist.findIndex((h) => h && !h.seed && h.date && ymd(new Date(h.date)) === hoyK);
     const anteriores = iHoy === -1 ? hist : hist.filter((_, i) => i !== iHoy);
     const nuevoHist = iHoy === -1 ? hist.concat([newEntry]) : hist.map((h, i) => (i === iHoy ? newEntry : h));
-    const prevBest = anteriores.reduce((m, h) => Math.max(m, computeScore(h.sets && h.sets[0])), 0);
-    const newScore = computeScore(sets[0]);
+    const prevBest = anteriores.reduce((m, h) => Math.max(m, computeScore(serieUno(h.sets))), 0);
+    const newScore = computeScore(serieUno(sets));
     const last = anteriores.length ? anteriores[anteriores.length - 1] : null;
-    const prevLatestScore = last ? computeScore(last.sets && last.sets[0]) : null;
+    const prevLatestScore = last ? computeScore(serieUno(last.sets)) : null;
     const isPR = newScore > 0 && newScore > prevBest;
     const isDown = prevLatestScore !== null && newScore > 0 && newScore < prevLatestScore;
     const next = { ...prev, exercises: { ...prev.exercises, [id]: { ...ex, history: nuevoHist, guardadoHoy: { fecha: hoyK, firma: firmaSets(ex.currentSets) } } } };
     setState(next); persistNow(next);
-    if (isPR) showToast('🏆 ¡Nuevo récord en ' + ex.name + '!', 'pr');
+    if (isPR) showToast('¡Nuevo récord en ' + ex.name + '!', 'pr');
     else if (isDown) showToast('Anotado — ha bajado un poco en ' + ex.name, 'warn');
     else showToast('Progreso guardado ✓');
     return true;
@@ -366,7 +374,7 @@ export function App() {
       // Con el registro automático, terminar guarda el entreno entero: lo que no hayas tocado, con sus pesos de siempre
       const listo = cerrarDia(prev, hoyK, dayId, new Date(), 'cerrado');
       setState(listo); persistNow(listo);
-      showToast('🏁 ¡Entreno terminado y guardado!', 'pr');
+      showToast('¡Entreno terminado y guardado!', 'pr');
       return (ids || []).length;
     }
     const exercises = { ...prev.exercises };
@@ -386,7 +394,7 @@ export function App() {
     });
     const next = { ...prev, exercises, entrenosHechos: normalizarEntrenosHechos({ ...(prev.entrenosHechos || {}), [hoyK]: dayId }) };
     setState(next); persistNow(next);
-    showToast('🏁 ¡Entreno terminado!' + (guardados ? ' Guardados ' + guardados + (guardados === 1 ? ' ejercicio' : ' ejercicios') : ''), 'pr');
+    showToast('¡Entreno terminado!' + (guardados ? ' Guardados ' + guardados + (guardados === 1 ? ' ejercicio' : ' ejercicios') : ''), 'pr');
     return guardados;
   }, [persistNow, showToast]);
   // Marca hoy como entrenado (lo usa el modo en vivo al acabar todos los ejercicios)
@@ -400,10 +408,12 @@ export function App() {
     if (!prev) return;
     const r = revisarEntrenos(prev, new Date());
     // Primero se apunta lo comido estos días y después, si toca, cambia el menú
-    const conMenu = revisarMenu(revisarComidas(r.state, new Date()), new Date());
+    const conPesos = aplicarSubidas(r.state, new Date()); // solo si lo has activado
+    const conMenu = revisarMenu(revisarComidas(conPesos, new Date()), new Date());
     if (conMenu !== prev) commit((s) => (s === prev ? conMenu : s));
     if (conMenu.comida.plan !== prev.comida.plan) showToast('Tienes menú nuevo. La compra ya está al día ✓', undefined, 6000);
-    if (r.records.length) showToast('🏆 ¡Nuevo récord en ' + r.records.join(' y ') + '!', 'pr');
+    if (r.records.length) showToast('¡Nuevo récord en ' + r.records.join(' y ') + '!', 'pr');
+    else if (conPesos !== r.state && conPesos.exercises !== r.state.exercises) showToast('Te he subido los pesos que tocaban ✓', undefined, 5000);
     else if (r.nuevo) showToast('Entreno de hoy detectado: se va guardando solo ✓');
   }, [commit, showToast]);
   // Un segundo y medio después del último cambio en los ejercicios se guarda lo de hoy, sin tocar nada
@@ -482,7 +492,7 @@ export function App() {
     let reached = false;
     if (p.objetivoKg && p.direccion && !p.objetivoAlcanzado) reached = p.direccion === 'bajar' ? kg <= p.objetivoKg : kg >= p.objetivoKg;
     commit((prev) => ({ ...prev, peso: { ...prev.peso, historial: prev.peso.historial.concat([{ id: uid(), date: new Date().toISOString(), kg }]), objetivoAlcanzado: prev.peso.objetivoAlcanzado || reached } }));
-    showToast(reached ? '🏆 ¡Objetivo de peso alcanzado! ' + fmt(kg, 2) + ' kg' : 'Peso registrado ✓', reached ? 'pr' : undefined);
+    showToast(reached ? '¡Objetivo de peso alcanzado! ' + fmt(kg, 2) + ' kg' : 'Peso registrado ✓', reached ? 'pr' : undefined);
   }, [commit, showToast]);
 
   const guardarFormulario = useCallback((draft) => {
@@ -556,23 +566,22 @@ export function App() {
     if (record === null) { showToast('Necesitas un peso registrado en la serie 1 antes de sugerir un objetivo.', 'warn'); return; }
     const objetivoKg = Math.round(record * 1.125 * 2) / 2; // +12,5%, redondeado a 0,5 kg
     updateExercise(id, { objetivo: { text: fmt(objetivoKg, 2) + ' kg (sugerido, +12,5%)', value: objetivoKg, sugerido: true } });
-    showToast('✅ Objetivo sugerido');
+    showToast('Objetivo sugerido ✓');
   }, [updateExercise, showToast]);
   const rellenarObjetivosFaltantes = useCallback(() => {
-    let count = 0;
-    commit((prev) => {
-      const nextEx = { ...prev.exercises };
-      activeExerciseIds(prev).forEach((id) => {
-        const ex = nextEx[id];
-        if (ex && !ex.objetivo) {
-          const record = bestSerie1(ex);
-          if (record !== null) { const o = Math.round(record * 1.125 * 2) / 2; nextEx[id] = { ...ex, objetivo: { text: fmt(o, 2) + ' kg (sugerido, +12,5%)', value: o, sugerido: true } }; count += 1; }
-        }
-      });
-      return { ...prev, exercises: nextEx };
+    const st = stateRef.current;
+    const nuevos = {};
+    activeExerciseIds(st).forEach((id) => {
+      const ex = st.exercises[id];
+      const record = ex && !ex.objetivo ? bestSerie1(ex) : null;
+      if (record === null) return;
+      const o = Math.round(record * 1.125 * 2) / 2;
+      nuevos[id] = { ...ex, objetivo: { text: fmt(o, 2) + ' kg (sugerido, +12,5%)', value: o, sugerido: true } };
     });
-    showToast(count > 0 ? '✅ ' + count + ' objetivo(s) rellenado(s)' : 'No hay ejercicios sin objetivo con marca registrada');
-  }, [commit, showToast]);
+    const n = Object.keys(nuevos).length;
+    if (!n) { showToast('No hay ejercicios sin objetivo con marca registrada'); return; }
+    commitDeshacible((prev) => ({ ...prev, exercises: { ...prev.exercises, ...nuevos } }), n === 1 ? '1 objetivo puesto ✓' : n + ' objetivos puestos ✓');
+  }, [commitDeshacible, showToast]);
 
   /* ---------- Fase 3: duplicar, registro diario, medidas, fotos de progreso, recordatorios ---------- */
   const duplicarDia = useCallback((dayId) => {
@@ -728,7 +737,7 @@ export function App() {
         timerRef.current = null; setTimer(null); setTimerOpen(false);
         Native.vibrate(800);
         if (!conNotificacion) Native.beep(); // si hay notificación, ya suena ella (no se duplica el sonido)
-        showToast('⏱️ ¡Descanso terminado! Empieza la siguiente serie', 'pr');
+        showToast('¡Descanso terminado! Empieza la siguiente serie', 'pr');
       }
     };
     const iv = setInterval(check, 250);
@@ -755,7 +764,7 @@ export function App() {
     suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
-    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, ancla, setAncla, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
+    dentroDia, setDentroDia, heEntrenado, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [
@@ -765,7 +774,7 @@ export function App() {
     { id: 'progreso', label: 'Progreso', icono: 'grafica' },
     { id: 'mas', label: 'Más', icono: 'mas' },
   ];
-  const TITULOS = { rutina: 'Entreno', comida: 'Comida', progreso: 'Progreso', mas: 'Más', fisico: 'Diana', extras: 'Recursos' };
+  const TITULOS = { rutina: 'Entreno', comida: 'Comida', progreso: 'Progreso', mas: 'Más', fisico: 'Diana', extras: RECURSOS[recursoDe(state)][0] };
   const editando = !!state.meta.editMode;
   const tab = state.meta.activeTab;
   const deMas = tab === 'fisico' || tab === 'extras';
@@ -803,7 +812,7 @@ export function App() {
               <div style={{ padding: 'calc(14px + var(--safe-top)) 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   {deMas && <button onClick={() => setActiveTab('mas')} aria-label="Volver a Más" className="hbtn"><Icono n="chevron" size={20} style={{ transform: 'rotate(180deg)' }} /></button>}
-                  <h1 className="font-display" style={{ margin: 0, fontSize: 29, fontWeight: 780, letterSpacing: '-0.025em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{TITULOS[tab]}</h1>
+                  <h1 className="font-display" style={{ margin: 0, fontSize: deMas ? 'min(24px, 6.2vw)' : 'min(29px, 7.4vw)', fontWeight: 780, letterSpacing: '-0.025em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{TITULOS[tab]}</h1>
                 </div>
                 {botones}
               </div>

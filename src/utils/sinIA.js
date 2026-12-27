@@ -155,7 +155,7 @@ export function consejosDebiles(state, cats) {
 
 /* ---------- 4) Cardio: 5 tipos por objetivo ---------- */
 
-export const CARDIO_OBJETIVOS_SIN_IA = [['grasa', '🔥 Quemar grasa'], ['resistencia', '🫁 Resistencia'], ['recuperacion', '🌿 Recuperación']];
+export const CARDIO_OBJETIVOS_SIN_IA = [['grasa', 'Quemar grasa'], ['resistencia', 'Resistencia'], ['recuperacion', 'Recuperación']];
 
 export const CARDIO_PRESETS = {
   grasa: [
@@ -199,7 +199,7 @@ export const CARDIO_PRESETS = {
 // Lo que se guarda en tu pestaña Cardio al pulsar "Añadir" (mismo formato que antes)
 export function cardioPresetParaGuardar(p) {
   const cab = [p.metodo, p.duracion ? Math.round(p.duracion) + ' min' : '', p.intensidad].filter(Boolean).join(' · ');
-  return { name: p.nombre, frecuencia: p.frecuencia || '', detalle: [cab].concat(p.detalle.map((x) => '• ' + x)).concat(p.cuando ? ['🕒 ' + p.cuando] : []).filter(Boolean).join('\n') };
+  return { name: p.nombre, frecuencia: p.frecuencia || '', detalle: [cab].concat(p.detalle.map((x) => '• ' + x)).concat(p.cuando ? ['Cuándo: ' + p.cuando] : []).filter(Boolean).join('\n') };
 }
 
 /* ---------- 5) Resumen de la semana (cifras calculadas) ---------- */

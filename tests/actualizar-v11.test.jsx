@@ -44,7 +44,7 @@ describe('de la versión 10 a la 11', () => {
     localStorage.setItem(A.STORAGE_KEY, crudo);
     render(<A.App />); await tick();
     expect(screen.getByTestId('hoy')).toBeTruthy();
-    for (const p of ['Rutina', 'Cardio', 'Movilidad', 'Comida', 'Progreso', 'Diana', 'Recursos', 'Hoy']) { await irA(p); expect(document.body.textContent).not.toMatch(/undefined|NaN|\[object/); }
+    for (const p of ['Rutina', 'Cardio', 'Movilidad', 'Comida', 'Progreso', 'Diana', 'Suplementos', '1RM', 'Discos', 'Glosario', 'Hoy']) { await irA(p); expect(document.body.textContent).not.toMatch(/undefined|NaN|\[object/); }
     igual(guardado(), v);
     expect(Object.keys(localStorage).some((k) => localStorage.getItem(k) === crudo && k !== A.STORAGE_KEY)).toBe(true);
   });

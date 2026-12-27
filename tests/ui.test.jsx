@@ -5,7 +5,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act, within, cleanup } from '@testing-library/react';
 import { loadApp } from './loadApp.js';
-import { comida, desbloquear, entrarDia, irA } from './nav.js';
+import { ajustes, comida, desbloquear, entrarDia, irA } from './nav.js';
 
 let A, errores, oe;
 beforeEach(() => {
@@ -41,7 +41,7 @@ describe('arranque y pestañas', () => {
   test('todas las pestañas se pintan sin errores ni textos rotos', async () => {
     await montar();
     expect(screen.getByText('Pierna A')).toBeTruthy();
-    for (const t of ['Cardio', 'Progreso', 'Diana', 'Comida', 'Extras', 'Rutina']) await tab(t);
+    for (const t of ['Cardio', 'Progreso', 'Diana', 'Comida', 'Suplementos', '1RM', 'Discos', 'Glosario', 'Rutina']) await tab(t);
     // secciones de Comida
     await tab('Comida');
     for (const s of ['Recetas', 'Semana', 'Compra', 'Objetivo', 'Hoy']) { await comida(s); sinBasura(); }
@@ -57,10 +57,10 @@ describe('arranque y pestañas', () => {
 
   test('el carrusel de días avanza y vuelve', async () => {
     await montar();
-    await click(screen.getByText('›'));
+    await click(screen.getByLabelText('Día siguiente'));
     expect(screen.getByText('Pecho, hombro y bíceps')).toBeTruthy();
-    await click(screen.getByText('‹'));
-    await click(screen.getByText('‹'));
+    await click(screen.getByLabelText('Día anterior'));
+    await click(screen.getByLabelText('Día anterior'));
     expect(screen.getByText('Abs y músculos +')).toBeTruthy();
   });
 });
@@ -71,7 +71,7 @@ describe('rutina', () => {
     localStorage.setItem(A.STORAGE_KEY, JSON.stringify(ini));
     await montar();
     await desbloquear();
-    await click(screen.getByText('➕ Añadir ejercicio a este día'));
+    await click(screen.getByText('Añadir ejercicio a este día'));
     await click(screen.getByText(/Crear uno que no está/));
     await type(screen.getByPlaceholderText('ej. Press militar'), 'Press de prueba');
     await click(screen.getAllByText('Pectoral medio/inferior').find((el) => el.tagName === 'BUTTON'));
@@ -89,7 +89,7 @@ describe('rutina', () => {
     expect(guardado().exercises[id].currentSets[0].weight).toBe(102.5);
     expect(guardado().exercises[id].currentSets[0].reps).toBe(8);
     // añadir serie y cambiarla a rest-pause y luego a dropset
-    await click(within(card).getByText('➕ Añadir serie'));
+    await click(within(card).getByText('Añadir serie'));
     const selects = card.querySelectorAll('select.set-select');
     expect(selects.length).toBe(3);
     fireEvent.change(selects[2], { target: { value: 'rp' } }); await tick();
@@ -98,7 +98,7 @@ describe('rutina', () => {
     expect(within(card).getByText('Tanda 4')).toBeTruthy();
     fireEvent.change(card.querySelectorAll('select.set-select')[2], { target: { value: 'drop' } }); await tick();
     expect(within(card).getByText('Descenso 1')).toBeTruthy();
-    await click(within(card).getByText('➕ Añadir descenso'));
+    await click(within(card).getByText('Añadir descenso'));
     expect(within(card).getByText('Descenso 2')).toBeTruthy();
     fireEvent.change(card.querySelectorAll('select.set-select')[2], { target: { value: 'warm' } }); await tick();
     // las repeticiones pasan a azul al salir del campo; guardar exige que todas las series estén en azul
@@ -120,7 +120,7 @@ describe('rutina', () => {
     expect(screen.queryByTitle('Deshacer')).toBeNull();
     expect(screen.queryByTitle('Rehacer')).toBeNull();
     await desbloquear();
-    await click(screen.getByText('🗑️ Eliminar este día'));
+    await click(screen.getByText('Eliminar este día'));
     expect(texto()).toMatch(/No se puede deshacer/);
     await click(btn('Cancelar'));
     await flush();
@@ -138,13 +138,13 @@ describe('rutina', () => {
     localStorage.setItem(A.STORAGE_KEY, JSON.stringify(st));
     await montar();
     const card = () => screen.getByText('Gemelo de pie').closest('.card');
-    expect(card().textContent).toContain('🏆 100 kg');
+    expect(within(card()).getByTitle('Peso de la serie 1 en tu último registro').textContent).toBe('100 kg');
     expect(card().textContent).not.toContain('110 kg');
     // al guardar el registro de hoy (con 97,5 en la serie 1), el trofeo pasa a 97,5
     await click(screen.getByText('Gemelo de pie'));
     for (const r of within(card()).getAllByPlaceholderText('reps')) { await type(r, '7'); fireEvent.blur(r); await tick(); }
     await flush();
-    expect(card().textContent).toContain('🏆 97,5 kg');
+    expect(within(card()).getByTitle('Peso de la serie 1 en tu último registro').textContent).toBe('97,5 kg');
   });
 
   test('quitar ejercicio con confirmación, mover, crear y borrar día', async () => {
@@ -158,17 +158,17 @@ describe('rutina', () => {
     expect(guardado().days[0].ids.slice(0, 2)).toEqual(['aductores', 'gemelo']);
     // quitar un ejercicio
     await click(screen.getAllByText('Aductores')[0]);
-    await click(screen.getByText('🗑️ Quitar este ejercicio del día'));
+    await click(screen.getByText('Quitar este ejercicio del día'));
     await click(btn('Quitar'));
     await flush();
     expect(guardado().days[0].ids).not.toContain('aductores');
     // crear un día
-    await click(screen.getByText('📅 Crear un día nuevo de rutina'));
+    await click(screen.getByText('Crear un día nuevo de rutina'));
     await type(screen.getByPlaceholderText('ej. Brazo y hombro'), 'Día extra');
     await click(btn('Crear día'));
     expect(screen.getByDisplayValue('Día extra')).toBeTruthy();
     // borrarlo
-    await click(screen.getByText('🗑️ Eliminar este día'));
+    await click(screen.getByText('Eliminar este día'));
     await click(btn('Eliminar día'));
     await flush();
     expect(guardado().days.length).toBe(5);
@@ -183,8 +183,8 @@ describe('progreso y peso', () => {
     await type(campo, '83,4');
     await click(screen.getByText('Registrar peso de hoy'));
     expect(texto()).toContain('83,4 kg');
-    await click(screen.getByText('⤢ Ampliar'));
-    expect(screen.getAllByText('⚖️ Peso corporal').length).toBeGreaterThan(1);
+    await click(screen.getByText('Ampliar'));
+    expect(screen.getAllByText('Peso corporal').length).toBeGreaterThan(1);
     for (const r of ['3 meses', '6 meses', 'Todo', 'Mes']) await click(screen.getAllByText(r).slice(-1)[0]);
     sinBasura();
   });
@@ -202,11 +202,11 @@ describe('comida', () => {
     expect(screen.queryByTestId('agua-quitar')).toBeNull(); // los ajustes solo con el candado abierto
     await desbloquear();
     // los botones de ajuste no suman otra botella al tocarlos (no se cuentan como toque en la tarjeta)
-    await click(screen.getByText('➕ 0,5 L'));
+    await click(screen.getByText('Sumar 0,5 L'));
     expect(total()).toContain('1,5 de 3 L');
     await type(screen.getByDisplayValue('1,5'), '2,5');
     expect(total()).toContain('2,5 de 3 L');
-    await click(screen.getByText('➖ 0,5 L'));
+    await click(screen.getByText('Quitar 0,5 L'));
     expect(total()).toContain('2 de 3 L');
     await click(screen.getByTestId('agua-quitar'));
     expect(total()).toContain('1 de 3 L');
@@ -227,10 +227,10 @@ describe('comida', () => {
     expect(texto()).toContain('60 g');
     expect(screen.getByText('Preparación')).toBeTruthy();
     // dos raciones → cantidades dobles
-    const mas = screen.getAllByText('+').slice(-1)[0];
+    const mas = screen.getAllByLabelText('Subir').slice(-1)[0];
     await click(mas); await click(mas);
     expect(texto()).toContain('120 g');
-    await click(screen.getByText('📓 Al diario'));
+    await click(screen.getByText('Al diario'));
     await click(btn('Añadir al diario'));
     expect(texto()).toContain('Añadido al diario ✓');
     sinBasura();
@@ -258,7 +258,7 @@ describe('comida', () => {
     await type(screen.getByText('Nombre').nextSibling, 'Pollo solo');
     await type(screen.getByPlaceholderText('Ingrediente'), 'Pechuga de pollo');
     await type(screen.getByPlaceholderText('cant.'), '200');
-    await click(screen.getByText('🧮 Calcular macros con los ingredientes'));
+    await click(screen.getByText('Calcular macros con los ingredientes'));
     expect(texto()).toContain('Calorías por ración (se calculan): 207 kcal'); // 45 g P y 3 g G
     await click(btn('Guardar receta'));
     expect(screen.getByText('Pollo solo')).toBeTruthy();
@@ -268,7 +268,7 @@ describe('comida', () => {
 describe('extras', () => {
   test('1RM todo en español y sin textos pegados', async () => {
     await montar();
-    await tab('Extras');
+    await tab('1RM');
     const peso = screen.getByText('Peso levantado').parentElement.querySelector('input');
     const reps = screen.getByText('Repeticiones (1–30)').parentElement.querySelector('input');
     await type(peso, '100');
@@ -278,12 +278,12 @@ describe('extras', () => {
     expect(res).toContain('Entre 116,1 y 120 kg según el método de cálculo');
     expect(res).not.toMatch(/(Epley|Brzycki)\d/);
     expect(res).not.toMatch(/\d(kg|Entre|según)/);
-    expect(res).toContain('95 % del máximo (unas 2 repeticiones)');
+    expect(res).toContain('95 % unas 2 repeticiones112,2 kg');
   });
 
   test('discos sin barra (0 kg) y con decimales', async () => {
     await montar();
-    await tab('Extras');
+    await tab('Discos');
     await click(screen.getByText('Sin barra (0 kg)'));
     const obj = screen.getByText('Peso total que quieres montar').parentElement.querySelector('input');
     await type(obj, '45');
@@ -316,28 +316,28 @@ describe('extras', () => {
 describe('ajustes: compartir, importar, copia, exportar y restablecer', () => {
   test('generar código, importarlo y restaurar la copia previa', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('📤 Compartir mi rutina'));
+    await ajustes('Compartir y copias');
+    await click(screen.getByText('Compartir mi rutina'));
     await click(btn('Generar código'));
     const code = document.querySelector('textarea[readonly]').value;
     expect(code.startsWith('GYMR1.')).toBe(true);
     await click(screen.getAllByText('✕ Cerrar').slice(-1)[0]);
-    await click(screen.getByText('📥 Importar rutina o restaurar copia'));
+    await click(screen.getByText('Importar rutina o restaurar copia'));
     await type(screen.getByPlaceholderText('GYMR1.…'), code);
     await click(btn('Comprobar código'));
-    expect(texto()).toContain('✅ Código válido');
+    expect(texto()).toContain('Código válido');
     await click(btn('Importar…'));
     await click(btn('Importar'));
     expect(texto()).toContain('Importación completada ✓');
-    await click(screen.getByText('↩️ Deshacer la última importación'));
+    await click(screen.getByText('Deshacer la última importación'));
     await click(btn('Restaurar'));
     expect(texto()).toContain('Estado anterior restaurado ✓');
   });
 
   test('código corrupto: mensaje claro y no cambia nada', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('📥 Importar rutina o restaurar copia'));
+    await ajustes('Compartir y copias');
+    await click(screen.getByText('Importar rutina o restaurar copia'));
     await type(screen.getByPlaceholderText('GYMR1.…'), 'GYMR1.abc.def');
     await click(btn('Comprobar código'));
     expect(texto()).toMatch(/corrupto/);
@@ -349,8 +349,8 @@ describe('ajustes: compartir, importar, copia, exportar y restablecer', () => {
     A.Native.saveFile = async (name, content, mime, base64) => { llamadas.push({ name, content, mime, base64 }); return true; };
     try {
       await montar();
-      await click(screen.getByTitle('Ajustes'));
-      for (const b of screen.getAllByText('⬇️ Descargar')) { fireEvent.click(b); await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); }
+      await ajustes('Descargar mi rutina');
+      for (const b of screen.getAllByText('Descargar')) { fireEvent.click(b); await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); }
       await act(async () => { await new Promise((r) => setTimeout(r, 300)); }); // el .docx se genera en segundo plano
       const por = (n) => llamadas.find((x) => x.name === n);
       expect(llamadas.map((x) => x.name).sort()).toEqual(['mi_rutina.docx', 'mi_rutina.txt', 'mi_rutina.xlsx']);
@@ -370,7 +370,7 @@ describe('ajustes: compartir, importar, copia, exportar y restablecer', () => {
     await type(screen.getAllByPlaceholderText('kg')[0], '77,7');
     await click(screen.getByText('Registrar peso de hoy'));
     await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('🗑️ Restablecer todos los datos'));
+    await click(screen.getByText('Restablecer todos los datos'));
     await click(btn('Restablecer'));
     await flush();
     expect(guardado().peso.historial.some((r) => r.kg === 77.7)).toBe(false);
@@ -379,7 +379,7 @@ describe('ajustes: compartir, importar, copia, exportar y restablecer', () => {
 
   test('nombre de usuario editable', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Tus datos');
     await type(screen.getByPlaceholderText('Escribe tu nombre'), 'Nacho');
     await click(btn('Guardar cambios'));
     await flush();
@@ -406,6 +406,7 @@ describe('guardado y datos', () => {
     expect(texto()).toMatch(/datos guardados estaban dañados/);
     await click(screen.getByTitle('Ajustes'));
     expect(screen.getByText('Copias de rescate')).toBeTruthy();
+    await click(screen.getByText('Copias de rescate'));
     expect(texto()).toMatch(/datos dañados/);
   });
 
@@ -440,22 +441,26 @@ describe('temporizador de descanso', () => {
 describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
   test('Escape (botón Atrás) cierra primero la ventana, luego Ajustes', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('📤 Compartir mi rutina'));
-    expect(screen.getByText('📤 Compartir mi rutina', { selector: 'div' })).toBeTruthy();
+    await ajustes('Compartir y copias');
+    await click(screen.getByText('Compartir mi rutina'));
+    expect(screen.getByText('Compartir mi rutina', { selector: 'div' })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
     expect(screen.queryByText('Generar código')).toBeNull(); // se cerró la ventana
-    expect(screen.getByText('Ajustes')).toBeTruthy(); // seguimos en Ajustes
+    expect(screen.getByText('Compartir y copias')).toBeTruthy(); // seguimos en la sección
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
-    expect(screen.queryByText('⚙️ Ajustes')).toBeNull(); // volvió a la pantalla principal
+    expect(screen.getByText('Tus datos')).toBeTruthy(); // y luego en el índice de Ajustes
+    fireEvent.keyDown(window, { key: 'Escape' }); await tick();
+    expect(screen.queryByTestId('ajustes')).toBeNull(); // volvió a la pantalla principal
     expect(screen.getByText('Pierna A')).toBeTruthy();
+    // sin ventanas abiertas, Atrás lleva a Hoy; y en Hoy ya no queda nada: la app se cierra
+    while (document.querySelector('nav button[aria-current="page"]').textContent !== 'Hoy') { fireEvent.keyDown(window, { key: 'Escape' }); await tick(); }
     expect(A.backStackSize()).toBe(0);
   });
 
   test('Escape cierra un diálogo de confirmación antes que la ventana de debajo', async () => {
     await montar();
     await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('🗑️ Restablecer todos los datos'));
+    await click(screen.getByText('Restablecer todos los datos'));
     expect(screen.getByText('¿Restablecer todo?')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' }); await tick();
     expect(screen.queryByText('¿Restablecer todo?')).toBeNull();
@@ -464,12 +469,12 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
 
   test('importar rutina pegando el CSV de la plantilla', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('📊 Importar rutina desde Excel o CSV'));
+    await ajustes('Compartir y copias');
+    await click(screen.getByText('Importar rutina desde Excel o CSV'));
     expect(screen.getByTestId('plantilla-csv').textContent).toContain('Dia;Equipo;Ejercicio');
     await type(screen.getByPlaceholderText(/Dia;Equipo;Ejercicio/), A.PLANTILLA_CSV);
     await click(btn('Comprobar CSV pegado'));
-    expect(texto()).toContain('✅ Rutina leída: 2 días, 4 ejercicios y 6 series');
+    expect(texto()).toContain('Rutina leída: 2 días, 4 ejercicios y 6 series');
     await click(btn('Importar…'));
     await click(btn('Importar'));
     expect(texto()).toContain('Importación completada ✓');
@@ -485,7 +490,7 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
       await montar();
       await desbloquear();
       await click(screen.getByText('Gemelo de pie'));
-      await click(screen.getByText('🖼️ Galería'));
+      await click(screen.getByText('Galería'));
       expect(JSON.parse(localStorage.getItem(A.FOTOS_KEY)).gemelo).toBe('data:image/jpeg;base64,/9j/AAAA');
       expect(document.querySelector('img[src="data:image/jpeg;base64,/9j/AAAA"]')).toBeTruthy();
       await click(screen.getByText('Quitar foto'));
@@ -495,7 +500,7 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
 
   test('mantener pantalla encendida se guarda en los datos', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Pantalla y avisos');
     await click(screen.getByText('Mantener la pantalla encendida mientras uses la app'));
     await flush();
     expect(guardado().preferencias.pantallaEncendida).toBe(true);
@@ -516,8 +521,8 @@ describe('fase 2: botón atrás, importar CSV, fotos y ajustes', () => {
       await tab('Progreso');
       await type(screen.getAllByPlaceholderText('kg')[0], '81,2');
       await click(screen.getByText('Registrar peso de hoy'));
-      await click(screen.getByTitle('Ajustes'));
-      fireEvent.click(screen.getByText('🎁 Crear defaultData.json'));
+      await ajustes('Rutina para tus amigos');
+      fireEvent.click(screen.getByText('Crear defaultData.json'));
       await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
       expect(llamadas[0].name).toBe('defaultData.json');
       const obj = JSON.parse(llamadas[0].content);

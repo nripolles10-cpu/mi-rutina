@@ -1,22 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Chip, DescansoPicker, Label, MiniBtn, NumField, TextField, useGym } from '../components/ui.jsx';
-import { DESCANSO_APROX_DEFECTO, DESCANSO_CALENTAMIENTO_DEFECTO, DESCANSO_LADOS_DEFECTO, DESCANSO_SERIES_DEFECTO, textoDescanso } from '../utils/descanso.js';
+import { Banner, Card, Chip, DescansoPicker, Label, MiniBtn, NumField, TextField, useGym } from '../components/ui.jsx';
+import { DESCANSO_APROX_DEFECTO, DESCANSO_CALENTAMIENTO_DEFECTO, DESCANSO_LADOS_DEFECTO, DESCANSO_SERIES_DEFECTO, minutosDelDia, textoDescanso } from '../utils/descanso.js';
 import { CATS, CAT_IDS, SET_TYPES, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, fmtDateShort, parseNum, ymd } from '../utils/format.js';
 import { DIAS_CORTOS, DIAS_LARGOS } from '../utils/cardio.js';
-import { computeScore, effectiveCount, ensureStruct, latestSerie1 } from '../utils/training.js';
+import { computeScore, effectiveCount, ensureStruct, latestSerie1, serieUno } from '../utils/training.js';
 import { EntrenoVivoModal } from '../components/EntrenoVivo.jsx';
 import { HistorialEjercicioModal, SugerenciaProgresion } from '../components/HistorialEjercicio.jsx';
 import { BotonesSemana } from '../components/AutoEntreno.jsx';
+import { EjMini } from '../components/EjMini.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { imagenesMaterial } from '../data/imagenes.js';
+import { IMG_PORTADAS, imagenesMaterial, portadaDe } from '../data/imagenes.js';
 import { imagenEjercicio } from '../data/ejercicios.js';
 import { Foto } from '../components/Foto.jsx';
 import { ElegirEjercicio } from '../components/ElegirEjercicio.jsx';
 import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../utils/auto.js';
-import { TEXTO_ORIGEN, indicePrincipal, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
+import { TEXTO_ORIGEN, indicePrincipal, pasoDe, pesoReps, rangoDe, saltoDe, sugerenciaProgresion } from '../utils/progresion.js';
 import { estadoRegistroHoy, semanaDescarga, serieAzul, pesoAzul } from '../utils/entreno.js';
 import { ladoInicioDe, pasosUnilateral } from '../utils/lados.js';
 
@@ -113,14 +114,14 @@ export function AlternoPicker({ day, id }) {
         <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.5 }}>
           Alterna con <b style={{ color: T.text }}>{otro ? otro.name : '…'}</b>. Toca las dos pestañas de arriba del bloque para elegir cuál haces esta semana. Cada uno guarda sus propias series, pesos, objetivo y comentarios.
         </div>
-        <button onClick={separar} className="font-body btn btn-ghost" style={{ marginTop: 8, padding: '8px 12px', fontSize: 13 }}>✂️ Separar (dejarlos como dos ejercicios)</button>
+        <button onClick={separar} className="font-body btn btn-ghost" style={{ marginTop: 8, padding: '8px 12px', fontSize: 13 }}>Separar (dejarlos como dos ejercicios)</button>
       </div>
     );
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <button onClick={() => setEligiendo(true)} className="font-body btn btn-ghost" style={{ padding: '9px 12px', fontSize: 13.5 }}>➕ Crear un ejercicio alterno</button>
+      <button onClick={() => setEligiendo(true)} className="font-body btn btn-ghost" style={{ padding: '9px 12px', fontSize: 13.5 }}><Icono n="unir" size={17} />Crear un ejercicio alterno</button>
       {eligiendo && <ElegirEjercicio titulo="Ejercicio alterno" boton="Añadir alterno" dayId={day.id} catInicial={state.exercises[id] ? state.exercises[id].cat : undefined} onElegir={(e) => { setPend({ idsAntes: day.ids.slice() }); anadirDeCatalogo(day.id, e); setEligiendo(false); }} onClose={() => setEligiendo(false)} />}
     </div>
   );
@@ -138,7 +139,7 @@ export function AlternoCard({ day, par }) {
   return (
     <div className="card" style={{ marginBottom: 12, padding: 0, overflow: 'hidden' }}>
       <div style={{ padding: '12px 12px 10px' }}>
-        <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 8 }}>🔁 Alternas cada semana · toca para elegir cuál toca esta semana</div>
+        <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 8 }}>Alternas cada semana. Toca el que haces esta.</div>
         <div style={{ display: 'flex', gap: 8 }}>
           {[par.a, par.b].map((id) => {
             const e = ex[id];
@@ -151,7 +152,7 @@ export function AlternoCard({ day, par }) {
                 boxShadow: on ? '0 0 14px ' + c + '40' : 'none',
               }}>
                 <div style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 13, lineHeight: 1.25 }}>{e.name}</div>
-                <div style={{ color: on ? c : T.muted, fontSize: 12.5, marginTop: 2, fontWeight: on ? 700 : 500 }}>{catInfo(CATS, e.cat).label}{on ? ' · esta semana' : ''}</div>
+                <div style={{ color: on ? c : T.muted, fontSize: 13, marginTop: 2, fontWeight: on ? 700 : 500 }}>{catInfo(CATS, e.cat).label}{on ? ' · esta semana' : ''}</div>
               </button>
             );
           })}
@@ -172,7 +173,7 @@ export function SetTypeSelect({ value, onChange }) {
     <select value={value} onChange={(e) => onChange(e.target.value)} className="font-body set-select"
       style={{ borderColor: t.color + 'AA', color: '#FFFFFF', background: t.color + '26' }}>
       {Object.keys(SET_TYPES).map((k) => (
-        <option key={k} value={k} style={{ background: '#13221F', color: '#F4F8F6' }}>{SET_TYPES[k].emoji} {SET_TYPES[k].label}</option>
+        <option key={k} value={k} style={{ background: '#13221F', color: '#F4F8F6' }}>{SET_TYPES[k].label}</option>
       ))}
     </select>
   );
@@ -244,7 +245,7 @@ export function SetRow({ s, idx, onPatch, onRemove, canRemove, editMode, azul = 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             {tandas.map((r, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                <span className="font-body" style={{ color: T.dim, fontSize: 12 }}>Tanda {i + 1}</span>
+                <span className="font-body" style={{ color: T.dim, fontSize: 13 }}>Tanda {i + 1}</span>
                 <NumField forceEditable value={r} onChange={(v) => onPatch({ tandas: tandas.map((x, k) => (k === i ? v : x)) })} placeholder="reps" w={54} azul={azul} onBlur={onConfirm} />
               </div>
             ))}
@@ -264,8 +265,8 @@ export function SetRow({ s, idx, onPatch, onRemove, canRemove, editMode, azul = 
             </div>
           ))}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button disabled={drops.length <= 2} onClick={() => onPatch({ drops: drops.slice(0, -1) })} className="font-body btn btn-ghost" style={{ flex: 1, padding: '8px', fontSize: 13 }}>➖ Quitar descenso</button>
-            <button disabled={drops.length >= 8} onClick={() => onPatch({ drops: drops.concat([{ weight: null, reps: null }]) })} className="font-body btn btn-ghost" style={{ flex: 1, padding: '8px', fontSize: 13 }}>➕ Añadir descenso</button>
+            <button disabled={drops.length <= 2} onClick={() => onPatch({ drops: drops.slice(0, -1) })} className="font-body btn btn-ghost" style={{ flex: 1, padding: '8px', fontSize: 13 }}><Icono n="restar" size={16} />Quitar descenso</button>
+            <button disabled={drops.length >= 8} onClick={() => onPatch({ drops: drops.concat([{ weight: null, reps: null }]) })} className="font-body btn btn-ghost" style={{ flex: 1, padding: '8px', fontSize: 13 }}><Icono n="sumar" size={16} />Añadir descenso</button>
           </div>
         </div>
       )}
@@ -306,8 +307,8 @@ export function RapidosDescanso({ valor, opciones, onChange, conGeneral = null, 
 // Bloque con número y título para ordenar la edición del ejercicio por partes
 function Seccion({ num, titulo, children }) {
   return (
-    <div style={{ padding: 12, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--caja2)' }}>
-      <div className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 8, color: T.text, fontWeight: 700, fontSize: 13, marginBottom: 10 }}>
+    <div style={{ padding: 12, borderRadius: 18, background: 'rgba(0,0,0,0.24)' }}>
+      <div className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 8, color: T.text, fontWeight: 700, fontSize: 15, marginBottom: 10 }}>
         {num && <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'rgba(var(--ac-rgb),0.22)', border: '1px solid ' + T.cyan, color: T.cyan, fontSize: 13, fontWeight: 700 }}>{num}</span>}
         <span>{titulo}</span>
       </div>
@@ -317,13 +318,13 @@ function Seccion({ num, titulo, children }) {
 }
 
 // Botón grande bilateral / unilateral (la "casilla" de cada ejercicio)
-function LadoBoton({ activo, onClick, emoji, titulo, texto }) {
+function LadoBoton({ activo, onClick, titulo, texto }) {
   return (
     <button type="button" role="radio" aria-checked={activo} onClick={onClick} className="font-body"
       style={{ padding: '12px 10px', borderRadius: 14, cursor: 'pointer', textAlign: 'left', minHeight: 66, color: T.text,
         border: '2px solid ' + (activo ? T.cyan : 'var(--line2)'),
         background: activo ? 'rgba(var(--ac-rgb),0.2)' : 'var(--caja2)' }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>{emoji} {titulo}{activo ? ' ✓' : ''}</div>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>{titulo}{activo ? ' ✓' : ''}</div>
       <div style={{ color: T.muted, fontSize: 13, marginTop: 3, lineHeight: 1.35 }}>{texto}</div>
     </button>
   );
@@ -369,7 +370,7 @@ function EstadoHoy({ id, dayId, est, mc }) {
     return (
       <div style={{ marginTop: 14 }}>
         <button onClick={() => saveEntry(id)} disabled={off} className="font-body btn" style={{ width: '100%', background: off ? 'var(--caja2)' : mc, color: off ? T.muted : '#06201B' }}>
-          {est.yaGuardado ? '✅ Guardado hoy · cambia algo para volver a guardar' : est.listo ? '💾 Guardar registro de hoy' : '💾 Guardar (faltan ' + est.pendientes.length + (est.pendientes.length === 1 ? ' serie' : ' series') + ' en azul)'}
+          {est.yaGuardado ? 'Guardado hoy. Cambia algo para volver a guardar' : est.listo ? 'Guardar registro de hoy' : 'Guardar (faltan ' + est.pendientes.length + (est.pendientes.length === 1 ? ' serie' : ' series') + ' en azul)'}
         </button>
         {!est.listo && <button onClick={() => ex.currentSets.forEach((_, i) => confirmarSerie(id, i))} className="btn btn-ghost" style={{ width: '100%', marginTop: 8 }}>Igual que siempre: marcar todas</button>}
       </div>
@@ -451,23 +452,22 @@ export function ExerciseCard({ id, dayId, embedded }) {
   const prevLast = hist.length > 1 ? hist[hist.length - 2] : null;
   let trend = null;
   if (last && prevLast) {
-    const a = computeScore(last.sets && last.sets[0]);
-    const b = computeScore(prevLast.sets && prevLast.sets[0]);
+    const a = computeScore(serieUno(last.sets));
+    const b = computeScore(serieUno(prevLast.sets));
     if (a > 0 && b > 0) trend = a > b ? 'up' : a < b ? 'down' : 'same';
   }
   const foto = fotos && fotos[id] ? Native.photoSrc(fotos[id]) : null;
   const imagen = foto || imagenEjercicio(id, ex);
   const mc = catInfo(CATS, ex.cat).color; // cada músculo tiene su color; todos los ejercicios del mismo músculo comparten color
   const etq = { fontSize: 13, fontWeight: 650, padding: '4px 9px', borderRadius: 9, background: 'var(--caja2)', color: T.muted, lineHeight: 1.3 };
+  const etqI = { ...etq, display: 'inline-flex', alignItems: 'center', gap: 5 };
   const nSeries = (ex.currentSets || []).length;
   const enAzul = nSeries - est.pendientes.length;
   const reg = registroDe(ex, hoyK);
   const ref = pesoReps(ex.currentSets[indicePrincipal(ex.currentSets)]);
   const sug = reg ? null : sugerenciaProgresion(ex);
   const efectivas = ex.currentSets.reduce((a, x) => a + effectiveCount(x), 0);
-  const saltoReal = saltoDe(ex, ref.peso || 0);
-  // El + de peso va de placa en placa si tu máquina es de placas o si has fijado un salto; si no, de 2,5 en 2,5
-  const paso = (ex.prog && ex.prog.inc) || (saltoReal !== Math.max((ref.peso || 0) < 20 ? 1 : 1.25, (ref.peso || 0) * 0.025) ? saltoReal : (ref.peso || 0) < 20 ? 1 : 2.5);
+  const paso = pasoDe(ex);
 
   const setSet = (idx, patch) => {
     const cur = ex.currentSets[idx];
@@ -524,9 +524,9 @@ export function ExerciseCard({ id, dayId, embedded }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 16.5, lineHeight: 1.25, letterSpacing: '-0.01em' }}>
             {ex.name}{(trend === 'up' || trend === 'down' || ex.comentario) && '\u00A0'}
-            {trend === 'up' && <span title="Mejorando">📈</span>}
-            {trend === 'down' && <span title="Ha bajado">📉</span>}
-            {ex.comentario ? <span title="Tiene comentarios" style={{ fontSize: 13 }}>📝</span> : null}
+            {trend === 'up' && <span title="Mejorando" style={{ color: '#5EE6A5', display: 'inline-flex', verticalAlign: '-3px', marginLeft: 6 }}><Icono n="subir" size={17} grosor={2.4} /></span>}
+            {trend === 'down' && <span title="Ha bajado" style={{ color: '#F5B54A', display: 'inline-flex', verticalAlign: '-3px', marginLeft: 6 }}><Icono n="subir" size={17} grosor={2.4} style={{ transform: 'rotate(180deg)' }} /></span>}
+            {ex.comentario ? <span title="Tiene comentarios" style={{ color: T.muted, display: 'inline-flex', verticalAlign: '-3px', marginLeft: 6 }}><Icono n="nota" size={16} /></span> : null}
           </div>
           <div className="font-body num" style={{ color: T.muted, fontSize: 14, marginTop: 3, lineHeight: 1.35 }}>
             {ref.peso !== null ? <b style={{ color: T.text, fontWeight: 650 }}>{fmt(ref.peso, 2)} kg{ref.reps !== null ? ' × ' + ref.reps : ''}</b> : 'Sin peso'}, {fmt(efectivas, 1)} {efectivas === 1 ? 'serie' : 'series'} de <span style={{ color: mc }}>{catInfo(CATS, ex.cat).label}</span>
@@ -538,11 +538,11 @@ export function ExerciseCard({ id, dayId, embedded }) {
             {sug && sug.tipo === 'bajar' && sug.peso !== null && <span className="font-body num" style={{ ...etq, color: '#F5B54A', background: 'rgba(245,181,74,0.14)' }}>↓ Prueba con {fmt(sug.peso, 2)} kg</span>}
             {editMode
               ? <span role="button" tabIndex={0} title="Cambiar entre bilateral y unilateral" onClick={(e) => { e.stopPropagation(); cambiarLado(uni ? 'bilateral' : 'unilateral'); }}
-                  className="font-body" style={{ ...etq, cursor: 'pointer', color: T.cyan }}>{uni ? '🦵 Unilateral' : '⚖️ Bilateral'} ⇄</span>
-              : uni && <span className="font-body" style={etq}>🦵 Unilateral</span>}
-            {record !== null && <span className="font-body num" title="Peso de la serie 1 en tu último registro" style={etq}>🏆 {fmt(record, 2)} kg</span>}
-            {ex.objetivo && <span className="font-body" title="Tu objetivo" style={etq}>🎯 {ex.objetivo.text}</span>}
-            {ex.marcaAntigua && <span className="font-body" style={etq}>↩️ {ex.marcaAntigua.text}</span>}
+                  className="font-body" style={{ ...etq, cursor: 'pointer', color: T.cyan, minHeight: 40, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', padding: '4px 12px' }}>{uni ? 'Unilateral' : 'Bilateral'} ⇄</span>
+              : uni && <span className="font-body" style={etq}>Un lado cada vez</span>}
+            {record !== null && <span className="font-body num" title="Peso de la serie 1 en tu último registro" style={etqI}><Icono n="trofeo" size={14} />{fmt(record, 2)} kg</span>}
+            {ex.objetivo && <span className="font-body" title="Tu objetivo" style={etqI}><Icono n="diana" size={14} />{ex.objetivo.text}</span>}
+            {ex.marcaAntigua && <span className="font-body" title="Marca antigua a recuperar" style={etqI}><Icono n="copiar" size={14} />{ex.marcaAntigua.text}</span>}
           </div>
         </div>
         <span style={{ color: T.muted, flexShrink: 0, display: 'inline-flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><Icono n="abajo" size={20} /></span>
@@ -554,8 +554,8 @@ export function ExerciseCard({ id, dayId, embedded }) {
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Seccion num="1" titulo="Tipo: bilateral o unilateral">
                 <div role="radiogroup" aria-label="Bilateral o unilateral" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <LadoBoton activo={!uni} onClick={() => cambiarLado('bilateral')} emoji="⚖️" titulo="Bilateral" texto="Los dos lados a la vez, como siempre" />
-                  <LadoBoton activo={uni} onClick={() => cambiarLado('unilateral')} emoji="🦵" titulo="Unilateral" texto="Un lado, descanso y el otro lado" />
+                  <LadoBoton activo={!uni} onClick={() => cambiarLado('bilateral')} titulo="Bilateral" texto="Los dos lados a la vez, como siempre" />
+                  <LadoBoton activo={uni} onClick={() => cambiarLado('unilateral')} titulo="Unilateral" texto="Un lado, descanso y el otro lado" />
                 </div>
                 {uni && (
                   <div style={{ marginTop: 12 }}>
@@ -617,7 +617,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
                       return (
                         <button key={i} type="button" disabled={actual} aria-current={actual ? 'step' : undefined} onClick={() => moverA(i)}
                           title={'Pasar a la posición ' + (i + 1)} className="font-body"
-                          style={{ padding: '6px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: actual ? 'default' : 'pointer', color: actual ? '#06201B' : T.text,
+                          style={{ padding: '8px 13px', minHeight: 40, borderRadius: 13, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: actual ? 'default' : 'pointer', color: actual ? '#06201B' : T.text,
                             border: '1.5px solid ' + (actual ? T.cyan : 'var(--line2)'), background: actual ? T.cyan : 'var(--caja2)' }}>
                           {i + 1}. {nombreBloque(b)}
                         </button>
@@ -639,7 +639,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
           <div style={{ marginTop: 14 }}>
             {editMode && (
               <div className="font-body" style={{ color: T.muted, fontSize: 13, lineHeight: 1.45, marginBottom: 10, padding: '8px 10px', borderRadius: 10, background: 'var(--caja2)' }}>
-                Cuentan como serie efectiva: 🔥 Top Set, 📐 Back-off, ⚡ Rest-Pause y 🔻 Dropset. No cuentan: 🌡️ Calentamiento y 🪜 Aproximación.
+                Cuentan como serie efectiva: Top Set, Back-off, Rest-Pause y Dropset. No cuentan: Calentamiento y Aproximación.
               </div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -652,7 +652,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
             </div>
             {editMode && (
               <button disabled={ex.currentSets.length >= 8} onClick={() => addSerie(id)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, padding: '9px', fontSize: 13.5 }}>
-                ➕ Añadir serie
+                <Icono n="sumar" size={17} />Añadir serie
               </button>
             )}
           </div>
@@ -661,7 +661,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
           <SugerenciaProgresion id={id} />
 
           <div style={{ marginTop: 16 }}>
-            <Label>📝 Comentarios / técnica</Label>
+            <Label>Comentarios / técnica</Label>
             <TextField forceEditable multiline value={ex.comentario || ''} onChange={(v) => updateExercise(id, { comentario: v }, 'ex:' + id + ':com')}
               placeholder="Técnica, ajustes de la máquina, sensaciones… Si pones «8-12 reps» o «no subir», lo tengo en cuenta." />
           </div>
@@ -675,14 +675,14 @@ export function ExerciseCard({ id, dayId, embedded }) {
           </button>
           {(mas || editMode) && (
             <div>
-              <Label>🎯 Objetivo</Label>
+              <Label>Objetivo</Label>
               <TextField value={ex.objetivo ? ex.objetivo.text : ''} forceEditable placeholder="Pon tu próximo objetivo (ej. 120 kg)"
                 onChange={(v) => updateExercise(id, { objetivo: v ? { ...(ex.objetivo || {}), text: v, value: parseNum(v), sugerido: false } : null }, 'ex:' + id + ':obj')} />
               <button onClick={() => suggestObjetivo(id)} className="font-body btn btn-ghost" style={{ marginTop: 6 }}>
-                🧮 Sugerir objetivo (+12,5% de tu marca actual)
+                Sugerir objetivo (+12,5% de tu marca actual)
               </button>
               <div style={{ marginTop: 14 }}>
-                <Label>↩️ Marca antigua a recuperar</Label>
+                <Label>Marca antigua a recuperar</Label>
                 <TextField value={ex.marcaAntigua ? ex.marcaAntigua.text : ''} forceEditable placeholder="ej. 230 kg"
                   onChange={(v) => updateExercise(id, { marcaAntigua: v ? { ...(ex.marcaAntigua || {}), text: v, value: parseNum(v) } : null }, 'ex:' + id + ':marca')} />
               </div>
@@ -695,28 +695,28 @@ export function ExerciseCard({ id, dayId, embedded }) {
 
           {editMode && (
             <div style={{ marginTop: 12 }}>
-              <Label>📷 Foto del ejercicio</Label>
+              <Label>Foto del ejercicio</Label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button disabled={fotoOcupada} onClick={() => onPickPhoto('camara')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>📷 Cámara</button>
-                <button disabled={fotoOcupada} onClick={() => onPickPhoto('galeria')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>🖼️ Galería</button>
+                <button disabled={fotoOcupada} onClick={() => onPickPhoto('camara')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}><Icono n="camara" size={17} />Cámara</button>
+                <button disabled={fotoOcupada} onClick={() => onPickPhoto('galeria')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>Galería</button>
                 {foto && <button disabled={fotoOcupada} onClick={() => delFoto(id)} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>Quitar foto</button>}
               </div>
             </div>
           )}
           {editMode && dayId && (
             <button onClick={() => setCambiando(true)} className="font-body btn btn-ghost" style={{ marginTop: 16, width: '100%', fontSize: 13.5 }}>
-              🔄 Cambiar por otro ejercicio
+              <Icono n="copiar" size={17} />Cambiar por otro ejercicio
             </button>
           )}
           {cambiando && <ElegirEjercicio titulo={'Cambiar ' + ex.name} boton="Cambiar por este" dayId={dayId} catInicial={ex.cat} onElegir={(e) => { setCambiando(false); cambiarPorOtro(dayId, id, e); }} onClose={() => setCambiando(false)} />}
           {editMode && dayId && (
             <button onClick={() => duplicarEjercicio(dayId, id)} className="font-body btn btn-ghost" style={{ marginTop: 8, width: '100%', fontSize: 13.5 }}>
-              ⧉ Duplicar este ejercicio (sin su historial)
+              Duplicar este ejercicio (sin su historial)
             </button>
           )}
           {editMode && dayId && (
             <button onClick={askRemove} className="font-body btn btn-danger" style={{ marginTop: 8, width: '100%', fontSize: 13.5 }}>
-              🗑️ Quitar este ejercicio del día
+              <Icono n="papelera" size={17} />Quitar este ejercicio del día
             </button>
           )}
         </div>
@@ -735,7 +735,7 @@ export function AddExerciseForm({ dayId }) {
   return (
     <>
       <button onClick={() => setOpen(true)} className="font-body btn btn-ghost" style={{ width: '100%', padding: '13px', borderRadius: 14 }}>
-        ➕ Añadir ejercicio a este día
+        <Icono n="sumar" size={19} />Añadir ejercicio a este día
       </button>
       {open && <ElegirEjercicio titulo="Añadir ejercicio" boton="Añadir ejercicio" dayId={dayId} onElegir={(e) => { anadirDeCatalogo(dayId, e); setOpen(false); }} onClose={() => setOpen(false)} />}
     </>
@@ -751,7 +751,7 @@ export function AddDayForm() {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)} className="font-body btn btn-ghost" style={{ width: '100%', padding: '13px', borderRadius: 14, marginTop: 10 }}>
-        📅 Crear un día nuevo de rutina
+        <Icono n="semana" size={19} />Crear un día nuevo de rutina
       </button>
     );
   }
@@ -759,7 +759,7 @@ export function AddDayForm() {
     <Card style={{ marginTop: 10 }}>
       <Label>Nombre del día</Label>
       <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="ej. Brazo y hombro" className="font-body inp" style={{ marginBottom: 12, fontSize: 13 }} />
-      <Label>🎒 Lo que llevo ese día (opcional)</Label>
+      <Label>Lo que llevo ese día (opcional)</Label>
       <input type="text" value={equipo} onChange={(e) => setEquipo(e.target.value)} placeholder="ej. Muñequeras, straps y cinturón" className="font-body inp" style={{ marginBottom: 14, fontSize: 13 }} />
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => setOpen(false)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Cancelar</button>
@@ -775,9 +775,10 @@ export function AvisoDescarga() {
   const d = semanaDescarga(state.preferencias && state.preferencias.descarga, new Date());
   if (!d.activa || !d.es) return null;
   return (
-    <div data-testid="aviso-descarga" className="font-body" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(56,189,248,0.10)', border: '1px solid rgba(56,189,248,0.4)', color: '#BAE6FD', fontSize: 13.5, lineHeight: 1.5 }}>
-      🧘 <b>Semana de descarga</b> (semana {d.semanaDelCiclo} de {d.cadaSemanas}). Baja el peso un 40–50 % o haz la mitad de las series, sin llegar al fallo. Sirve para recuperarte y volver más fuerte.
-    </div>
+    <Banner testid="aviso-descarga" src={IMG_PORTADAS.descarga} alto={148} style={{ marginBottom: 12 }}>
+      <div style={{ color: '#FFFFFF', fontWeight: 780, fontSize: 21, letterSpacing: '-0.02em' }}>Semana de descarga</div>
+      <div className="font-body" style={{ color: '#DCE8E4', fontSize: 14.5, lineHeight: 1.45, marginTop: 4 }}>Semana {d.semanaDelCiclo} de {d.cadaSemanas}. Baja el peso un 40–50 % o haz la mitad de las series, sin llegar al fallo. Así te recuperas y vuelves más fuerte.</div>
+    </Banner>
   );
 }
 
@@ -807,7 +808,7 @@ export function DiasLista({ onAbrir }) {
   if (!days.length) {
     return (
       <div>
-        <Card><p className="font-body" style={{ color: T.muted, fontSize: 13, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>No tienes ningún día de rutina. {editMode ? 'Crea el primero aquí abajo.' : 'Abre el candado 🔒 de arriba para crear uno.'}</p></Card>
+        <Card><p className="font-body" style={{ color: T.muted, fontSize: 13, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>No tienes ningún día de rutina. {editMode ? 'Crea el primero aquí abajo.' : 'Abre el candado de arriba para crear uno.'}</p></Card>
         {editMode && <AddDayForm />}
       </div>
     );
@@ -850,6 +851,12 @@ export function DiasLista({ onAbrir }) {
               </div>
               <span style={{ color: T.muted, display: 'inline-flex' }}><Icono n="chevron" size={20} /></span>
             </div>
+            {ids.length > 0 && (
+              <div aria-hidden="true" style={{ display: 'flex', gap: 6, marginTop: 14 }}>
+                {ids.slice(0, ids.length > 6 ? 5 : 6).map((id) => <EjMini key={id} id={id} size={48} radio={14} style={{ flex: '0 1 48px', minWidth: 0 }} />)}
+                {ids.length > 6 && <span className="num" style={{ flex: '0 1 48px', height: 48, borderRadius: 14, background: 'var(--caja2)', color: T.muted, fontWeight: 700, fontSize: 14.5, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>+{ids.length - 5}</span>}
+              </div>
+            )}
             {(cats.length > 0 || suben > 0) && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
                 {suben > 0 && <span className="num" style={{ fontSize: 13, fontWeight: 650, padding: '4px 9px', borderRadius: 9, color: '#5EE6A5', background: 'rgba(94,230,165,0.14)' }}>↑ {suben} {suben === 1 ? 'peso sube' : 'pesos suben'}</span>}
@@ -882,9 +889,9 @@ function DescansosLinea() {
     { clave: 'descansoLados', titulo: 'Entre lados', sub: 'Ejercicios unilaterales: un lado y luego el otro', valor: lados },
   ];
   return (
-    <Card style={{ marginBottom: 12, padding: abierto ? 12 : '10px 12px' }}>
+    <Card style={{ marginBottom: 12, padding: abierto ? 12 : '2px 14px' }}>
       <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} data-testid="descansos-linea" className="font-body"
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, background: 'transparent', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: T.text }}>
+        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, background: 'transparent', border: 0, padding: 0, minHeight: 44, cursor: 'pointer', textAlign: 'left', color: T.text }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 }}><span style={{ color: T.cyan, display: 'inline-flex' }}><Icono n="reloj" size={20} /></span><span>Descansos: <b>{textoDescanso(series)}</b></span></span>
         <span style={{ color: T.cyan, fontSize: 14.5, fontWeight: 700, flexShrink: 0 }}>{abierto ? 'Cerrar' : 'Cambiar'}</span>
       </button>
@@ -895,7 +902,7 @@ function DescansosLinea() {
             <div key={f.clave} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: '1px solid var(--line)' }}>
               <div style={{ minWidth: 0 }}>
                 <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{f.titulo}</div>
-                <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>{f.sub}</div>
+                <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>{f.sub}</div>
               </div>
               <DescansoPicker value={f.valor} onChange={(v) => setPreferencia({ [f.clave]: v })} />
             </div>
@@ -917,7 +924,7 @@ function TerminarEntreno({ day }) {
   const hecho = (state.entrenosHechos || {})[hoyK] === day.id;
   if (!ids.length) return null;
   if (hecho && sinGuardar.length === 0) {
-    return <div data-testid="entreno-terminado" className="font-body" style={{ marginTop: 14, padding: 13, borderRadius: 16, textAlign: 'center', background: 'rgba(94,230,165,0.14)', color: '#5EE6A5', fontWeight: 700, fontSize: 15.5 }}>✓ Entreno de hoy terminado</div>;
+    return <div data-testid="entreno-terminado" className="font-body" style={{ marginTop: 14, padding: 13, borderRadius: 16, textAlign: 'center', background: 'rgba(94,230,165,0.14)', color: '#5EE6A5', fontWeight: 700, fontSize: 15.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="check" size={20} grosor={2.6} />Entreno de hoy terminado</div>;
   }
   const auto = autoDe(state).activo;
   if (auto && !hecho && !sinGuardar.some((id) => tocadoHoy(state.exercises[id], hoyK)) && sinGuardar.length === ids.length) {
@@ -968,43 +975,52 @@ export function RutinaTab({ onVolver }) {
   if (!day) {
     return (
       <div className="rutina-scope">
-        <Card><p className="font-body" style={{ color: T.muted, fontSize: 13, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>No tienes ningún día de rutina. {editMode ? 'Crea el primero aquí abajo.' : 'Abre el candado 🔒 de arriba para crear uno.'}</p></Card>
+        <Card><p className="font-body" style={{ color: T.muted, fontSize: 13, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>No tienes ningún día de rutina. {editMode ? 'Crea el primero aquí abajo.' : 'Abre el candado de arriba para crear uno.'}</p></Card>
         {editMode && <AddDayForm />}
       </div>
     );
   }
 
+  const idsActivos = idsActivosDelDia(day, state.exercises);
+  const seriesDia = idsActivos.reduce((a, id) => a + (state.exercises[id].currentSets || []).reduce((b, x) => b + effectiveCount(x), 0), 0);
+  const minutos = minutosDelDia(idsActivos.map((id) => state.exercises[id]), state.preferencias);
+
   return (
     <div className="rutina-scope">
       {onVolver && (
-        <button onClick={onVolver} data-testid="volver-dias" className="font-body" style={{ background: 'transparent', border: 0, color: T.cyan, fontWeight: 700, fontSize: 15, padding: '4px 0 12px', cursor: 'pointer' }}>‹ Todos los días</button>
+        <button onClick={onVolver} data-testid="volver-dias" className="font-body" style={{ background: 'transparent', border: 0, color: T.cyan, fontWeight: 700, fontSize: 15, padding: '4px 0 12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icono n="chevron" size={18} grosor={2.3} style={{ transform: 'rotate(180deg)' }} />Todos los días</button>
       )}
 
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, userSelect: 'none', gap: 8 }}>
-          <button onClick={() => goTo(-1)} className="font-body arrow-btn">‹</button>
-          {editMode ? (
-            <input value={day.label} onChange={(e) => updateDay(day.id, { label: e.target.value }, 'day:' + day.id + ':label')} className="font-display inp"
-              style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', textAlign: 'center', flex: 1, minWidth: 0, padding: '5px 8px' }} />
-          ) : (
-            <div className="font-display" style={{ fontSize: 25, fontWeight: 780, letterSpacing: '-0.025em', lineHeight: 1.1, textAlign: 'center', textWrap: 'balance', flex: 1, color: '#FFFFFF' }}>{day.label}</div>
-          )}
-          <button onClick={() => goTo(1)} className="font-body arrow-btn">›</button>
-        </div>
-
-        <div className="font-body" data-testid="dia-subtitulo" style={{ textAlign: 'center', color: day.semana ? T.cyan : T.dim, fontSize: 14.5, fontWeight: 650 }}>
-          {day.semana ? mayus(DIAS_LARGOS[day.semana - 1]) : 'Sin día asignado'}
-          {day.semana === semanaDeHoy() && ', hoy'}
-        </div>
+        <Banner src={portadaDe(idsActivos.map((id) => state.exercises[id].cat))} alto={150} style={{ marginBottom: 10 }}>
+          <div className="font-body" data-testid="dia-subtitulo" style={{ color: day.semana ? 'var(--ac-claro)' : 'rgba(255,255,255,0.8)', fontSize: 14.5, fontWeight: 700 }}>
+            {day.semana ? mayus(DIAS_LARGOS[day.semana - 1]) : 'Sin día asignado'}
+            {day.semana === semanaDeHoy() && ', hoy'}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+            {editMode ? (
+              <input value={day.label} aria-label="Nombre del día" onChange={(e) => updateDay(day.id, { label: e.target.value }, 'day:' + day.id + ':label')} className="font-display inp"
+                style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.01em', flex: 1, minWidth: 0, padding: '6px 10px', marginTop: 6 }} />
+            ) : (
+              <div className="font-display" style={{ fontSize: 27, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.08, textWrap: 'balance', flex: 1, minWidth: 0, color: '#FFFFFF', marginTop: 2 }}>{day.label}</div>
+            )}
+            {days.length > 1 && (
+              <span style={{ display: 'inline-flex', gap: 6, flexShrink: 0 }}>
+                {[[-1, 'Día anterior'], [1, 'Día siguiente']].map(([d, t]) => <button key={d} type="button" onClick={() => goTo(d)} aria-label={t} style={{ width: 40, height: 40, borderRadius: 14, border: 0, background: 'rgba(11,22,21,0.6)', color: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icono n="chevron" size={19} grosor={2.3} style={{ transform: d < 0 ? 'rotate(180deg)' : 'none' }} /></button>)}
+              </span>
+            )}
+          </div>
+          <div className="font-body num" style={{ color: 'rgba(255,255,255,0.86)', fontSize: 14, marginTop: 5 }}>{idsActivos.length} {idsActivos.length === 1 ? 'ejercicio' : 'ejercicios'}, {fmt(seriesDia, 1)} {seriesDia === 1 ? 'serie' : 'series'}{minutos ? ', unos ' + minutos + ' min' : ''}</div>
+        </Banner>
 
         {editMode && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, margin: '8px 0 2px', flexWrap: 'wrap' }}>
-            <button disabled={dayIndex === 0} onClick={() => moveDay(day.id, -1)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }}>◀ Mover antes</button>
-            <button disabled={dayIndex === days.length - 1} onClick={() => moveDay(day.id, 1)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }}>Mover después ▶</button>
+            <button disabled={dayIndex === 0} onClick={() => moveDay(day.id, -1)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }}>Mover antes</button>
+            <button disabled={dayIndex === days.length - 1} onClick={() => moveDay(day.id, 1)} className="font-body btn btn-ghost" style={{ padding: '6px 12px', fontSize: 13 }}>Mover después</button>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '8px 0 16px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '4px 0 14px', flexWrap: 'wrap' }}>
           {days.map((d, i) => (
             <span key={d.id} onClick={() => setActiveDay(d.id)} style={{
               width: i === dayIndex ? 22 : 7, height: 7, borderRadius: 999, cursor: 'pointer', transition: 'all .2s',
@@ -1018,14 +1034,14 @@ export function RutinaTab({ onVolver }) {
       {vivo && <EntrenoVivoModal dayId={vivo} onClose={() => setVivo(null)} />}
       {day.ids.length > 0 && <DescansosLinea />}
       {!editMode && day.ids.length > 0 && (
-        <button onClick={() => setVivo(day.id)} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 12, minHeight: 52, fontSize: 16 }}>▶ Empezar entreno en vivo</button>
+        <button onClick={() => setVivo(day.id)} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 12, minHeight: 54, fontSize: 16.5 }}><Icono n="play" size={20} />Empezar entreno en vivo</button>
       )}
 
       {editMode ? (
         <Card style={{ marginBottom: 14 }}>
-          <Label>🎒 Lo que llevo este día al gimnasio</Label>
+          <Label>Lo que llevo este día al gimnasio</Label>
           <TextField value={day.equipo} onChange={(v) => updateDay(day.id, { equipo: v }, 'day:' + day.id + ':equipo')} placeholder="ej. Muñequeras, straps, cinturón, banda…" />
-          <Label style={{ marginTop: 12 }}>📝 Nota del día</Label>
+          <Label style={{ marginTop: 12 }}>Nota del día</Label>
           <TextField multiline value={day.nota} onChange={(v) => updateDay(day.id, { nota: v }, 'day:' + day.id + ':nota')} placeholder="Texto libre: enfoque del día, recordatorios, lo que quieras…" />
         </Card>
       ) : (
@@ -1036,7 +1052,7 @@ export function RutinaTab({ onVolver }) {
               : <span style={{ color: '#F5B54A', display: 'inline-flex' }}><Icono n="bolsa" size={20} /></span>}<span>Llevar: {day.equipo}</span></div>
           )}
           {day.nota && (
-            <div className="font-body" style={{ color: T.text, fontSize: 14.5, marginBottom: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: '12px 14px', borderRadius: 16, background: 'var(--caja)' }}>📝 {day.nota}</div>
+            <div className="font-body" style={{ color: T.text, fontSize: 14.5, marginBottom: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: '12px 14px', borderRadius: 16, background: 'var(--caja)', display: 'flex', gap: 10 }}><Icono n="nota" size={19} style={{ color: 'var(--ac)', flexShrink: 0, marginTop: 1 }} /><span>{day.nota}</span></div>
           )}
         </>
       )}
@@ -1051,12 +1067,12 @@ export function RutinaTab({ onVolver }) {
         {editMode && <AddExerciseForm dayId={day.id} />}
         {editMode && <AddDayForm />}
         {editMode && (
-          <button onClick={() => duplicarDia(day.id)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>⧉ Duplicar este día</button>
+          <button onClick={() => duplicarDia(day.id)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>Duplicar este día</button>
         )}
         {editMode && (
           <button onClick={() => askConfirm({ title: '¿Eliminar este día?', text: 'Se eliminará "' + day.label + '" con todos sus ejercicios. No se puede deshacer, pero tienes tus copias de seguridad.', confirmLabel: 'Eliminar día', onConfirm: () => removeDay(day.id) })}
             className="font-body btn btn-danger" style={{ width: '100%', marginTop: 10, fontSize: 13.5 }}>
-            🗑️ Eliminar este día
+            <Icono n="papelera" size={17} />Eliminar este día
           </button>
         )}
       </div>

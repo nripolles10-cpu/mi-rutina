@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Card, Chip, Label, Modal, useGym } from './ui.jsx';
+import { Icono } from './Icono.jsx';
+import { imagenEjercicio } from '../data/ejercicios.js';
 import { catsDe } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, stripAcc, uid } from '../utils/format.js';
-import { IMG_OBJETOS, IMG_RECETAS } from '../data/imagenes.js';
+import { IMG_OBJETOS, IMG_RECETAS, portadaCardio } from '../data/imagenes.js';
 import { Foto } from './Foto.jsx';
 import { effNutri, entryTotals } from '../utils/health.js';
 import { recetasConLoQueTienes, sugerirParaFaltan, consejosDebiles, CARDIO_OBJETIVOS_SIN_IA, CARDIO_PRESETS, cardioPresetParaGuardar } from '../utils/sinIA.js';
@@ -29,10 +31,10 @@ export function useImagenReceta(id) {
 }
 
 // La pequeña se amplía al tocarla; la ancha va en tarjetas que ya se tocan para abrir o elegir
-export function FotoReceta({ receta, size = 52, radio = 14, ancha }) {
+export function FotoReceta({ receta, size = 52, radio = 14, ancha, llena }) {
   const src = useImagenReceta(receta.id);
-  const caja = ancha ? { width: '100%', aspectRatio: '4 / 3', display: 'block' } : { width: size, height: size, borderRadius: radio, flexShrink: 0 };
-  if (src && !ancha) return <Foto src={src} titulo={receta.nombre} lazy style={caja} />;
+  const caja = llena ? { width: '100%', height: '100%', display: 'block' } : ancha ? { width: '100%', aspectRatio: '4 / 3', display: 'block' } : { width: size, height: size, borderRadius: radio, flexShrink: 0 };
+  if (src && !ancha && !llena) return <Foto src={src} titulo={receta.nombre} lazy style={caja} />;
   if (src) return <img src={src} alt="" loading="lazy" style={{ ...caja, objectFit: 'cover' }} />;
   const n = stripAcc(receta.nombre).toLowerCase();
   const dibujo = DIBUJOS.find((x) => x[0].test(n));
@@ -61,9 +63,9 @@ export function FotoRecetaCabecera({ recetaId, nombre }) {
     <div style={{ marginBottom: 12 }}>
       {src && <Foto src={src} titulo={nombre} alt="Foto del plato" style={{ width: '100%', maxHeight: 300, borderRadius: 16, display: 'block', marginBottom: 8 }} />}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => poner('camara')} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>📷 {propia ? 'Otra foto' : 'Hacer foto de mi plato'}</button>
-        <button onClick={() => poner('galeria')} className="font-body btn btn-ghost" style={{ flex: propia ? 1 : 0.6, fontSize: 13.5 }}>🖼️ Galería</button>
-        {propia && <button onClick={() => askConfirm({ title: '¿Quitar la foto?', text: 'Se quita la foto de esta receta.', confirmLabel: 'Quitar', onConfirm: quitar })} className="font-body btn btn-danger" style={{ fontSize: 13.5, padding: '8px 10px' }} aria-label="Quitar foto">🗑️</button>}
+        <button onClick={() => poner('camara')} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>{propia ? 'Otra foto' : 'Hacer foto de mi plato'}</button>
+        <button onClick={() => poner('galeria')} className="font-body btn btn-ghost" style={{ flex: propia ? 1 : 0.6, fontSize: 13.5 }}>Galería</button>
+        {propia && <button onClick={() => askConfirm({ title: '¿Quitar la foto?', text: 'Se quita la foto de esta receta.', confirmLabel: 'Quitar', onConfirm: quitar })} className="font-body btn btn-danger" style={{ fontSize: 13.5, padding: '8px 10px' }} aria-label="Quitar foto"><Icono n="papelera" size={17} /></button>}
       </div>
     </div>
   );
@@ -97,7 +99,7 @@ export function SugerenciasFaltan({ fecha }) {
   const quedan = (k, v, u) => (v > 0 ? fmt(v, 0) + ' ' + u : '✓ cubierto');
   return (
     <Card style={{ marginBottom: 14 }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>🧩 Lo que te queda hoy</div>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>Lo que te queda hoy</div>
       <div className="font-body" style={{ ...txtPeq, marginBottom: 10 }}>
         Kcal: <b style={{ color: T.text }}>{quedan('kcal', resta.kcal, 'kcal')}</b> · Proteína: <b style={{ color: T.text }}>{quedan('p', resta.p, 'g')}</b> · Hidratos: <b style={{ color: T.text }}>{quedan('c', resta.c, 'g')}</b> · Grasas: <b style={{ color: T.text }}>{quedan('g', resta.g, 'g')}</b>
       </div>
@@ -110,10 +112,10 @@ export function SugerenciasFaltan({ fecha }) {
             <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{s.nombre} · {s.gramos} g</div>
             <div className="font-body" style={{ ...txtPeq, fontSize: 13 }}>{s.kcal} kcal · P {s.p} g · H {s.c} g · G {s.g} g</div>
           </div>
-          <button onClick={() => anadir(s)} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13, flexShrink: 0 }}>➕ Añadir</button>
+          <button onClick={() => anadir(s)} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13, flexShrink: 0 }}>Añadir</button>
         </div>
       ))}
-      {abierto && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 4 }}>Sugerencias calculadas con la tabla de alimentos de la app. Las cantidades encajan con lo que te queda, sin pasarte.</div>}
+      {abierto && <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 4 }}>Sugerencias calculadas con la tabla de alimentos de la app. Las cantidades encajan con lo que te queda, sin pasarte.</div>}
     </Card>
   );
 }
@@ -146,21 +148,37 @@ export function RecetasEnCasa({ onVer }) {
 export function ConsejosDianaCard() {
   const { state } = useGym();
   const lista = consejosDebiles(state, catsDe(state));
+  if (!lista.length) return <Card style={{ marginBottom: 14 }}><div className="font-body" style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.5 }}>Marca un músculo como <b style={{ color: '#FF8A7A' }}>punto débil</b> y aquí verás qué hacer para mejorarlo. Si lo cambias, su consejo desaparece solo.</div></Card>;
   return (
-    <Card style={{ marginBottom: 14 }}>
-      {!lista.length && <div className="font-body" style={txtPeq}>Marca arriba algún músculo como <b style={{ color: '#F43F5E' }}>Punto débil</b> y aquí verás qué hacer para mejorarlo. Si lo cambias a intermedio o fuerte, su consejo desaparece solo.</div>}
+    <div style={{ marginBottom: 14 }}>
       {lista.map((c) => (
-        <div key={c.id} data-testid={'consejo-' + c.id} style={{ ...caja, borderLeft: '3px solid ' + c.color, marginTop: 10 }}>
-          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5 }}>{c.emoji} {c.nombre} <span style={{ color: '#F43F5E', fontSize: 12.5, marginLeft: 4 }}>punto débil</span></div>
-          <div className="font-body" style={{ ...txtPeq, marginTop: 4 }}>{c.porQue}</div>
-          {c.acciones.map((a, j) => <div key={j} className="font-body" style={{ ...txtPeq, color: T.text, marginTop: 3 }}>✓ {a}</div>)}
+        <Card key={c.id} testid={'consejo-' + c.id} style={{ marginBottom: 10 }}>
+          <div className="font-body" style={{ color: T.text, fontWeight: 750, fontSize: 17 }}>{c.nombre}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.5, marginTop: 3 }}>{c.porQue}</div>
+          {c.acciones.map((a, j) => <div key={j} className="font-body" style={{ display: 'flex', gap: 10, color: T.text, fontSize: 14.5, lineHeight: 1.45, marginTop: 10 }}><Icono n="check" size={18} grosor={2.4} style={{ color: '#5EE6A5', marginTop: 1 }} /><span>{a}</span></div>)}
           {c.ejercicios.length > 0 && (
-            <div className="font-body" style={{ ...txtPeq, color: T.text, marginTop: 8 }}>🏋️ Ejercicios que podrías probar: {c.ejercicios.map((e) => e.nombre + ' (' + e.pauta + ')').join(' · ')}</div>
+            <>
+              <div className="font-body" style={{ color: T.muted, fontWeight: 650, fontSize: 14, margin: '16px 0 8px' }}>Ejercicios que podrías probar</div>
+              <div className="carril">
+                {c.ejercicios.map((e) => {
+                  const src = imagenEjercicio(null, { name: e.nombre });
+                  return (
+                    <div key={e.nombre} style={{ width: 148, flexShrink: 0, background: 'var(--caja2)', borderRadius: 18, overflow: 'hidden' }}>
+                      {src ? <Foto src={src} titulo={e.nombre} brillo={1.25} lazy style={{ width: '100%', height: 104, display: 'block' }} /> : <span style={{ height: 104, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.color, background: c.color + '1C' }}><Icono n="pesa" size={34} /></span>}
+                      <div style={{ padding: '9px 11px 12px' }}>
+                        <div className="font-body" style={{ color: T.text, fontWeight: 650, fontSize: 14, lineHeight: 1.25 }}>{e.nombre}</div>
+                        <div className="font-body num" style={{ color: T.muted, fontSize: 13, marginTop: 3, lineHeight: 1.3 }}>{e.pauta}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
-        </div>
+        </Card>
       ))}
-      {lista.length > 0 && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 10 }}>Son recomendaciones: tú decides si las aplicas en tu rutina.</div>}
-    </Card>
+      <div className="font-body" style={{ color: T.dim, fontSize: 13.5, margin: '2px 4px' }}>Son recomendaciones: tú decides si las aplicas en tu rutina.</div>
+    </div>
   );
 }
 
@@ -173,26 +191,28 @@ export function CardioPresetsModal({ onClose }) {
   const anadir = (p, i) => {
     commit((prev) => ({ ...prev, cardio: (prev.cardio || []).concat([{ id: 'cardio_' + uid(), ...cardioPresetParaGuardar(p) }]) }));
     setAnadidos((x) => ({ ...x, [obj + i]: true }));
-    showToast('🏃 Añadido a tu cardio');
+    showToast('Añadido a tu cardio ✓');
   };
   return (
-    <Modal title="🏃 Tipos de cardio" onClose={onClose}>
+    <Modal title="Tipos de cardio" onClose={onClose}>
       <Label>¿Para qué lo quieres?</Label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
         {CARDIO_OBJETIVOS_SIN_IA.map((x) => <Chip key={x[0]} active={obj === x[0]} onClick={() => setObj(x[0])}>{x[1]}</Chip>)}
       </div>
       {CARDIO_PRESETS[obj].map((p, i) => (
         <Card key={p.nombre} style={{ marginBottom: 12 }}>
-          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15 }}>{p.nombre}</div>
-          <div className="font-body" style={{ ...txtPeq, margin: '4px 0 8px' }}>{p.modalidad} · {p.metodo} · {p.duracion} min · {p.intensidad} · {p.frecuencia}</div>
-          {p.detalle.map((x, j) => <div key={j} className="font-body" style={{ ...txtPeq, color: T.text, marginBottom: 2 }}>• {x}</div>)}
-          <div className="font-body" style={{ ...txtPeq, marginTop: 6 }}>🕒 {p.cuando}</div>
+          {portadaCardio(p.modalidad + ' ' + p.nombre) && <img src={portadaCardio(p.modalidad + ' ' + p.nombre)} alt="" loading="lazy" style={{ display: 'block', width: 'calc(100% + 32px)', margin: '-16px -16px 12px', height: 120, objectFit: 'cover' }} />}
+          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 17 }}>{p.nombre}</div>
+          <div className="font-body num" style={{ color: 'var(--ac)', fontWeight: 650, fontSize: 14.5, marginTop: 2 }}>{p.duracion} min, {p.frecuencia}</div>
+          <div className="font-body" style={{ color: T.muted, fontSize: 14, margin: '2px 0 10px' }}>{p.modalidad}, {p.metodo}, {p.intensidad}</div>
+          {p.detalle.map((x, j) => <div key={j} className="font-body" style={{ color: T.text, fontSize: 14.5, lineHeight: 1.45, display: 'flex', gap: 9, marginBottom: 4 }}><span className="num" style={{ color: 'var(--ac)', fontWeight: 700 }}>{j + 1}</span><span>{x}</span></div>)}
+          <div className="font-body" style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, marginTop: 8, display: 'flex', gap: 8 }}><Icono n="reloj" size={18} style={{ flexShrink: 0 }} /><span>{p.cuando}</span></div>
           {anadidos[obj + i]
-            ? <div className="font-body" style={{ color: '#5EE6A5', fontSize: 13.5, marginTop: 10, textAlign: 'center' }}>✓ Añadido a tu cardio</div>
-            : <button onClick={() => anadir(p, i)} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 10 }}>➕ Añadir a mi cardio</button>}
+            ? <div className="font-body" style={{ color: '#5EE6A5', fontWeight: 650, fontSize: 14.5, marginTop: 12, textAlign: 'center' }}>Añadido a tu cardio ✓</div>
+            : <button onClick={() => anadir(p, i)} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 12 }}>Añadir a mi cardio</button>}
         </Card>
       ))}
-      <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>Son propuestas fijas: ajusta el tiempo o las series a tu nivel.</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>Son propuestas fijas: ajusta el tiempo o las series a tu nivel.</div>
     </Modal>
   );
 }

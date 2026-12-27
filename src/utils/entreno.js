@@ -4,7 +4,7 @@
    Todo son funciones puras: reciben el estado (y "hoy") y devuelven datos. Nada cambia solo.
    ========================================================================= */
 import { addDays, fromYmd, mean, mondayOf, num, uid, ymd } from './format.js';
-import { calc1RM, computeScore, effectiveCount, setsVolume } from './training.js';
+import { calc1RM, computeScore, effectiveCount, serieUno, setsVolume } from './training.js';
 import { TIPOS_SIN_SERIE } from '../data/catalog.js';
 import { pesoReps } from './progresion.js';
 
@@ -157,7 +157,7 @@ export function historialEjercicio(ex) {
   const ordenados = (ex.history || []).filter((h) => h && h.date).slice()
     .sort((a, b) => ((a.seed ? 0 : 1) - (b.seed ? 0 : 1)) || (new Date(a.date) - new Date(b.date)));
   const registros = ordenados.map((h) => {
-    const s1 = h.sets && h.sets[0];
+    const s1 = serieUno(h.sets);
     const score = computeScore(s1);
     const record = !h.seed && score > 0 && score > mejorScore;
     if (score > mejorScore) mejorScore = score;

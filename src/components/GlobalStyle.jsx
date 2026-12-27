@@ -29,7 +29,7 @@ export function GlobalStyle() {
       input[type=date], input[type=time] { color-scheme: dark; min-height: 44px; }
 
       .card { position: relative; box-sizing: border-box; background: var(--caja); border: 1px solid transparent; border-radius: 22px; padding: 16px; }
-      .lbl { color: var(--muted); font-size:12.5px; font-weight:650; margin-bottom:7px; }
+      .lbl { color: var(--muted); font-size:13.5px; font-weight:650; margin-bottom:7px; }
       .inp {
         width:100%; box-sizing:border-box; background: var(--caja2); border:1.5px solid transparent; border-radius:13px;
         color:#F4F8F6; font-size:15px; padding:11px 12px; transition: border-color .15s;
@@ -37,14 +37,14 @@ export function GlobalStyle() {
       .card .card .inp, .hueco .inp { background: #0F1C1A; }
       .inp:focus { border-color:var(--ac); }
       .inp::placeholder { color:#7C918C; }
-      .btn { font-weight:700; font-size:14px; border-radius:15px; padding:12px 14px; min-height:44px; cursor:pointer; border:1px solid transparent; transition: transform .12s, opacity .15s; }
+      .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center; font-weight:700; font-size:14px; border-radius:15px; padding:12px 14px; min-height:44px; cursor:pointer; border:1px solid transparent; transition: transform .12s, opacity .15s; }
       .btn:active { transform: scale(0.98); }
       .btn:disabled { opacity:.4; cursor:default; }
       .btn-primary { background: var(--ac); color:#06201B; }
       .btn-ghost { background: var(--caja2); color:#E3EEEA; }
       .btn-danger { background: rgba(255,138,122,0.13); color:#FFB4A8; }
       .mini {
-        width:36px; height:36px; border-radius:11px; border:0; background: var(--caja2); color:#F4F8F6; font-size:15px; font-weight:700; cursor:pointer;
+        width:40px; height:40px; border-radius:13px; border:0; background: var(--caja2); color:#F4F8F6; font-size:16px; font-weight:700; cursor:pointer;
         display:inline-flex; align-items:center; justify-content:center; padding:0; flex-shrink:0;
       }
       .mini:disabled { opacity:.3; cursor:default; }
@@ -62,6 +62,9 @@ export function GlobalStyle() {
       .mayus::first-letter { text-transform: uppercase; }
       span.mayus { display:inline-block; }
       .num { font-variant-numeric: tabular-nums; }
+      /* Rejilla de dos en dos: la última, si se queda sola, ocupa la fila entera */
+      .fichas > :last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0 !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center; gap: 14px !important; }
+      .fichas > :last-child:nth-child(odd) > :first-child { width: auto !important; }
       /* Fila horizontal de tarjetas que se sale por los lados de la pantalla */
       .carril { display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:0 16px 2px; scroll-snap-type:x proximity; scrollbar-width:none; }
       .carril::-webkit-scrollbar { display:none; }

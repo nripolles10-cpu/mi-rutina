@@ -1,10 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { Card, Chip, Label, MiniBtn, Modal, SectionTitle, useGym } from '../components/ui.jsx';
+import { Bar, Card, Chip, Label, MiniBtn, Modal, Segmentos, useGym } from '../components/ui.jsx';
+import { EjMini } from '../components/EjMini.jsx';
+import { Icono } from '../components/Icono.jsx';
 import { CATS, CAT_IDS, ESTADO_COLOR, ESTADO_LABEL, REGIONES_MAPA, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { ConsejosDianaCard } from '../components/Herramientas.jsx';
 import { fmt } from '../utils/format.js';
-import { muscleProgress } from '../utils/training.js';
+import { aplicarPropuesta, propuestaDiana, seriesDe, seriesDeLaSemana } from '../utils/panel.js';
+import { activeExerciseIds, muscleProgress } from '../utils/training.js';
 import { CUERPO_DIANA } from '../data/cuerpoDiana.js';
 import { borrarMusculo, cambiarRegionMusculo, crearMusculo, ejerciciosDeMusculo, musculosDeRegion, renombrarMusculo } from '../utils/musculos.js';
 
@@ -15,7 +18,8 @@ export const COLOR_SIN_MARCAR = '#B98A70';
 
 // Cuerpo de hombre o de mujer (según Ajustes), delante o detrás. Cada zona se pinta con el estado de sus
 // músculos (si son varios con estados distintos, a franjas). Al tocarla se elige su músculo (o el siguiente).
-export function BodyMap({ view, onSelect, selected }) {
+// colorDe(id): otro reparto de colores (por ejemplo, las series de la semana). mini: dibujo pequeño que no se toca por zonas.
+export function BodyMap({ view, onSelect, selected, colorDe, mini, alto = 360 }) {
   const { state } = useGym();
   const estados = state.diana.estados;
   const musculos = state.musculos || [];
@@ -23,7 +27,8 @@ export function BodyMap({ view, onSelect, selected }) {
   const lado = view === 'back' ? 'back' : 'front';
   const fig = CUERPO_DIANA[sexo][lado];
   const selRegion = catInfo(CATS, selected).region;
-  const pre = 'dn-' + sexo + lado;
+  const pre = 'dn-' + sexo + lado + (mini ? 'm' : '');
+  const color = (id) => (colorDe ? colorDe(id) : estados[id] ? ESTADO_COLOR[estados[id]] : COLOR_SIN_MARCAR);
 
   const zonas = useMemo(() => {
     const z = {};
@@ -31,11 +36,11 @@ export function BodyMap({ view, onSelect, selected }) {
       if (!p.r || p.r === 'pelo' || z[p.r]) return;
       const ms = musculosDeRegion(musculos, p.r);
       const cols = [];
-      ms.forEach((m) => { const st = estados[m.id]; const c = st ? ESTADO_COLOR[st] : COLOR_SIN_MARCAR; if (cols.indexOf(c) === -1) cols.push(c); });
+      ms.forEach((m) => { const c = color(m.id); if (cols.indexOf(c) === -1) cols.push(c); });
       z[p.r] = { ms, cols };
     });
     return z;
-  }, [fig, musculos, estados]);
+  }, [fig, musculos, estados, colorDe]);
 
   const relleno = (r) => {
     if (r === 'pelo') return PELO;
@@ -51,8 +56,8 @@ export function BodyMap({ view, onSelect, selected }) {
   };
 
   return (
-    <svg viewBox={fig.vb.join(' ')} width="100%" height="360" role="img" aria-label={(sexo === 'F' ? 'Cuerpo de mujer' : 'Cuerpo de hombre') + (lado === 'front' ? ', delante' : ', detrás')}
-      data-testid="diana-cuerpo" data-sexo={sexo} data-lado={lado} style={{ display: 'block', margin: '4px auto 0' }}>
+    <svg viewBox={fig.vb.join(' ')} width="100%" height={alto} role={mini ? undefined : 'img'} aria-hidden={mini || undefined} aria-label={mini ? undefined : (sexo === 'F' ? 'Cuerpo de mujer' : 'Cuerpo de hombre') + (lado === 'front' ? ', delante' : ', detrás')}
+      data-testid={mini ? undefined : 'diana-cuerpo'} data-sexo={sexo} data-lado={lado} style={{ display: 'block', margin: '4px auto 0' }}>
       <defs>
         <radialGradient id={pre + '-luz'} cx="38%" cy="28%" r="80%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
@@ -74,7 +79,7 @@ export function BodyMap({ view, onSelect, selected }) {
       </defs>
       <g filter={'url(#' + pre + '-sombra)'}>
         {fig.piezas.map((p, i) => {
-          const activa = !!(p.r && p.r !== 'pelo' && zonas[p.r] && zonas[p.r].ms.length);
+          const activa = !!(p.r && p.r !== 'pelo' && zonas[p.r] && zonas[p.r].ms.length && !mini);
           const sel = activa && selRegion === p.r;
           return (
             <g key={i} data-region={activa ? p.r : undefined} clipPath={p.c ? 'url(#' + pre + '-c' + i + ')' : undefined}
@@ -127,10 +132,10 @@ function FilaMusculo({ m, total }) {
         <span style={{ width: 12, height: 12, borderRadius: 999, background: m.color, flexShrink: 0 }} />
         <input type="text" maxLength={40} value={nombre} aria-label={'Nombre de ' + m.label} onChange={(e) => setNombre(e.target.value)}
           onBlur={guardarNombre} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="font-body inp" style={{ fontSize: 13.5, flex: 1 }} />
-        <MiniBtn title={'Quitar ' + m.label} disabled={total <= 1} onClick={() => setBorrando(!borrando)}>🗑</MiniBtn>
+        <MiniBtn title={'Quitar ' + m.label} disabled={total <= 1} onClick={() => setBorrando(!borrando)}><Icono n="papelera" size={17} /></MiniBtn>
       </div>
       <ZonaSelect value={m.region} label={'Zona del mapa de ' + m.label} onChange={(reg) => { const r = cambiarRegionMusculo(state, m.id, reg); if (r.ok) commit(() => r.state); }} />
-      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 6 }}>{usados.length ? usados.length + ' ejercicio(s) con este músculo' : 'Ningún ejercicio lo usa'}</div>
+      <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 6 }}>{usados.length ? usados.length + ' ejercicio(s) con este músculo' : 'Ningún ejercicio lo usa'}</div>
       {borrando && (
         <div style={{ marginTop: 10, padding: 10, borderRadius: 12, background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.35)' }}>
           {usados.length ? (
@@ -165,7 +170,7 @@ export function EditorMusculosModal({ onClose }) {
     setNombre(''); setZona(null);
   };
   return (
-    <Modal title="💪 Tus músculos" onClose={onClose}>
+    <Modal title="Tus músculos" onClose={onClose}>
       <Card style={{ marginBottom: 14 }}>
         <div className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.5, marginBottom: 10 }}>
           Crea, renombra o quita grupos musculares (por ejemplo, quita "Pecho" y crea "Pecho superior", "Pecho medio" y "Pecho inferior").
@@ -183,97 +188,219 @@ export function EditorMusculosModal({ onClose }) {
   );
 }
 
-export function DianaFisicaTab() {
-  const { state, commit } = useGym();
-  const [view, setView] = useState('front');
-  const [selectedRaw, setSelected] = useState('hombro');
-  const [editando, setEditando] = useState(false);
-  const selected = CATS[selectedRaw] ? selectedRaw : (CATS.hombro ? 'hombro' : CAT_IDS[0]);
-  const prog = useMemo(() => muscleProgress(state), [state.days, state.exercises]);
-  const estados = state.diana.estados;
-  const titulos = state.diana.titulos;
+const ESTADOS = [['fuerte', 'Punto fuerte', '#22C55E'], ['intermedio', 'Intermedio', '#F5B54A'], ['debil', 'Punto débil', '#F43F5E']];
+const punto = (c, size = 11) => <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 999, background: c, display: 'inline-block', flexShrink: 0 }} />;
 
-  const setEstado = (cat, est) => commit((prev) => {
+// Tres botones: tocar uno lo marca; volver a tocarlo lo deja sin marcar
+function BotonesEstado({ cat }) {
+  const { state, commit } = useGym();
+  const act = state.diana.estados[cat] || 'none';
+  const poner = (est) => commit((prev) => {
     const e = { ...prev.diana.estados };
     if (est === 'none') delete e[cat]; else e[cat] = est;
     return { ...prev, diana: { ...prev.diana, estados: e } };
   });
-  const setTitulo = (cat, txt) => commit((prev) => ({ ...prev, diana: { ...prev.diana, titulos: { ...prev.diana.titulos, [cat]: txt } } }), { key: 'diana:' + cat });
+  return (
+    <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
+      {ESTADOS.map((b) => <Chip key={b[0]} active={act === b[0]} accent={b[2]} onClick={() => poner(act === b[0] ? 'none' : b[0])} style={{ flex: 1, textAlign: 'center', padding: '11px 4px', fontSize: 13.5 }}>{b[1]}</Chip>)}
+    </div>
+  );
+}
 
+// Lo que los datos dicen de los músculos que no has marcado. Tú decides.
+function Propuestas() {
+  const { state, commit, commitDeshacible } = useGym();
+  const vistas = state.meta.dianaPropVisto || {};
+  const todas = useMemo(() => propuestaDiana(state), [state.days, state.exercises, state.diana.estados, state.musculos]);
+  const lista = todas.filter((x) => vistas[x.id] !== x.estado);
+  if (!lista.length) return null;
+  const poner = (xs) => commitDeshacible((p) => aplicarPropuesta(p, xs), xs.length === 1 ? catInfo(CATS, xs[0].id).label + ' marcado ✓' : xs.length + ' músculos marcados ✓');
+  return (
+    <Card testid="diana-propuestas" style={{ marginBottom: 14 }}>
+      <div style={{ fontWeight: 750, fontSize: 18, letterSpacing: '-0.01em' }}>{lista.length === 1 ? 'Un músculo que puedo marcar' : lista.length + ' músculos que puedo marcar'}</div>
+      <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, marginTop: 3 }}>Sale de tus pesos y tus series. Tú decides.</div>
+      {lista.map((x) => (
+        <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: '1px solid var(--line)', marginTop: 6 }}>
+          {punto(ESTADO_COLOR[x.estado], 14)}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{catInfo(CATS, x.id).label}: {ESTADO_LABEL[x.estado].toLowerCase()}</div>
+            <div className="num" style={{ color: T.muted, fontSize: 13.5, marginTop: 1 }}>{x.porque}</div>
+          </div>
+          <button onClick={() => poner([x])} aria-label={'Marcar ' + catInfo(CATS, x.id).label} className="btn btn-ghost" style={{ flexShrink: 0 }}>Poner</button>
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button onClick={() => commit((p) => ({ ...p, meta: { ...p.meta, dianaPropVisto: { ...(p.meta.dianaPropVisto || {}), ...Object.fromEntries(lista.map((x) => [x.id, x.estado])) } } }))} className="btn btn-ghost" style={{ flex: 1 }}>Ahora no</button>
+        {lista.length > 1 && <button onClick={() => poner(lista)} className="btn btn-primary" style={{ flex: 1.6 }}>Marcar todos</button>}
+      </div>
+    </Card>
+  );
+}
+
+// El cuerpo grande y, al lado, el otro lado en pequeño para darle la vuelta
+function Mapa({ view, setView, selected, onSelect, colorDe, leyenda }) {
+  const otro = view === 'front' ? 'back' : 'front';
+  return (
+    <div style={{ position: 'relative' }}>
+      <div style={{ paddingRight: 74 }}><BodyMap view={view} onSelect={onSelect} selected={selected} colorDe={colorDe} alto={384} /></div>
+      <button type="button" onClick={() => setView(otro)} className="font-body" style={{ position: 'absolute', right: 0, bottom: 8, width: 84, padding: '8px 4px 9px', border: 0, borderRadius: 18, background: 'var(--caja2)', color: T.text, fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>
+        <BodyMap view={otro} colorDe={colorDe} mini alto={130} />
+        <span style={{ display: 'block', marginTop: 5 }}>{otro === 'back' ? 'Detrás' : 'Delante'}</span>
+      </button>
+      <div style={{ position: 'absolute', right: 0, top: 4, display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {leyenda.map((x) => <span key={x[0]} className="font-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 7, fontSize: 13, color: T.muted }}>{x[0]}{punto(x[1])}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function ElegirDeLaZona({ selected, onSelect }) {
+  const { state } = useGym();
+  const region = catInfo(CATS, selected).region;
+  const ms = region ? musculosDeRegion(state.musculos, region) : [];
+  if (ms.length < 2) return null;
+  return <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>{ms.map((m) => <Chip key={m.id} active={m.id === selected} accent={m.color} onClick={() => onSelect(m.id)} style={{ padding: '7px 12px' }}>{m.label}</Chip>)}</div>;
+}
+
+function MisPuntos({ view, setView, selected, setSelected }) {
+  const { state, commit } = useGym();
+  const [abierto, setAbierto] = useState(null);
+  const prog = useMemo(() => muscleProgress(state), [state.days, state.exercises]);
+  const estados = state.diana.estados;
+  const titulos = state.diana.titulos;
+  const setTitulo = (cat, txt) => commit((prev) => ({ ...prev, diana: { ...prev.diana, titulos: { ...prev.diana.titulos, [cat]: txt } } }), { key: 'diana:' + cat });
   const p = prog[selected];
   const estSel = estados[selected] || 'none';
   let aviso = null;
   if (p && p.pct !== null) {
-    if (estSel === 'debil' && p.pct >= 95) aviso = 'Solo informativo: lo tienes marcado como débil, pero va al ' + Math.round(p.pct) + ' % de sus objetivos de levantamiento. Tú decides si lo cambias.';
-    if (estSel === 'fuerte' && p.pct < 60) aviso = 'Solo informativo: lo tienes como fuerte, pero va al ' + Math.round(p.pct) + ' % de sus objetivos de levantamiento. Tú decides si lo cambias.';
+    if (estSel === 'debil' && p.pct >= 95) aviso = 'Lo tienes como débil, pero va al ' + Math.round(p.pct) + ' % de sus objetivos. Tú decides si lo cambias.';
+    if (estSel === 'fuerte' && p.pct < 60) aviso = 'Lo tienes como fuerte, pero va al ' + Math.round(p.pct) + ' % de sus objetivos. Tú decides si lo cambias.';
   }
-  const grupos = [['fuerte', 'Puntos fuertes'], ['intermedio', 'Puntos intermedios'], ['debil', 'Puntos débiles'], ['none', 'Sin marcar']];
-
+  const grupos = [['debil', 'Puntos débiles'], ['intermedio', 'Puntos intermedios'], ['fuerte', 'Puntos fuertes'], ['none', 'Sin marcar']];
   return (
-    <div>
-      <SectionTitle emoji="🎯">Diana física</SectionTitle>
-      {editando && <EditorMusculosModal onClose={() => setEditando(false)} />}
+    <>
       <Card style={{ marginBottom: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
-          <Chip active={view === 'front'} onClick={() => setView('front')}>Delante</Chip>
-          <Chip active={view === 'back'} onClick={() => setView('back')}>Detrás</Chip>
-        </div>
-        <BodyMap view={view} onSelect={setSelected} selected={selected} />
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, marginTop: 4, marginBottom: 12, flexWrap: 'wrap' }}>
-          {[['fuerte', ESTADO_COLOR.fuerte], ['intermedio', ESTADO_COLOR.intermedio], ['debil', ESTADO_COLOR.debil], ['none', COLOR_SIN_MARCAR]].map((x) => (
-            <div key={x[0]} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: T.muted }}>
-              <span style={{ width: 9, height: 9, borderRadius: 999, background: x[1], display: 'inline-block' }} />{ESTADO_LABEL[x[0]]}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ background: 'var(--caja2)', border: '1px solid var(--line)', borderRadius: 14, padding: 12 }}>
-          <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{catInfo(CATS, selected).emoji} {catInfo(CATS, selected).label}</div>
-          {catInfo(CATS, selected).region && musculosDeRegion(state.musculos, catInfo(CATS, selected).region).length > 1 && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-              {musculosDeRegion(state.musculos, catInfo(CATS, selected).region).map((m) => <Chip key={m.id} active={m.id === selected} accent={m.color} onClick={() => setSelected(m.id)} style={{ padding: '5px 10px', fontSize: 13 }}>{m.label}</Chip>)}
-            </div>
-          )}
-          {!catInfo(CATS, selected).region && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: -4, marginBottom: 8 }}>No tiene zona en el mapa: se marca desde aquí o desde la lista.</div>}
-          <Label>Título corto (opcional)</Label>
-          <input type="text" maxLength={40} value={titulos[selected] || ''} onChange={(e) => setTitulo(selected, e.target.value)} placeholder="ej. Deltoides redondo" className="font-body inp" style={{ fontSize: 13 }} />
-          <div className="font-body" style={{ marginTop: 10, fontSize: 13, color: T.muted, lineHeight: 1.5 }}>
-            {p && p.pct !== null
-              ? <>Progreso hacia tus objetivos de levantamiento: <b style={{ color: T.text }}>{Math.round(p.pct)} %</b> · te faltan de media <b style={{ color: T.text }}>{fmt(p.falta)} kg</b></>
-              : 'Este músculo no tiene objetivos de levantamiento con número.'}
-          </div>
-          {aviso && <div className="font-body" style={{ marginTop: 8, fontSize: 13, color: '#FDE68A', lineHeight: 1.5 }}>ℹ️ {aviso}</div>}
+        <Mapa view={view} setView={setView} selected={selected} onSelect={setSelected} leyenda={[['Fuerte', ESTADO_COLOR.fuerte], ['Intermedio', ESTADO_COLOR.intermedio], ['Débil', ESTADO_COLOR.debil], ['Sin marcar', COLOR_SIN_MARCAR]]} />
+        <div data-testid="diana-panel" style={{ borderTop: '1px solid var(--line)', marginTop: 12, paddingTop: 14 }}>
+          <div className="font-body" style={{ color: T.text, fontWeight: 750, fontSize: 19, marginBottom: 10, letterSpacing: '-0.01em' }}>{catInfo(CATS, selected).label}</div>
+          <ElegirDeLaZona selected={selected} onSelect={setSelected} />
+          <BotonesEstado cat={selected} />
+          {!catInfo(CATS, selected).region && <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginTop: 10 }}>No tiene zona en el mapa: se marca desde aquí o desde la lista.</div>}
+          {p && p.pct !== null
+            ? <div style={{ marginTop: 14 }}><div className="font-body num" style={{ display: 'flex', justifyContent: 'space-between', gap: 10, color: T.muted, fontSize: 14, marginBottom: 6 }}><span>Hacia tus objetivos</span><span><b style={{ color: T.text }}>{Math.round(p.pct)} %</b>, faltan {fmt(p.falta)} kg de media</span></div><Bar pct={p.pct} color={estSel === 'none' ? 'var(--ac)' : ESTADO_COLOR[estSel]} height={9} /></div>
+            : <div className="font-body" style={{ color: T.muted, fontSize: 14, marginTop: 12 }}>Sin objetivos de peso en sus ejercicios.</div>}
+          {aviso && <div className="font-body" style={{ marginTop: 10, fontSize: 14, color: '#F5B54A', lineHeight: 1.45 }}>{aviso}</div>}
+          <Label style={{ marginTop: 14 }}>Título corto (opcional)</Label>
+          <input type="text" maxLength={40} value={titulos[selected] || ''} onChange={(e) => setTitulo(selected, e.target.value)} placeholder="ej. Deltoides redondo" className="font-body inp" style={{ fontSize: 14.5 }} />
         </div>
       </Card>
+
+      <Propuestas />
 
       {grupos.map((g) => {
         const lista = CAT_IDS.filter((k) => (estados[k] || 'none') === g[0]);
         if (!lista.length) return null;
-        const col = g[0] === 'none' ? '#94A3B8' : ESTADO_COLOR[g[0]];
+        const col = g[0] === 'none' ? COLOR_SIN_MARCAR : ESTADO_COLOR[g[0]];
         return (
-          <div key={g[0]} style={{ marginBottom: 14 }}>
-            <div className="font-body" style={{ color: col, fontWeight: 700, fontSize: 13, marginBottom: 8 }}>{g[1]} ({lista.length})</div>
-            {lista.map((k) => {
-              const act = estados[k] || 'none';
-              return (
-                <div key={k} data-testid={'diana-' + k} className="card" onClick={() => setSelected(k)} style={{ borderLeft: '3px solid ' + catInfo(CATS, k).color, borderRadius: 14, padding: '10px 12px', marginBottom: 8, cursor: 'pointer', outline: selected === k ? '1.5px solid rgba(var(--ac-rgb),0.7)' : 'none' }}>
-                  <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5 }}>{catInfo(CATS, k).label}{titulos[k] ? ' · ' + titulos[k] : ''}</div>
-                  <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 2, marginBottom: 8 }}>{prog[k] && prog[k].pct !== null ? 'Objetivos: ' + Math.round(prog[k].pct) + ' % · faltan ' + fmt(prog[k].falta) + ' kg' : 'sin objetivos'}</div>
-                  <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                    {[['fuerte', 'Punto fuerte', '#22C55E'], ['intermedio', 'Intermedio', '#F5B54A'], ['debil', 'Punto débil', '#F43F5E']].map((b) => (
-                      <Chip key={b[0]} active={act === b[0]} accent={b[2]} onClick={() => setEstado(k, act === b[0] ? 'none' : b[0])} style={{ flex: 1, textAlign: 'center', padding: '7px 4px', fontSize: 13 }}>{b[1]}</Chip>
-                    ))}
+          <div key={g[0]} style={{ marginBottom: 16 }}>
+            <div className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 8, color: T.text, fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{punto(col)}<span>{g[1]} ({lista.length})</span></div>
+            <div className="card" style={{ padding: '2px 14px' }}>
+              {lista.map((k, i) => {
+                const ver = abierto === k;
+                const q = prog[k];
+                return (
+                  <div key={k} data-testid={'diana-' + k} style={{ borderTop: i ? '1px solid var(--line)' : 0 }}>
+                    <button type="button" data-testid={'diana-fila-' + k} aria-expanded={ver} onClick={() => { setSelected(k); setAbierto(ver ? null : k); }} className="tocable font-body" style={{ background: 'none', padding: '13px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', color: T.text, fontWeight: 650, fontSize: 15.5, lineHeight: 1.25 }}>{catInfo(CATS, k).label}</span>
+                        {titulos[k] ? <span style={{ display: 'block', color: T.muted, fontSize: 13.5, marginTop: 1 }}>{titulos[k]}</span> : null}
+                      </span>
+                      {q && q.pct !== null && <><span style={{ width: 64 }}><Bar pct={q.pct} color={col} height={7} /></span><b className="num" style={{ color: T.text, fontSize: 14, width: 44, textAlign: 'right' }}>{Math.round(q.pct)} %</b></>}
+                      <Icono n="abajo" size={16} style={{ color: 'var(--dim)', transform: ver ? 'rotate(180deg)' : 'none' }} />
+                    </button>
+                    {ver && <div style={{ paddingBottom: 14 }}><BotonesEstado cat={k} /></div>}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         );
       })}
-      <button onClick={() => setEditando(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 4, marginBottom: 18 }}>✏️ Crear, renombrar o quitar músculos</button>
+    </>
+  );
+}
 
-      <SectionTitle emoji="💡">Cómo mejorar tus puntos débiles</SectionTitle>
-      <ConsejosDianaCard />
+/* ---------- Series de la semana: lo que llevas frente a lo que marca tu rutina ---------- */
+const MEDIO = '#1F8A7D', LLENO = '#5EE6A5', NADA = '#3E5650', SIN = '#24352F';
+export function colorSeries(x) {
+  if (!x || (!x.plan && !x.hechas)) return SIN;
+  const r = x.plan ? x.hechas / x.plan : 1;
+  return r >= 1 ? LLENO : r >= 0.5 ? 'var(--ac)' : r > 0 ? MEDIO : NADA;
+}
+
+function SeriesSemana({ view, setView, selected, setSelected }) {
+  const { state } = useGym();
+  const datos = useMemo(() => seriesDeLaSemana(state, new Date()), [state.exercises, state.days, state.entrenosHechos]);
+  const colorDe = useMemo(() => (id) => { const c = colorSeries(datos[id]); return c === 'var(--ac)' ? T.cyan : c; }, [datos]);
+  const x = datos[selected] || { hechas: 0, plan: 0 };
+  const suyos = activeExerciseIds(state).filter((id) => state.exercises[id].cat === selected);
+  const filas = CAT_IDS.filter((k) => datos[k] && (datos[k].plan || datos[k].hechas)).sort((a, b) => (datos[b].plan - datos[b].hechas) - (datos[a].plan - datos[a].hechas) || datos[b].plan - datos[a].plan);
+  const total = filas.reduce((a, k) => ({ h: a.h + datos[k].hechas, p: a.p + Math.max(datos[k].plan, datos[k].hechas) }), { h: 0, p: 0 });
+  return (
+    <>
+      <Card style={{ marginBottom: 14 }} testid="diana-series">
+        <div className="num" style={{ fontWeight: 780, fontSize: 24, letterSpacing: '-0.02em', color: T.text }}>{total.h} de {total.p} series</div>
+        <div style={{ color: T.muted, fontSize: 14, marginBottom: 8 }}>hechas esta semana, de lunes a domingo</div>
+        <Mapa view={view} setView={setView} selected={selected} onSelect={setSelected} colorDe={colorDe} leyenda={[['Hecho', LLENO], ['Más de la mitad', T.cyan], ['Empezado', MEDIO], ['Pendiente', NADA]]} />
+        <div data-testid="diana-panel" style={{ borderTop: '1px solid var(--line)', marginTop: 12, paddingTop: 14 }}>
+          <div className="num" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}><span style={{ color: T.text, fontWeight: 750, fontSize: 19, letterSpacing: '-0.01em' }}>{catInfo(CATS, selected).label}</span><span style={{ color: T.muted, fontSize: 15 }}><b style={{ color: T.text }}>{x.hechas}</b> de {x.plan}</span></div>
+          <div style={{ margin: '10px 0' }}><Bar pct={x.plan ? (x.hechas / x.plan) * 100 : x.hechas ? 100 : 0} color={colorSeries(x)} height={9} /></div>
+          <ElegirDeLaZona selected={selected} onSelect={setSelected} />
+          {suyos.map((id) => (
+            <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0' }}>
+              <EjMini id={id} size={42} /><span style={{ flex: 1, color: T.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{state.exercises[id].name}</span><span className="num" style={{ color: T.muted, fontSize: 14 }}>{seriesDe(state.exercises[id])} series</span>
+            </div>
+          ))}
+          {!suyos.length && <div style={{ color: T.muted, fontSize: 14 }}>Ningún ejercicio de tu rutina lo trabaja.</div>}
+        </div>
+      </Card>
+      <Card style={{ marginBottom: 16, padding: '6px 14px' }}>
+        {filas.map((k, i) => {
+          const f = datos[k];
+          return (
+            <button key={k} type="button" onClick={() => setSelected(k)} className="tocable font-body" style={{ background: 'none', padding: '12px 0', borderTop: i ? '1px solid var(--line)' : 0, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ flex: 1, minWidth: 0, color: T.text, fontWeight: 650, fontSize: 15 }}>{catInfo(CATS, k).label}</span>
+              <span style={{ width: 92 }}><Bar pct={f.plan ? (f.hechas / f.plan) * 100 : 100} color={colorSeries(f)} height={8} /></span>
+              <span className="num" style={{ color: T.muted, fontSize: 14, width: 46, textAlign: 'right' }}><b style={{ color: T.text }}>{f.hechas}</b> / {f.plan}</span>
+            </button>
+          );
+        })}
+      </Card>
+    </>
+  );
+}
+
+export function DianaFisicaTab() {
+  const { state } = useGym();
+  const [modo, setModo] = useState('puntos');
+  const [view, setView] = useState('front');
+  const [selectedRaw, setSelected] = useState('hombro');
+  const [editando, setEditando] = useState(false);
+  const selected = CATS[selectedRaw] ? selectedRaw : (CATS.hombro ? 'hombro' : CAT_IDS[0]);
+  const Vista = modo === 'series' ? SeriesSemana : MisPuntos;
+  const debiles = Object.values(state.diana.estados).filter((x) => x === 'debil').length;
+  return (
+    <div>
+      <Segmentos opciones={[['puntos', 'Mis puntos'], ['series', 'Series de la semana']]} valor={modo} onChange={setModo} testid="diana-modo" />
+      {editando && <EditorMusculosModal onClose={() => setEditando(false)} />}
+      <Vista view={view} setView={setView} selected={selected} setSelected={setSelected} />
+      {modo === 'puntos' && (
+        <>
+          <div className="font-body" style={{ color: T.text, fontWeight: 750, fontSize: 19, letterSpacing: '-0.015em', margin: '6px 0 10px' }}>{debiles === 1 ? 'Cómo mejorar tu punto débil' : 'Cómo mejorar tus puntos débiles'}</div>
+          <ConsejosDianaCard />
+        </>
+      )}
+      <button onClick={() => setEditando(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 4, marginBottom: 6 }}>Crear, renombrar o quitar músculos</button>
     </div>
   );
 }

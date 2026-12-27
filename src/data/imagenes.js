@@ -37,6 +37,9 @@ const LOGRO = { ses1: 'l_entreno', ses10: 'l_entreno', ses25: 'l_entreno', ses50
 // Primero la suya (l_<id>); si no, la de su familia
 export const imagenLogro = (id) => IMG_OBJETOS['l_' + id] || IMG_OBJETOS[LOGRO[id]] || null;
 
+// La primera imagen que exista de una lista de ids
+export const objeto = (...ids) => { const id = ids.find((x) => IMG_OBJETOS[x]); return id ? IMG_OBJETOS[id] : null; };
+
 // Portada del día: la zona del gimnasio del músculo con más ejercicios
 const ZONA = { cuadriceps: 'pierna', aductores: 'pierna', gemelos: 'pierna', gluteo: 'gluteo', isquios: 'gluteo', abductores: 'gluteo', lumbar: 'gluteo', pecho: 'pecho', pecho_sup: 'pecho', hombro: 'pecho', hombro_lat: 'pecho', triceps: 'pecho',
   espalda: 'espalda', espalda_alta: 'espalda', trapecio: 'espalda', hombro_post: 'espalda', biceps: 'espalda', core: 'core', antebrazo: 'core' };

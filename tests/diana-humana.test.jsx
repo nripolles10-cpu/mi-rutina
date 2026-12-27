@@ -94,6 +94,7 @@ describe('Diana en la app', () => {
   test('marcar un músculo nuevo como débil se guarda y lo pinta', async () => {
     await montar();
     await click(screen.getByText('Detrás'));
+    await click(screen.getByTestId('diana-fila-espalda_alta')); // la fila se abre con sus tres botones
     const tarjeta = screen.getByTestId('diana-espalda_alta');
     await click(Array.from(tarjeta.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Punto débil'));
     await esperar();
@@ -191,7 +192,7 @@ describe('Progreso → Análisis por grupos (como antes)', () => {
     const t = document.body.textContent;
     expect(t).toContain('Series efectivas por semana');
     const serie = Array.from(document.querySelectorAll('span')).map((x) => x.textContent);
-    expect(serie.some((x) => /^\S+ Pecho$/.test(x))).toBe(true);
+    expect(serie.some((x) => /^Pecho$/.test(x))).toBe(true);
     expect(serie.some((x) => /Pectoral superior/.test(x))).toBe(false);
     await irA('Diana');
     expect(document.body.textContent).toContain('Pectoral superior');

@@ -38,7 +38,7 @@ export function fechasHechasCardio(cardio) {
 
 export function hechoHoy(c, hoy) { return hechosDe(c).indexOf(ymd(hoy || new Date())) !== -1; }
 
-// Marca o desmarca hoy. Guarda solo las últimas 120 entradas para que no crezca sin fin.
+// Marca o desmarca un día (para el que se te olvidó apuntar). Guarda solo las últimas 120 entradas para que no crezca sin fin.
 export function alternarHoy(c, hoy) {
   const k = ymd(hoy || new Date());
   const h = hechosDe(c);
@@ -46,10 +46,11 @@ export function alternarHoy(c, hoy) {
   return nuevo.slice(-120);
 }
 
+export function fechasSemana(hoy) { const l = fromYmd(lunesDe(hoy || new Date())); return [0, 1, 2, 3, 4, 5, 6].map((i) => ymd(addDays(l, i))); }
+
 // Cuántos días de los que toca has cumplido esta semana (de lunes a domingo)
 export function semanaDe(c, hoy) {
-  const lunes = fromYmd(lunesDe(hoy || new Date()));
-  const fechas = [0, 1, 2, 3, 4, 5, 6].map((i) => ymd(addDays(lunes, i)));
+  const fechas = fechasSemana(hoy);
   const hechos = hechosDe(c);
   const hechas = fechas.filter((f) => hechos.indexOf(f) !== -1).length;
   const previstos = previstosDe(c);

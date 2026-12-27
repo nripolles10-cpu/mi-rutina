@@ -3,7 +3,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 import { loadApp } from './loadApp.js';
-import { comida, desbloquear, entrarDia, irA } from './nav.js';
+import { ajustes, comida, desbloquear, entrarDia, irA } from './nav.js';
 
 let A, errores, oe;
 beforeEach(() => {
@@ -74,11 +74,11 @@ describe('1) objetivo de peso en la tarjeta de Progreso', () => {
     await tab('Progreso');
     await click(screen.getByTitle('Cambiar el objetivo de peso'));
     await click(btn('Quitar objetivo'));
-    expect(screen.getByTitle('Cambiar el objetivo de peso').textContent).toContain('🎯 Objetivo');
+    expect(screen.getByTitle('Cambiar el objetivo de peso').textContent).toContain('Poner un objetivo de peso');
     await click(screen.getByTitle('Cambiar el objetivo de peso'));
     await type(screen.getByLabelText('Objetivo de peso en kg'), '90');
     await click(btn('Guardar'));
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Tus datos');
     const campo = screen.getByText('¿A qué peso quieres llegar? (kg)').parentElement.querySelector('input');
     expect(campo.value).toBe('90');
     await flush();
@@ -93,12 +93,13 @@ describe('2) calorías y sexo sincronizado', () => {
     await tab('Comida');
     await comida('Objetivo');
     expect(texto()).toContain('2098 kcal');
+    await click(screen.getByRole('button', { name: /^Tus datos/ }));
     await click(screen.getAllByText('Mujer').slice(-1)[0]);
     expect(texto()).toContain('1849 kcal');
     await flush();
     expect(guardado().formulario.sexo).toBe('F');
     // En Ajustes aparece Mujer; si allí se vuelve a Hombre, la calculadora lo refleja
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Tus datos');
     await click(screen.getAllByText('Hombre')[0]);
     await click(btn('Guardar cambios')); // guarda y vuelve a la app
     if (screen.queryByText('✕ Cerrar')) await click(screen.getByText('✕ Cerrar'));
@@ -129,7 +130,7 @@ describe('3) músculos personalizables', () => {
   test('crear "Pecho superior", marcarlo débil, que pinte el pecho y que salga al elegir músculo de un ejercicio', async () => {
     await montar();
     await tab('Diana');
-    await click(btn('✏️ Crear, renombrar o quitar músculos'));
+    await click(btn('Crear, renombrar o quitar músculos'));
     await type(screen.getByLabelText('Nombre del músculo nuevo'), 'Pecho superior');
     fireEvent.change(screen.getByLabelText('Zona del mapa del músculo nuevo'), { target: { value: 'pecho' } }); await tick();
     await click(btn('＋ Añadir músculo'));
@@ -143,6 +144,7 @@ describe('3) músculos personalizables', () => {
     await click(zona);
     expect(texto()).toContain('Pecho superior');
     const tarjeta = document.querySelector('[data-testid="diana-' + nuevo.id + '"]');
+    if (!tarjeta.querySelector('[aria-expanded="true"]')) await click(screen.getByTestId('diana-fila-' + nuevo.id));
     const botonDebil = Array.from(tarjeta.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Punto débil');
     await click(botonDebil);
     await flush();
@@ -153,7 +155,7 @@ describe('3) músculos personalizables', () => {
     // aparece en el selector de músculos al editar un ejercicio
     await tab('Rutina');
     await desbloquear();
-    await click(screen.getByText('➕ Añadir ejercicio a este día'));
+    await click(screen.getByText('Añadir ejercicio a este día'));
     await click(screen.getByText(/Crear uno que no está/));
     await type(screen.getByPlaceholderText('ej. Press militar'), 'Press inclinado con mancuernas');
     await click(btn('Pecho superior'));
@@ -171,7 +173,7 @@ describe('3) músculos personalizables', () => {
   test('quitar "Pecho" pide a qué músculo pasan sus ejercicios; renombrar; deshacer', async () => {
     await montar();
     await tab('Diana');
-    await click(btn('✏️ Crear, renombrar o quitar músculos'));
+    await click(btn('Crear, renombrar o quitar músculos'));
     const fila = screen.getByTestId('musculo-pecho');
     await click(within(fila).getByTitle('Quitar Pectoral medio/inferior'));
     expect(fila.textContent).toMatch(/No se pierde ninguno ni su historial/);
@@ -220,6 +222,7 @@ describe('Diana: tarjeta por músculo con tres botones que se alternan', () => {
   test('tocar un botón lo marca en su tarjeta; volver a tocarlo lo deja sin marcar', async () => {
     await montar();
     await tab('Diana');
+    await click(screen.getByTestId('diana-fila-pecho'));
     const boton = (t) => Array.from(document.querySelector('[data-testid="diana-pecho"]').querySelectorAll('button')).find((b) => b.textContent.trim() === t);
     await click(boton('Punto fuerte'));
     await flush();

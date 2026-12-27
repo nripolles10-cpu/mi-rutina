@@ -50,7 +50,7 @@ export function ElegirEjercicio({ titulo, boton, dayId, catInicial, onElegir, on
             {CAT_IDS.map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
           </div>
         )}
-        <button type="button" onClick={() => setAMano(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 12 }}>✏️ Crear uno que no está en la lista</button>
+        <button type="button" onClick={() => setAMano(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 12 }}>Crear uno que no está en la lista</button>
         {!grupos.length && <div style={{ color: T.muted, fontSize: 15, lineHeight: 1.5, textAlign: 'center', padding: '28px 12px' }}>No hay ninguno así. Prueba con otra palabra o créalo tú.</div>}
         {grupos.map(([c, lista]) => {
           const m = c === 'otros' ? { label: 'Otros', color: '#94A3B8' } : catInfo(CATS, c);

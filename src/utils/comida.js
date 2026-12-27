@@ -1,6 +1,6 @@
 import { OBJETIVOS } from '../data/catalog.js';
 import { NUTRI_DB, ingMacros, mkRecetas } from '../data/recetas.js';
-import { fmt, num, numOrNull, uid } from '../utils/format.js';
+import { addDays, fmt, fromYmd, num, numOrNull, stripAcc, uid, ymd } from '../utils/format.js';
 import { kcalOfMacros } from '../utils/health.js';
 
 export function defaultComida() { return { recetas: mkRecetas(), favoritos: [], diario: {}, plan: {}, compra: {}, agua: { objetivo: 3, dias: {}, unidad: 'litros' }, compraExtra: [], cocinar: [], compraPlan: true, pasillos: {}, menu: { modo: 'repetir', cada: 1, dia: 0, ultimo: null, nuevo: null }, semanas: [], compraDesde: null }; }
@@ -54,3 +54,28 @@ export function toggleFavorita(commit, id) {
 }
 
 export { listaCompra } from './compra.js';
+
+/* ---------- Lo de siempre ----------
+   Lo que más repites en ese momento del día (en 45 días, al menos 2 días distintos), para apuntarlo de un toque. */
+export function habituales(comida, momento, fecha, max = 3) {
+  const diario = (comida && comida.diario) || {};
+  const desde = ymd(addDays(fromYmd(fecha), -45));
+  const vistos = {};
+  Object.keys(diario).filter((k) => k < fecha && k >= desde).sort().forEach((k) => {
+    const hoy = {};
+    (diario[k] || []).forEach((e) => {
+      if (!e || e.momento !== momento || !e.nombre) return;
+      const id = e.recetaId || 'm:' + stripAcc(e.nombre).toLowerCase().trim();
+      const v = vistos[id] || (vistos[id] = { id, veces: 0 });
+      if (!hoy[id]) { v.veces += 1; hoy[id] = true; }
+      v.entrada = e; v.ultimo = k;
+    });
+  });
+  return Object.values(vistos).filter((v) => v.veces >= 2 && (!v.entrada.recetaId || (comida.recetas || []).some((r) => r.id === v.entrada.recetaId)))
+    .sort((a, b) => b.veces - a.veces || (a.ultimo < b.ultimo ? 1 : -1)).slice(0, max)
+    .map(({ id, veces, entrada }) => {
+      const copia = { ...entrada };
+      delete copia.id; delete copia.auto; delete copia.fotoId; delete copia.momento;
+      return { id, veces, entrada: copia };
+    });
+}

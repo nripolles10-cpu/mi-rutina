@@ -18,7 +18,7 @@ export function buildDefaultData(source, opts) {
   const usados = {};
   days.forEach((d) => (d.ids || []).forEach((id) => { if (allEx[id]) usados[id] = true; }));
   const exercises = {};
-  Object.keys(usados).forEach((id) => { const e = { ...allEx[id] }; delete e.history; delete e.marcaAntigua; exercises[id] = e; });
+  Object.keys(usados).forEach((id) => { const e = { ...allEx[id] }; delete e.history; delete e.marcaAntigua; delete e.marcasHoy; exercises[id] = e; });
   const out = {
     app: 'gymtracker', v: 1, appVersion: APP_VERSION, tipo: 'datos-por-defecto', creado: new Date().toISOString(), nombre: '',
     rutina: { days: clone(days).map((d) => ({ id: d.id, label: d.label, equipo: d.equipo || '', nota: d.nota || '', ids: d.ids.filter((id) => exercises[id]) })), exercises: clone(exercises) },
@@ -27,8 +27,13 @@ export function buildDefaultData(source, opts) {
   if (Array.isArray(source.musculos)) out.musculos = clone(source.musculos);
   const cardio = source.cardio || (source.extra && source.extra.cardio);
   const extras = source.extras || (source.extra && source.extra.extras);
-  if (Array.isArray(cardio)) out.extra.cardio = clone(cardio);
-  if (extras && typeof extras === 'object') out.extra.extras = clone(extras);
+  // Los días en que tú has hecho cardio o movilidad y lo que has tomado son tuyos: no van
+  if (Array.isArray(cardio)) out.extra.cardio = clone(cardio).map((c) => { delete c.hechos; return c; });
+  if (extras && typeof extras === 'object') {
+    out.extra.extras = clone(extras);
+    delete out.extra.extras.supTomados;
+    if (out.extra.extras.movilidad) delete out.extra.extras.movilidad.hechos;
+  }
   if (o.recetas) {
     const recetas = (source.comida && source.comida.recetas) || source.recetas;
     const favoritos = (source.comida && source.comida.favoritos) || source.favoritos;

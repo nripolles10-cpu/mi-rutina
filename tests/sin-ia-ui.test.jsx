@@ -85,7 +85,7 @@ describe('descanso en minutos', () => {
 describe('herramientas sin IA', () => {
   test('ninguna pantalla muestra IA, Gemini ni micrófono', async () => {
     await montar();
-    for (const t of ['Comida', 'Cardio', 'Progreso', 'Diana', 'Rutina', 'Extras']) {
+    for (const t of ['Comida', 'Cardio', 'Progreso', 'Diana', 'Rutina', 'Suplementos', '1RM', 'Discos', 'Glosario']) {
       await tab(t);
       expect(texto()).not.toMatch(/Gemini|Pregúntale a tu entrenador|Repaso semanal con IA|Cardio a mi medida|Apuntar el entreno hablando|📷 IA|Recetas con IA|Planificar mi semana con IA|Nutricionista/);
     }
@@ -97,7 +97,7 @@ describe('herramientas sin IA', () => {
     const apartados = Array.from(screen.getByTestId('comida-secciones').querySelectorAll('button')).map((b) => b.textContent);
     expect(apartados).toEqual(['Hoy', 'Semana', 'Compra', 'Recetas', 'Objetivo']);
     const agua = screen.getByTestId('agua');
-    const ultimaComida = screen.getAllByText('🍳 Receta').slice(-1)[0];
+    const ultimaComida = screen.getAllByText('Receta').slice(-1)[0];
     expect(ultimaComida.compareDocumentPosition(agua) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // los macros van antes que las comidas
     expect(screen.getByTestId('macros-dia').compareDocumentPosition(ultimaComida) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -120,7 +120,7 @@ describe('herramientas sin IA', () => {
     expect(texto()).toContain('Lo que te queda hoy');
     expect(texto()).toMatch(/Kcal: /);
     await click(screen.getByRole('button', { name: 'Ver qué puedo comer' })); // a primera hora se abre a mano
-    expect(texto()).toContain('➕ Añadir');
+    expect(screen.getAllByRole('button', { name: 'Añadir' }).length).toBeGreaterThan(0);
   });
 
   test('Cardio: eliges el objetivo y añades uno de los 5 tipos', async () => {
@@ -128,7 +128,7 @@ describe('herramientas sin IA', () => {
     await tab('Cardio');
     await click(screen.getByRole('button', { name: /Elegir tipo de cardio/ }));
     expect(texto()).toContain('Intervalos en cinta');
-    await click(screen.getAllByRole('button', { name: '➕ Añadir a mi cardio' })[0]);
+    await click(screen.getAllByRole('button', { name: 'Añadir a mi cardio' })[0]);
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
     expect((guardado().cardio || []).some((c) => c.name === 'Intervalos en cinta')).toBe(true);
   });
@@ -144,7 +144,7 @@ describe('herramientas sin IA', () => {
     await montar();
     await tab('Progreso');
     expect(texto()).not.toContain('Resumen de la semana');
-    await click(screen.getByText('📈 Análisis'));
+    await click(screen.getByText('Análisis'));
     expect(texto()).not.toContain('Repaso de la semana');
     expect(texto()).not.toContain('Volumen por semana');
     expect(texto()).toContain('Series efectivas por semana');

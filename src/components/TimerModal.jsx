@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Bar, Card, LabeledNum, Modal } from '../components/ui.jsx';
+import { Anillo, Card, LabeledNum, Modal } from '../components/ui.jsx';
+import { objeto } from '../data/imagenes.js';
 import { T } from '../data/theme.js';
 import { fmtMS } from '../utils/format.js';
 import { esIOS, isNative } from '../native/index.js';
@@ -23,12 +24,16 @@ export function TimerModal({ timer, nowMs, startTimer, addTimer, stopTimer, onCl
   const resta = timer ? timer.end - nowMs : 0;
   const etiqueta = (s) => (s < 60 ? s + ' s' : s % 60 === 0 ? s / 60 + ' min' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s');
   return (
-    <Modal title="⏱️ Descanso entre series" onClose={onClose}>
+    <Modal title="Descanso entre series" onClose={onClose}>
       <Card style={{ textAlign: 'center' }}>
         {timer ? (
           <div>
-            <div className="font-display" style={{ color: '#FFFFFF', fontSize: 76, fontWeight: 700, lineHeight: 1 }}>{fmtMS(resta)}</div>
-            <div style={{ margin: '12px 0' }}><Bar pct={(resta / (timer.total * 1000)) * 100} color={T.cyan} height={12} /></div>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 14px' }}>
+              <Anillo pct={(resta / (timer.total * 1000)) * 100} size={224} grosor={16}>
+                <span className="font-display num" style={{ color: '#FFFFFF', fontSize: 62, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{fmtMS(resta)}</span>
+                <span className="font-body" style={{ color: T.muted, fontSize: 14, marginTop: 6 }}>de {etiqueta(Math.round(timer.total))}</span>
+              </Anillo>
+            </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button onClick={() => addTimer(-15)} className="font-body btn btn-ghost" style={{ flex: 1 }}>−15 s</button>
               <button onClick={() => addTimer(15)} className="font-body btn btn-ghost" style={{ flex: 1 }}>+15 s</button>
@@ -38,10 +43,11 @@ export function TimerModal({ timer, nowMs, startTimer, addTimer, stopTimer, onCl
           </div>
         ) : (
           <div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginBottom: 12 }}>Elige cuánto vas a descansar y toca para empezar:</div>
+            {objeto('mas_descanso', 'cronometro') && <img src={objeto('mas_descanso', 'cronometro')} alt="" style={{ width: 132, height: 132, borderRadius: 32, display: 'block', margin: '4px auto 12px', objectFit: 'cover' }} />}
+            <div className="font-body" style={{ color: T.muted, fontSize: 14.5, marginBottom: 12 }}>Elige cuánto vas a descansar y toca para empezar:</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
               {presets.map((s) => (
-                <button key={s} onClick={() => startTimer(s)} className="font-body btn btn-primary" style={{ fontSize: 14, padding: '14px 4px' }}>{etiqueta(s)}</button>
+                <button key={s} onClick={() => startTimer(s)} className="font-body btn btn-ghost num" style={{ fontSize: 15, padding: '14px 4px', minHeight: 54 }}>{etiqueta(s)}</button>
               ))}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 14 }}>
@@ -50,7 +56,7 @@ export function TimerModal({ timer, nowMs, startTimer, addTimer, stopTimer, onCl
             </div>
           </div>
         )}
-        <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 16, textAlign: 'left' }} data-testid="timer-aviso">
+        <div className="font-body" style={{ color: T.dim, fontSize: 13, lineHeight: 1.5, marginTop: 16, textAlign: 'left' }} data-testid="timer-aviso">
           {avisoTexto(timer)}
           {' '}El tiempo se calcula con la hora real, así que no se descuadra.
         </div>

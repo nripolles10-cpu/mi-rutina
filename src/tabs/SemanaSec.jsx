@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, MiniBtn, useGym } from '../components/ui.jsx';
+import { Card, MiniBtn, Segmentos, useGym } from '../components/ui.jsx';
 import { FijarModal } from '../components/Fijar.jsx';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { Icono } from '../components/Icono.jsx';
@@ -27,6 +27,7 @@ export function PlanSec({ onCompra }) {
   const [opciones, setOpciones] = useState(false);
   const [i, setDia] = useState((new Date().getDay() + 6) % 7);
   const [det, setDet] = useState(null);
+  const [todo, setTodo] = useState(false); // la semana entera de un vistazo
   const menu = menuDe(state.comida);
   const fijos = platosFijos(state.comida.plan).length;
   const prox = proximoCambio(menu, ymd(new Date()));
@@ -93,6 +94,22 @@ export function PlanSec({ onCompra }) {
         </span>
         <Icono n="chevron" size={18} />
       </button>
+      {!vacia && <Segmentos opciones={[['dia', 'Día a día'], ['semana', 'Toda la semana']]} valor={todo ? 'semana' : 'dia'} onChange={(k) => setTodo(k === 'semana')} testid="menu-vista" />}
+      {todo && !vacia && (
+        <div data-testid="menu-entero" className="card" style={{ padding: '6px 14px 10px', marginBottom: 14 }}>
+          <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: '34px repeat(4, 1fr)', gap: 8, color: T.dim, fontSize: 13, padding: '8px 0 2px' }}><span />{MOMENTOS.map((m) => <span key={m[0]} style={{ textAlign: 'center' }}>{m[1].replace(/^\S+\s/, '')}</span>)}</div>
+          {DIAS_SEMANA.map((nombre, k) => (
+            <button key={nombre} type="button" aria-label={'Ver ' + nombre} onClick={() => { setDia(k); setTodo(false); }} className="tocable" style={{ background: 'none', display: 'grid', gridTemplateColumns: '34px repeat(4, 1fr)', gap: 8, alignItems: 'center', padding: '7px 0', borderTop: k ? '1px solid var(--line)' : 0 }}>
+              <span style={{ display: 'inline-flex', width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', fontWeight: 750, fontSize: 15, background: k === (new Date().getDay() + 6) % 7 ? 'var(--ac)' : 'none', color: k === (new Date().getDay() + 6) % 7 ? '#06201B' : T.text }}>{'LMXJVSD'[k]}</span>
+              {MOMENTOS.map((m) => {
+                const it = diaPlan(k)[m[0]].find((x) => rec(x.recetaId));
+                return <span key={m[0]} style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 14, overflow: 'hidden', background: 'var(--caja2)', display: 'block' }}>{it && <FotoReceta receta={rec(it.recetaId)} llena size={62} />}</span>;
+              })}
+            </button>
+          ))}
+        </div>
+      )}
+      {!(todo && !vacia) && <>
       <div role="tablist" aria-label="Día de la semana" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 16 }}>
         {DIAS_SEMANA.map((nombre, k) => {
           const on = k === i; const n = MOMENTOS.filter((m) => diaPlan(k)[m[0]].length).length;
@@ -127,7 +144,7 @@ export function PlanSec({ onCompra }) {
                 </div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
                   {r && <button type="button" onClick={() => setPick({ momento: m[0], it })} aria-label={'Cambiar ' + r.nombre} style={accion}>Cambiar</button>}
-                  {r && <button type="button" aria-pressed={!!it.fijo} aria-label={(it.fijo ? 'Es fijo: ' : 'Dejar fijo ') + r.nombre} onClick={() => setFijar({ receta: r, momento: m[0], raciones: it.raciones, dia: i })} style={{ ...accion, ...(it.fijo ? { background: 'rgba(var(--ac-rgb),0.2)', color: T.cyan } : {}) }}>{it.fijo ? '📌 Fijo' : 'Fijar'}</button>}
+                  {r && <button type="button" aria-pressed={!!it.fijo} aria-label={(it.fijo ? 'Es fijo: ' : 'Dejar fijo ') + r.nombre} onClick={() => setFijar({ receta: r, momento: m[0], raciones: it.raciones, dia: i })} style={{ ...accion, ...(it.fijo ? { background: 'rgba(var(--ac-rgb),0.2)', color: T.cyan } : {}) }}>{it.fijo ? 'Fijo' : 'Fijar'}</button>}
                   <button type="button" onClick={() => cambiar(i, m[0], (l) => l.filter((x) => x.id !== it.id))} aria-label={'Quitar ' + (r ? r.nombre : 'receta eliminada')} style={{ ...accion, color: T.muted }}>Quitar</button>
                 </div>
               </div>
@@ -135,8 +152,9 @@ export function PlanSec({ onCompra }) {
           })}
         </Card>
       ))}
+      </>}
       {!vacia && vacios > 0 && <button onClick={rellenar} data-testid="rellenar-semana" className="btn btn-ghost" style={{ width: '100%', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="varita" size={19} />{vacios === 1 ? 'Rellenar el hueco que queda' : 'Rellenar los ' + vacios + ' huecos de la semana'}</button>}
-      {hay && <button onClick={aDiario} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>📓 Pasar este día al diario de hoy</button>}
+      {hay && !todo && <button onClick={aDiario} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>Pasar este día al diario de hoy</button>}
       {!vacia && onCompra && <button onClick={onCompra} className="btn btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="carro" size={20} />{porComprar ? 'Ver la compra: ' + porComprar + (porComprar === 1 ? ' cosa' : ' cosas') : 'Ver la compra'}</button>}
       {pick && <PickRecetaModal titulo={DIAS_SEMANA[i] + ', ' + pick.momento} tipoInicial={pick.momento} racionesIniciales={pick.it && pick.it.raciones} boton={pick.it ? 'Cambiar por este' : undefined} onAzar={() => { alAzar(pick.momento, pick.it); setPick(null); }} onPick={(r, rac) => ponerEn(pick.momento, pick.it, r, rac)} onClose={() => setPick(null)} />}
       {det && <RecetaDetalle receta={det} onClose={() => setDet(null)} onEdit={null} />}

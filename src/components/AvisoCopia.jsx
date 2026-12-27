@@ -18,7 +18,7 @@ export function AvisoCopiaWeb() {
       {mostrar && (
         <div data-testid="aviso-copia" className="font-body" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 14, background: 'rgba(245,181,74,0.10)', border: '1px solid rgba(245,181,74,0.4)' }}>
           <div style={{ color: '#FDE68A', fontSize: 13.5, lineHeight: 1.5 }}>
-            💾 {esIOS() ? 'En iPhone, Safari puede borrar los datos de las webs que no se usan.' : 'Tus datos están solo en este navegador.'} Haz una copia de seguridad y guárdala fuera (correo, notas, Drive…).
+            {esIOS() ? 'En iPhone, Safari puede borrar los datos de las webs que no se usan.' : 'Tus datos están solo en este navegador.'} Haz una copia de seguridad y guárdala fuera (correo, notas, Drive…).
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button onClick={() => setAbierto(true)} className="font-body btn btn-primary" style={{ flex: 2, fontSize: 13.5, padding: '8px 10px' }}>Hacer copia ahora</button>

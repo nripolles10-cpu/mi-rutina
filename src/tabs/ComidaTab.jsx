@@ -11,7 +11,7 @@ import { DIAS_SEMANA, MOMENTOS, OBJETIVOS, TIPO_RECETA, tipoRecetaLabel } from '
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { toastResult } from '../utils/clipboard.js';
-import { macrosFromIngredientes, qtyText, recKcal, recTotals, scaleQty, toggleFavorita } from '../utils/comida.js';
+import { habituales, macrosFromIngredientes, qtyText, recKcal, recTotals, scaleQty, toggleFavorita } from '../utils/comida.js';
 import { addDays, clone, fmt, fmtDateLong, fromYmd, num, stripAcc, uid, ymd } from '../utils/format.js';
 import { imagenMomento } from '../data/imagenes.js';
 import { effNutri, entryTotals, kcalOfMacros } from '../utils/health.js';
@@ -54,7 +54,7 @@ export function PickRecetaModal({ titulo, tipoInicial, onPick, onClose, onAzar, 
           <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar receta…" className="font-body inp" style={{ marginBottom: 10 }} />
           <div className="gt-scroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 12 }}>
             <Chip active={tipo === 'todos'} onClick={() => setTipo('todos')}>Todas</Chip>
-            {favs.length > 0 && <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>⭐ Favoritas</Chip>}
+            {favs.length > 0 && <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>Favoritas</Chip>}
             {TIPO_RECETA.map((t) => <Chip key={t[0]} active={tipo === t[0]} onClick={() => setTipo(t[0])}>{t[1]}</Chip>)}
           </div>
           {onAzar && <button onClick={onAzar} className="btn btn-ghost" style={{ width: '100%', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="varita" size={19} />Elige tú por mí</button>}
@@ -113,6 +113,8 @@ export function AddManualModal({ momento, onAdd, onClose }) {
   );
 }
 
+const chico = { padding: '8px 11px', fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 };
+
 export function DiarioSec({ fecha, setFecha }) {
   const { state, commit, askConfirm } = useGym();
   const lista = state.comida.diario[fecha] || [];
@@ -157,19 +159,20 @@ export function DiarioSec({ fecha, setFecha }) {
       </div>
 
       {planPendiente.length > 1 && (
-        <button onClick={apuntarTodoPlan} data-testid="plan-todo" className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 10, fontSize: 13.5 }}>✓ Marcar todo el plan de {fecha === hoy ? 'hoy' : 'este día'} como comido ({planPendiente.length})</button>
+        <button onClick={apuntarTodoPlan} data-testid="plan-todo" className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 10, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="check" size={18} />Me he comido todo el menú de {fecha === hoy ? 'hoy' : 'este día'}</button>
       )}
 
       {MOMENTOS.map((m) => {
         const items = lista.filter((e) => e.momento === m[0]);
         const pendientes = (planDia[m[0]] || []).filter((it) => recetaDe(it.recetaId) && !yaApuntado(m[0], it.recetaId));
+        const suele = items.length || pendientes.length ? [] : habituales(state.comida, m[0], fecha);
         return (
           <Card key={m[0]} style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: items.length || pendientes.length ? 8 : 0 }}>
               <TituloMomento m={m} />
               <div style={{ display: 'flex', gap: 6 }}>
-                <button onClick={() => setAddMomento(m[0])} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13 }}>🍳 Receta</button>
-                <button onClick={() => setManual(m[0])} className="font-body btn btn-ghost" style={{ padding: '6px 10px', fontSize: 13 }}>✍️ A mano</button>
+                <button onClick={() => setAddMomento(m[0])} className="font-body btn btn-ghost" style={chico}>Receta</button>
+                <button onClick={() => setManual(m[0])} className="font-body btn btn-ghost" style={chico}>A mano</button>
               </div>
             </div>
             {pendientes.map((it) => {
@@ -179,12 +182,32 @@ export function DiarioSec({ fecha, setFecha }) {
                   <FotoReceta receta={r} size={46} radio={14} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="font-body" style={{ color: T.text, fontSize: 13, fontWeight: 600 }}>{r.nombre}{it.raciones !== 1 ? ' × ' + fmt(it.raciones, 2) : ''}</div>
-                    <div className="font-body" style={{ color: T.dim, fontSize: 12.5 }}>Del plan · {Math.round(recTotals(r, it.raciones).kcal)} kcal</div>
+                    <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>Del plan · {Math.round(recTotals(r, it.raciones).kcal)} kcal</div>
                   </div>
                   <button onClick={() => apuntarPlan(m[0], it)} className="font-body btn" style={{ padding: '6px 12px', fontSize: 13, fontWeight: 700, border: '1.5px solid #5EE6A5', color: '#5EE6A5', background: 'transparent', flexShrink: 0 }}>Comido</button>
                 </div>
               );
             })}
+            {suele.length > 0 && (
+              <div data-testid={'habituales-' + m[0]} style={{ marginTop: 12 }}>
+                <div style={{ color: T.muted, fontSize: 13, marginBottom: 7 }}>Lo de siempre, en un toque</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {suele.map((x) => {
+                    const rx = x.entrada.recetaId ? recetaDe(x.entrada.recetaId) : null;
+                    return (
+                      <button key={x.id} type="button" onClick={() => { addEntry(m[0], x.entrada); Native.vibrate(12); }} aria-label={'Apuntar ' + x.entrada.nombre} className="tocable" style={{ display: 'flex', alignItems: 'center', gap: 11, background: 'var(--caja2)', borderRadius: 14, padding: '8px 12px 8px 8px' }}>
+                        {rx ? <FotoReceta receta={rx} size={38} radio={11} /> : <span style={{ width: 38, height: 38, borderRadius: 11, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--caja3)', color: T.muted, flexShrink: 0 }}><Icono n="manzana" size={19} /></span>}
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'block', color: T.text, fontWeight: 650, fontSize: 14, lineHeight: 1.25 }}>{x.entrada.nombre}</span>
+                          <span className="num" style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 1 }}>{fmt(x.entrada.kcal, 0)} kcal</span>
+                        </span>
+                        <Icono n="sumar" size={20} grosor={2.4} style={{ color: 'var(--ac)' }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {items.map((e) => (
               <div key={e.id} style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -206,7 +229,7 @@ export function DiarioSec({ fecha, setFecha }) {
       <AguaRapida fecha={fecha} />
       <SugerenciasFaltan fecha={fecha} />
       {lista.length > 0 && (
-        <button onClick={() => askConfirm({ title: '¿Vaciar el día?', text: 'Se quitarán todas las comidas de este día.', confirmLabel: 'Vaciar', onConfirm: () => commit((prev) => { const d = { ...prev.comida.diario }; delete d[fecha]; return { ...prev, comida: { ...prev.comida, diario: d } }; }) })} className="font-body btn btn-danger" style={{ width: '100%', fontSize: 13.5 }}>🗑️ Vaciar este día</button>
+        <button onClick={() => askConfirm({ title: '¿Vaciar el día?', text: 'Se quitarán todas las comidas de este día.', confirmLabel: 'Vaciar', onConfirm: () => commit((prev) => { const d = { ...prev.comida.diario }; delete d[fecha]; return { ...prev, comida: { ...prev.comida, diario: d } }; }) })} className="font-body btn btn-danger" style={{ width: '100%', fontSize: 13.5 }}>Vaciar este día</button>
       )}
       {addMomento && <PickRecetaModal titulo={'Añadir al diario · ' + addMomento} tipoInicial={addMomento}
         onPick={(r, rac) => addEntry(addMomento, { nombre: r.nombre, recetaId: r.id, raciones: rac, por: recTotals(r, 1), ...recTotals(r, rac) })} onClose={() => setAddMomento(null)} />}
@@ -250,8 +273,8 @@ export function RecetaEditor({ receta, onClose }) {
           <LabeledNum label="Grasas" suffix="g" value={r.g} onChange={(v) => upd({ g: v === null ? 0 : v })} />
         </div>
         <div className="font-body" style={{ color: T.muted, fontSize: 13, marginBottom: 8 }}>Calorías por ración (se calculan): <b style={{ color: T.text }}>{kcalOfMacros(r.p, r.c, r.g) + ' kcal'}</b></div>
-        <button disabled={conocidos <= 0} onClick={() => upd({ p: calc.p, c: calc.c, g: calc.g })} className="font-body btn btn-ghost" style={{ width: '100%', padding: '8px', fontSize: 13, marginBottom: 6 }}>🧮 Calcular macros con los ingredientes</button>
-        {calc.desconocidos.length > 0 && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginBottom: 12 }}>{'No están en la tabla de alimentos (no cuentan en el cálculo): ' + calc.desconocidos.join(', ') + '.'}</div>}
+        <button disabled={conocidos <= 0} onClick={() => upd({ p: calc.p, c: calc.c, g: calc.g })} className="font-body btn btn-ghost" style={{ width: '100%', padding: '8px', fontSize: 13, marginBottom: 6 }}>Calcular macros con los ingredientes</button>
+        {calc.desconocidos.length > 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>{'No están en la tabla de alimentos (no cuentan en el cálculo): ' + calc.desconocidos.join(', ') + '.'}</div>}
         {calc.desconocidos.length === 0 && <div style={{ marginBottom: 12 }} />}
         <Label>Ingredientes (cantidad por ración)</Label>
         {r.ingredientes.map((x, i) => (
@@ -262,7 +285,7 @@ export function RecetaEditor({ receta, onClose }) {
             <MiniBtn onClick={() => upd({ ingredientes: r.ingredientes.filter((_, k) => k !== i) })}>✕</MiniBtn>
           </div>
         ))}
-        <button onClick={() => upd({ ingredientes: r.ingredientes.concat([{ n: '', q: null, u: 'g' }]) })} className="font-body btn btn-ghost" style={{ width: '100%', padding: '8px', fontSize: 13, marginBottom: 12 }}>➕ Añadir ingrediente</button>
+        <button onClick={() => upd({ ingredientes: r.ingredientes.concat([{ n: '', q: null, u: 'g' }]) })} className="font-body btn btn-ghost" style={{ width: '100%', padding: '8px', fontSize: 13, marginBottom: 12 }}>Añadir ingrediente</button>
         <Label>Pasos (uno por línea)</Label>
         <textarea value={pasosTxt} onChange={(e) => setPasosTxt(e.target.value)} rows={5} className="font-body inp" style={{ fontSize: 13, lineHeight: 1.5 }} />
         <button disabled={!r.nombre.trim()} onClick={guardar} className="font-body btn btn-primary" style={{ width: '100%', marginTop: 16 }}>Guardar receta</button>
@@ -298,7 +321,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
       plan[dia] = d;
       return { ...prev, comida: { ...prev.comida, plan } };
     });
-    showToast('Añadido al planificador ✓'); setDestino(null);
+    showToast('Añadido al menú de la semana ✓'); setDestino(null);
   };
 
   return (
@@ -310,17 +333,17 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
         <Label>Raciones</Label>
         <Stepper value={rac} onChange={setRac} min={0.5} max={10} step={0.5} />
         <div style={{ marginTop: 10 }}><MacroLine t={t} /></div>
-        <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 4 }}>Por ración: {recKcal(receta)} kcal · P {receta.p} · C {receta.c} · G {receta.g}</div>
+        <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 4 }}>Por ración: {recKcal(receta)} kcal · P {receta.p} · C {receta.c} · G {receta.g}</div>
       </Card>
       <Card style={{ marginBottom: 12 }}>
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>Ingredientes</div>
         {receta.ingredientes.map((x, i) => <SupRow key={i} label={x.n} value={qtyText(scaleQty(x.q, rac), x.u)} />)}
         {receta.ingredientes.length > 0 && (
           <button onClick={async () => toastResult(showToast, await Native.copiar(textoIngredientes(receta, rac)), 'Ingredientes copiados ✓', 'No se pudo copiar')} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, fontSize: 13.5 }}>
-            📋 Copiar ingredientes ({fmt(rac, 2)} {rac === 1 ? 'ración' : 'raciones'})
+            Copiar ingredientes ({fmt(rac, 2)} {rac === 1 ? 'ración' : 'raciones'})
           </button>
         )}
-        {!receta.propia && !receta.editada && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, lineHeight: 1.5, marginTop: 6 }}>Las calorías y los macros están calculados con estas cantidades exactas ({fmt(rac, 2)} {rac === 1 ? 'ración' : 'raciones'}). Los pesos de arroz, pasta, avena y legumbres son en crudo o en seco.</div>}
+        {!receta.propia && !receta.editada && <div className="font-body" style={{ color: T.dim, fontSize: 13, lineHeight: 1.5, marginTop: 6 }}>Las calorías y los macros están calculados con estas cantidades exactas ({fmt(rac, 2)} {rac === 1 ? 'ración' : 'raciones'}). Los pesos de arroz, pasta, avena y legumbres son en crudo o en seco.</div>}
         <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13.5, margin: '14px 0 6px' }}>Preparación</div>
         {receta.pasos.length === 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13 }}>Sin pasos escritos.</div>}
         {receta.pasos.map((p, i) => <div key={i} className="font-body" style={{ color: T.muted, fontSize: 13.5, lineHeight: 1.55, marginBottom: 6 }}><b style={{ color: T.cyan }}>{i + 1}.</b> {p}</div>)}
@@ -329,21 +352,21 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
       {!destino ? (
         <div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-            <button onClick={() => setDestino('diario')} className="font-body btn btn-primary" style={{ flex: 1 }}>📓 Al diario</button>
-            <button onClick={() => setDestino('plan')} className="font-body btn btn-primary" style={{ flex: 1 }}>📅 Al planificador</button>
+            <button onClick={() => setDestino('diario')} className="font-body btn btn-primary" style={{ flex: 1 }}>Al diario</button>
+            <button onClick={() => setDestino('plan')} className="font-body btn btn-primary" style={{ flex: 1 }}>Al menú de la semana</button>
           </div>
-          <button onClick={() => setFijar(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>📌 Tenerlo siempre en el menú</button>
+          <button onClick={() => setFijar(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="candado" size={18} />Tenerlo siempre en el menú</button>
           <button onClick={aCompra} className="font-body btn btn-ghost" style={{ width: '100%', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icono n="carro" size={20} />{enCompra ? 'Ya está en la compra. Quitar' : 'Quiero cocinarla: a la compra'}</button>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => toggleFavorita(commit, receta.id)} className="font-body btn btn-ghost" style={{ flex: 1, color: (state.comida.favoritos || []).indexOf(receta.id) !== -1 ? '#F5B54A' : undefined }}>{(state.comida.favoritos || []).indexOf(receta.id) !== -1 ? '★ Favorita' : '☆ Favorita'}</button>
-            {onEdit && <button onClick={onEdit} className="font-body btn btn-ghost" style={{ flex: 1 }}>✏️ Editar</button>}
-            <button onClick={() => askConfirm({ title: '¿Borrar receta?', text: '"' + receta.nombre + '" se borrará de tus recetas.', confirmLabel: 'Borrar', onConfirm: () => { commit((prev) => ({ ...prev, comida: { ...prev.comida, recetas: prev.comida.recetas.filter((x) => x.id !== receta.id), favoritos: (prev.comida.favoritos || []).filter((x) => x !== receta.id) } })); delFoto('rec_' + receta.id); onClose(); } })} className="font-body btn btn-danger" style={{ flex: 1 }}>🗑️ Borrar</button>
+            <button onClick={() => toggleFavorita(commit, receta.id)} className="font-body btn btn-ghost" style={{ flex: 1, color: (state.comida.favoritos || []).indexOf(receta.id) !== -1 ? '#F5B54A' : undefined }}>{(state.comida.favoritos || []).indexOf(receta.id) !== -1 ? 'En favoritas' : 'Favorita'}</button>
+            {onEdit && <button onClick={onEdit} className="font-body btn btn-ghost" style={{ flex: 1 }}>Editar</button>}
+            <button onClick={() => askConfirm({ title: '¿Borrar receta?', text: '"' + receta.nombre + '" se borrará de tus recetas.', confirmLabel: 'Borrar', onConfirm: () => { commit((prev) => ({ ...prev, comida: { ...prev.comida, recetas: prev.comida.recetas.filter((x) => x.id !== receta.id), favoritos: (prev.comida.favoritos || []).filter((x) => x !== receta.id) } })); delFoto('rec_' + receta.id); onClose(); } })} className="font-body btn btn-danger" style={{ flex: 1 }}>Borrar</button>
           </div>
         </div>
       ) : (
         <Card>
           <Label>Momento</Label>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>{MOMENTOS.map((m) => <Chip key={m[0]} active={momento === m[0]} onClick={() => setMomento(m[0])}>{m[1]}</Chip>)}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>{MOMENTOS.map((m) => <Chip key={m[0]} active={momento === m[0]} onClick={() => setMomento(m[0])}>{m[1].replace(/^\S+\s/, '')}</Chip>)}</div>
           {destino === 'diario' ? (
             <>
               <Label>Día</Label>
@@ -354,7 +377,7 @@ export function RecetaDetalle({ receta, onClose, onEdit }) {
             <>
               <Label>Día de la semana</Label>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{DIAS_SEMANA.map((d, i) => <Chip key={d} active={dia === i} onClick={() => setDia(i)} style={{ padding: '6px 10px', fontSize: 13 }}>{d.slice(0, 3)}</Chip>)}</div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button onClick={() => setDestino(null)} className="font-body btn btn-ghost" style={{ flex: 1 }}>Atrás</button><button onClick={aPlan} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir al planificador</button></div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button onClick={() => setDestino(null)} className="font-body btn btn-ghost" style={{ flex: 1 }}>Atrás</button><button onClick={aPlan} className="font-body btn btn-primary" style={{ flex: 2 }}>Añadir al menú</button></div>
             </>
           )}
         </Card>
@@ -368,11 +391,11 @@ function TarjetaReceta({ r, onVer, fav, onFav }) {
   const t = recTotals(r, 1);
   const img = useImagenReceta(r.id);
   return (
-    <div className="card" data-receta={r.id} role="button" tabIndex={0} onClick={onVer} onKeyDown={(e) => { if (e.key === 'Enter') onVer(); }} style={{ padding: 0, overflow: 'hidden', cursor: 'pointer', borderRadius: 20 }}>
+    <div className="card" data-receta={r.id} role="button" tabIndex={0} onClick={onVer} onKeyDown={(e) => { if (e.key === 'Enter') onVer(); }} style={{ padding: 0, overflow: 'hidden', cursor: 'pointer', borderRadius: 20, width: '100%' }}>
       <div style={{ position: 'relative' }}>
         <FotoReceta receta={r} ancha />
         <LupaFoto src={img} titulo={r.nombre} style={{ top: 6, left: 6 }} />
-        <button title="Favorita" aria-pressed={fav} aria-label={(fav ? 'Quitar de favoritas ' : 'Hacer favorita ') + r.nombre} onClick={(e) => { e.stopPropagation(); onFav(); }} style={{ position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 999, border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(11,22,21,0.62)', color: fav ? '#F5B54A' : '#F4F8F6', fontSize: 19, padding: 0 }}>{fav ? '★' : '☆'}</button>
+        <button title="Favorita" aria-pressed={fav} aria-label={(fav ? 'Quitar de favoritas ' : 'Hacer favorita ') + r.nombre} onClick={(e) => { e.stopPropagation(); onFav(); }} style={{ position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 999, border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(11,22,21,0.62)', color: fav ? '#F5B54A' : '#F4F8F6', padding: 0 }}><Icono n="estrella" size={20} style={{ fill: fav ? 'currentColor' : 'none' }} /></button>
       </div>
       <div style={{ padding: '10px 12px 13px' }}>
         <div style={{ color: T.text, fontWeight: 650, fontSize: 14.5, lineHeight: 1.25 }}>{r.nombre}</div>
@@ -406,30 +429,41 @@ export function RecetasSec() {
       </div>
       <div className="carril" style={{ gap: 6, marginBottom: 10 }}>
         <Chip active={tipo === 'todos'} onClick={() => setTipo('todos')}>Todas</Chip>
-        <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>⭐ Favoritas</Chip>
+        <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>Favoritas</Chip>
         {TIPO_RECETA.map((t) => <Chip key={t[0]} active={tipo === t[0]} onClick={() => setTipo(t[0])}>{t[1]}</Chip>)}
         {state.comida.recetas.some((r) => r.propia) && <Chip active={tipo === 'mias'} onClick={() => setTipo('mias')}>Mías</Chip>}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        <button onClick={() => setCasa(!casa)} aria-expanded={casa} className="font-body btn btn-ghost" style={{ flex: 1.4 }}>🥫 ¿Qué tengo en casa?</button>
+        <button onClick={() => setCasa(!casa)} aria-expanded={casa} className="font-body btn btn-ghost" style={{ flex: 1.4 }}>¿Qué tengo en casa?</button>
         <button onClick={() => setFiltros(!filtros)} aria-expanded={filtros} className="font-body btn btn-ghost" style={{ flex: 1, color: obj !== 'todos' ? T.cyan : undefined }}>{obj !== 'todos' ? OBJETIVOS[obj].label : 'Objetivo'}</button>
       </div>
       {filtros && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           <Chip active={obj === 'todos'} onClick={() => setObj('todos')}>Todos los objetivos</Chip>
-          {Object.keys(OBJETIVOS).map((o) => <Chip key={o} active={obj === o} accent={OBJETIVOS[o].color} onClick={() => setObj(o)}>{OBJETIVOS[o].emoji} {OBJETIVOS[o].label}</Chip>)}
+          {Object.keys(OBJETIVOS).map((o) => <Chip key={o} active={obj === o} accent={OBJETIVOS[o].color} onClick={() => setObj(o)}>{OBJETIVOS[o].label}</Chip>)}
         </div>
       )}
       {casa && <RecetasEnCasa onVer={(id) => setDet(id)} />}
       {!lista.length && <div style={{ color: T.muted, fontSize: 14.5, textAlign: 'center', padding: 24 }}>No hay recetas con ese filtro.</div>}
-      {grupos.map(([k, l, xs]) => (
-        <section key={k} style={{ marginBottom: 20 }}>
-          {l && <h3 style={{ margin: '0 0 10px', fontSize: 20, fontWeight: 750, letterSpacing: '-0.015em', display: 'flex', alignItems: 'baseline', gap: 8 }}>{l}<span className="num" style={{ color: T.dim, fontSize: 15, fontWeight: 600 }}>{xs.length}</span></h3>}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {xs.map((r) => <TarjetaReceta key={r.id} r={r} onVer={() => setDet(r.id)} fav={favs.indexOf(r.id) !== -1} onFav={() => toggleFavorita(commit, r.id)} />)}
-          </div>
-        </section>
-      ))}
+      {grupos.map(([k, l, xs]) => {
+        const tarjeta = (r) => <TarjetaReceta key={r.id} r={r} onVer={() => setDet(r.id)} fav={favs.indexOf(r.id) !== -1} onFav={() => toggleFavorita(commit, r.id)} />;
+        // Con todas a la vez, una fila por comida que se desliza; al elegir una o buscar, la cuadrícula
+        const enFila = !!l && !q.trim() && xs.length > 2;
+        return (
+          <section key={k} style={{ marginBottom: 22 }}>
+            {l && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 11 }}>
+                {imagenMomento(k) && <img src={imagenMomento(k)} alt="" style={{ width: 38, height: 38, borderRadius: 12, objectFit: 'cover' }} />}
+                <h3 style={{ margin: 0, flex: 1, fontSize: 20, fontWeight: 750, letterSpacing: '-0.015em' }}>{l}</h3>
+                {enFila && <button type="button" onClick={() => { setTipo(k); window.scrollTo && window.scrollTo(0, 0); }} className="num" style={{ border: 0, background: 'none', color: 'var(--ac-claro)', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, padding: '9px 0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>Ver las {xs.length}<Icono n="chevron" size={15} /></button>}
+              </div>
+            )}
+            {enFila
+              ? <div className="carril">{xs.map((r) => <div key={r.id} style={{ width: 176, flexShrink: 0, display: 'flex' }}>{tarjeta(r)}</div>)}</div>
+              : <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>{xs.map(tarjeta)}</div>}
+          </section>
+        );
+      })}
       {detR && !edit && <RecetaDetalle receta={detR} onClose={() => setDet(null)} onEdit={() => setEdit(detR)} />}
       {edit && <RecetaEditor receta={edit === 'nueva' ? null : edit} onClose={() => setEdit(null)} />}
     </div>
@@ -443,7 +477,7 @@ export function sumarAgua({ state, commitDeshacible, fecha }) {
   const ag = state.comida.agua;
   const n = ag.dias[fecha] || 0;
   const v = Math.round((n + 1) * 100) / 100;
-  commitDeshacible((prev) => ({ ...prev, comida: { ...prev.comida, agua: { ...prev.comida.agua, dias: { ...prev.comida.agua.dias, [fecha]: v } } } }), '💧 +1 botella · ' + fmt(v, 2) + ' de ' + fmt(ag.objetivo, 2) + ' L' + (v >= ag.objetivo && n < ag.objetivo ? ' · ¡objetivo cumplido!' : ''));
+  commitDeshacible((prev) => ({ ...prev, comida: { ...prev.comida, agua: { ...prev.comida.agua, dias: { ...prev.comida.agua.dias, [fecha]: v } } } }), '+1 botella, ' + fmt(v, 2) + ' de ' + fmt(ag.objetivo, 2) + ' L' + (v >= ag.objetivo && n < ag.objetivo ? ' · ¡objetivo cumplido!' : ''));
   Native.vibrate(20);
 }
 
@@ -468,8 +502,8 @@ export function AguaRapida({ fecha }) {
   return (
     <div data-testid="agua" role="button" tabIndex={0} onClick={sumar} onKeyDown={(e) => { if (e.key === 'Enter') sumar(e); }} className="card"
       style={{ marginBottom: 10, padding: 14, cursor: 'pointer', userSelect: 'none', borderColor: cumplido ? 'rgba(94,230,165,0.6)' : undefined }}>
-      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 14.5 }}>
-        💧 Agua · <span data-testid="agua-total" style={{ color: cumplido ? '#5EE6A5' : T.text }}>{fmt(n, 2)} de {fmt(ag.objetivo, 2)} L{cumplido ? ' ✓' : ''}</span>
+      <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Icono n="agua" size={19} style={{ color: '#38BDF8' }} />Agua <span data-testid="agua-total" className="num" style={{ marginLeft: 'auto', color: cumplido ? '#5EE6A5' : T.muted, fontWeight: 650, fontSize: 14 }}>{fmt(n, 2)} de {fmt(ag.objetivo, 2)} L{cumplido ? ' ✓' : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '10px 0 8px' }}>
         {Array.from({ length: botellas }).map((_, i) => {
@@ -490,9 +524,9 @@ export function AguaRapida({ fecha }) {
           <Label>Botellas al día (1 L cada una)</Label>
           <Stepper value={ag.objetivo} onChange={meta} min={1} max={10} step={0.5} suffix="L" />
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button disabled={n <= 0} onClick={() => set(n - 1)} data-testid="agua-quitar" className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Quitar una botella</button>
-            <button disabled={n <= 0} onClick={() => set(n - 0.5)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>➖ 0,5 L</button>
-            <button onClick={() => set(n + 0.5)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>➕ 0,5 L</button>
+            <button disabled={n <= 0} onClick={() => set(n - 1)} data-testid="agua-quitar" className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Quitar 1 L</button>
+            <button disabled={n <= 0} onClick={() => set(n - 0.5)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Quitar 0,5 L</button>
+            <button onClick={() => set(n + 0.5)} className="font-body btn btn-ghost" style={{ flex: 1, fontSize: 13.5 }}>Sumar 0,5 L</button>
           </div>
           <div style={{ marginTop: 10 }}>
             <LabeledNum label="Corregir el total (litros, por ejemplo 2,5)" suffix="L" value={n} onChange={(v) => set(v === null ? 0 : v)} />
@@ -502,9 +536,9 @@ export function AguaRapida({ fecha }) {
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 96 }}>
               {ult.map((u) => (
                 <div key={u.k} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-                  <div className="font-body" style={{ color: T.dim, fontSize: 12, marginBottom: 2 }}>{u.v ? fmt(u.v, 1) : ''}</div>
+                  <div className="font-body" style={{ color: T.dim, fontSize: 13, marginBottom: 2 }}>{u.v ? fmt(u.v, 1) : ''}</div>
                   <div style={{ width: '100%', height: Math.max(3, (u.v / maxV) * 60) + 'px', borderRadius: 6, background: u.v >= ag.objetivo ? '#5EE6A5' : u.v ? 'linear-gradient(180deg, #22D3EE, #818CF8)' : 'var(--caja2)' }} />
-                  <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 3 }}>{DIAS_SEMANA[(fromYmd(u.k).getDay() + 6) % 7].slice(0, 1)}</div>
+                  <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 3 }}>{DIAS_SEMANA[(fromYmd(u.k).getDay() + 6) % 7].slice(0, 1)}</div>
                 </div>
               ))}
             </div>
@@ -521,8 +555,17 @@ export function MacrosDia({ fecha, onAjustar }) {
   const { plan, obj } = effNutri(state);
   const tot = entryTotals(state.comida.diario[fecha] || []);
   const hoy = ymd(new Date());
+  // Con lo que queda del menú de ese día sin apuntar, en cuánto acabarías
+  const menuDia = (state.comida.plan || {})[(fromYmd(fecha).getDay() + 6) % 7] || {};
+  const lista = state.comida.diario[fecha] || [];
+  const previsto = MOMENTOS.reduce((a, [m]) => (menuDia[m] || []).reduce((b, it) => {
+    const rx = state.comida.recetas.find((x) => x.id === it.recetaId);
+    if (!rx || lista.some((e) => e.momento === m && e.recetaId === rx.id)) return b;
+    const x = recTotals(rx, it.raciones);
+    return { kcal: b.kcal + x.kcal, p: b.p + x.p };
+  }, a), { kcal: 0, p: 0 });
   const filas = plan.falta ? [] : [
-    ['🔥 Calorías', tot.kcal, plan.kcal, 'kcal', '#F4F8F6'], ['🥩 Proteína', tot.p, plan.protG, 'g', '#22D3EE'], ['🍚 Hidratos', tot.c, plan.carbG, 'g', '#5EE6A5'], ['🥑 Grasas', tot.g, plan.fatG, 'g', '#F472B6'],
+    ['Calorías', tot.kcal, plan.kcal, 'kcal', '#F4F8F6'], ['Proteína', tot.p, plan.protG, 'g', '#22D3EE'], ['Hidratos', tot.c, plan.carbG, 'g', '#5EE6A5'], ['Grasas', tot.g, plan.fatG, 'g', '#F472B6'],
   ];
   return (
     <Card testid="macros-dia" style={{ marginBottom: 12 }}>
@@ -550,11 +593,17 @@ export function MacrosDia({ fecha, onAjustar }) {
               ))}
             </div>
           </div>
+          {previsto.kcal > 0 && fecha >= hoy && (
+            <div data-testid="macros-previsto" className="num" style={{ display: 'flex', alignItems: 'center', gap: 9, color: T.muted, fontSize: 13.5, lineHeight: 1.4, marginTop: 14, background: 'var(--caja2)', borderRadius: 14, padding: '10px 12px' }}>
+              <Icono n="semana" size={18} style={{ color: 'var(--ac)' }} />
+              <span>Con el menú de hoy acabas en <b style={{ color: T.text }}>{fmt(tot.kcal + previsto.kcal, 0)} kcal</b> y <b style={{ color: T.text }}>{fmt(tot.p + previsto.p, 0)} g</b> de proteína.</span>
+            </div>
+          )}
         </>
       )}
       <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 13.5 }}>
         <span style={{ color: T.muted }}>{plan.falta ? 'Sin objetivo todavía' : fmt(tot.kcal, 0) + ' de ' + fmt(plan.kcal, 0) + ' kcal, ' + obj.label.toLowerCase()}</span>
-        <button onClick={onAjustar} data-testid="macros-ajustar" className="font-body" style={{ background: 'transparent', border: 0, color: T.cyan, fontWeight: 700, fontSize: 14, cursor: 'pointer', padding: '6px 0' }}>Ajustar</button>
+        <button onClick={onAjustar} data-testid="macros-ajustar" className="font-body" style={{ background: 'transparent', border: 0, color: T.cyan, fontWeight: 700, fontSize: 14, cursor: 'pointer', padding: '6px 0', minHeight: 44 }}>Ajustar</button>
       </div>
     </Card>
   );

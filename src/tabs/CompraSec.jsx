@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Bar, Card, CheckRow, Chip, Label, MiniBtn, useGym } from '../components/ui.jsx';
+import { Banner, Card, CheckRow, Chip, Label, MiniBtn, Miniatura, useGym } from '../components/ui.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { IMG_OBJETOS, imagenPasillo } from '../data/imagenes.js';
+import { IMG_OBJETOS, IMG_PORTADAS, imagenPasillo } from '../data/imagenes.js';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { Foto } from '../components/Foto.jsx';
 import { MOMENTOS } from '../data/catalog.js';
@@ -28,6 +28,8 @@ export function CompraSec({ onSemana }) {
   const cocinar = (c.cocinar || []).map((x) => ({ ...x, r: c.recetas.find((r) => r.id === x.recetaId) })).filter((x) => x.r);
   const hayPlan = hayMenu(c.plan);
   const [mas, setMas] = useState(false);
+  const [abiertos, setAbiertos] = useState({});
+  const irAPasillo = (id) => { const e = document.getElementById('pasillo-' + id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // Los platos de la semana, sin repetir, para ver de dónde sale la lista
   const platos = useMemo(() => {
     const ids = [];
@@ -58,24 +60,32 @@ export function CompraSec({ onSemana }) {
 
   return (
     <div data-testid="compra">
-      {platos.length > 0 && (
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <span style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.35 }}>Para tu menú de la semana. Si cambias un plato, la lista cambia sola.</span>
-            {onSemana && <button onClick={onSemana} className="btn btn-ghost" style={{ padding: '9px 13px', fontSize: 14, flexShrink: 0 }}>Ver menú</button>}
-          </div>
-          <div className="carril" style={{ gap: 8 }}>{platos.map((r) => <FotoReceta key={r.id} receta={r} size={62} radio={17} />)}</div>
-        </div>
-      )}
       {total > 0 && (
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontWeight: 780, fontSize: 24, letterSpacing: '-0.02em' }}>{faltan ? 'Te ' + (faltan === 1 ? 'falta ' : 'faltan ') + faltan : 'Compra terminada'}</span>
-            <span className="num" style={{ color: T.muted, fontSize: 14.5 }}>{hechos} de {total}</span>
+        <Banner src={IMG_PORTADAS.compra} alto={150} testid="compra-resumen">
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+            <div>
+              <div className="num" style={{ color: '#FFFFFF', fontWeight: 800, fontSize: 32, letterSpacing: '-0.03em', lineHeight: 1.05 }}>{faltan ? 'Te ' + (faltan === 1 ? 'falta ' : 'faltan ') + faltan : 'Compra terminada'}</div>
+              <div className="num" style={{ color: 'rgba(255,255,255,0.86)', fontSize: 14, marginTop: 3 }}>{hechos ? hechos + ' de ' + total + ' en el carro' : 'Toca lo que cojas para tacharlo'}</div>
+            </div>
           </div>
-          <Bar pct={(hechos / total) * 100} color="var(--ac)" height={8} />
-          {faltan > 0 && !hechos && <div style={{ color: T.muted, fontSize: 14, marginTop: 8 }}>Toca lo que ya hayas cogido para tacharlo.</div>}
+          <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}><div style={{ height: '100%', width: (hechos / total) * 100 + '%', borderRadius: 999, background: faltan ? 'var(--ac)' : '#5EE6A5', transition: 'width .3s' }} /></div>
           {!faltan && <button onClick={nueva} className="btn btn-primary" style={{ width: '100%', marginTop: 12 }}>Empezar una lista nueva</button>}
+        </Banner>
+      )}
+      {grupos.length > 2 && (
+        <div className="carril" data-testid="pasillos" style={{ gap: 10, marginBottom: 14, paddingTop: 6 }}>
+          {grupos.map((g) => {
+            const n = g.items.filter((x) => !x.hecho).length;
+            return (
+              <button key={g.id} type="button" onClick={() => irAPasillo(g.id)} aria-label={'Ir a ' + g.label + (n ? ', faltan ' + n : ', listo')} style={{ border: 0, background: 'none', padding: 0, width: 66, flexShrink: 0, cursor: 'pointer', fontFamily: 'inherit', color: n ? T.muted : T.dim }}>
+                <span style={{ position: 'relative', display: 'block' }}>
+                  <Miniatura src={imagenPasillo(g.id)} icono={g.id} color={g.color} size={66} radio={20} style={{ opacity: n ? 1 : 0.4 }} />
+                  <span className="num" style={{ position: 'absolute', right: -3, top: -3, minWidth: 23, height: 23, boxSizing: 'border-box', padding: '0 6px', borderRadius: 999, background: n ? 'var(--ac)' : '#5EE6A5', color: '#06201B', fontWeight: 800, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 3px var(--bg)' }}>{n || <Icono n="check" size={13} grosor={3} />}</span>
+                </span>
+                <span style={{ display: 'block', fontSize: 13, lineHeight: 1.2, marginTop: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.label.split(/[ ,]/)[0]}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -88,16 +98,17 @@ export function CompraSec({ onSemana }) {
 
       {grupos.map((g) => {
         const quedan = g.items.filter((x) => !x.hecho).length;
+        const ver = quedan > 0 || abiertos[g.id]; // el pasillo terminado se recoge; tócalo para volver a verlo
         return (
-          <section key={g.id} data-testid={'pasillo-' + g.id} className="card" style={{ marginBottom: 10, padding: '14px 14px 6px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 6 }}>
+          <section key={g.id} id={'pasillo-' + g.id} data-testid={'pasillo-' + g.id} className="card" style={{ marginBottom: 10, padding: ver ? '14px 14px 6px' : '10px 14px', scrollMarginTop: 84 }}>
+            <div role={quedan ? undefined : 'button'} aria-expanded={quedan ? undefined : !!abiertos[g.id]} onClick={quedan ? undefined : () => setAbiertos({ ...abiertos, [g.id]: !abiertos[g.id] })} style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: ver ? 6 : 0, cursor: quedan ? 'default' : 'pointer' }}>
               {quedan && imagenPasillo(g.id)
                 ? <Foto src={imagenPasillo(g.id)} titulo={g.label} style={{ width: 56, height: 56, borderRadius: 17, flexShrink: 0 }} />
-                : <span style={{ width: 56, height: 56, borderRadius: 17, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: g.color, background: g.color + '22', flexShrink: 0 }}><Icono n={quedan ? g.id : 'check'} size={26} /></span>}
+                : <span style={{ width: quedan ? 56 : 40, height: quedan ? 56 : 40, borderRadius: quedan ? 17 : 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: g.color, background: g.color + '22', flexShrink: 0 }}><Icono n={quedan ? g.id : 'check'} size={26} /></span>}
               <h3 style={{ margin: 0, flex: 1, fontSize: 17, fontWeight: 750, letterSpacing: '-0.01em' }}>{g.label}</h3>
               <span className="num" style={{ color: quedan ? T.muted : '#5EE6A5', fontSize: 14, fontWeight: 650 }}>{quedan || 'Listo'}</span>
             </div>
-            {g.items.map((x) => (
+            {ver && g.items.map((x) => (
               <div key={x.id} style={{ borderTop: '1px solid var(--line)' }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <button type="button" role="checkbox" aria-checked={x.hecho} onClick={() => marcar(x)} className="tocable" style={{ background: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', flex: 1, minWidth: 0 }}>
@@ -120,6 +131,16 @@ export function CompraSec({ onSemana }) {
         );
       })}
 
+      {platos.length > 0 && (
+        <Card style={{ margin: '4px 0 10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ fontWeight: 750, fontSize: 17 }}>De tu menú de la semana</div>
+            {onSemana && <button onClick={onSemana} className="btn btn-ghost" style={{ padding: '9px 14px' }}>Ver menú</button>}
+          </div>
+          <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, margin: '4px 0 10px' }}>Si cambias un plato, la lista cambia sola.</div>
+          <div className="gt-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>{platos.map((r) => <FotoReceta key={r.id} receta={r} size={58} radio={16} />)}</div>
+        </Card>
+      )}
       <Card style={{ margin: '4px 0 14px' }} testid="quiero-cocinar">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div style={{ fontWeight: 750, fontSize: 17 }}>Quiero cocinar algo más</div>
@@ -143,15 +164,15 @@ export function CompraSec({ onSemana }) {
       {total > 0 && (
         <>
           <div style={{ display: 'flex', gap: 8, margin: '14px 0 8px' }}>
-            <button onClick={copiar} className="btn btn-primary" style={{ flex: 1 }}>📋 Copiar lista</button>
-            <button onClick={compartir} className="btn btn-primary" style={{ flex: 1 }}>📤 Compartir</button>
+            <button onClick={copiar} className="btn btn-primary" style={{ flex: 1 }}>Copiar lista</button>
+            <button onClick={compartir} className="btn btn-primary" style={{ flex: 1 }}>Compartir</button>
           </div>
           <button onClick={() => setMas(!mas)} aria-expanded={mas} className="btn btn-ghost" style={{ width: '100%', marginBottom: 8 }}>{mas ? 'Menos opciones' : 'Más opciones'}</button>
           {mas && (
             <div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => commitDeshacible((prev) => ({ ...prev, comida: { ...prev.comida, compra: {}, compraDesde: null, compraExtra: (prev.comida.compraExtra || []).map((e) => ({ ...e, hecho: false })) } }), 'Marcas quitadas ✓')} className="btn btn-ghost" style={{ flex: 1 }}>Limpiar marcas</button>
-                <button onClick={async () => toastResult(showToast, await Native.saveFile('lista_compra.txt', lista(), 'text/plain;charset=utf-8'), 'Archivo preparado ✓', 'No se pudo guardar')} className="btn btn-ghost" style={{ flex: 1 }}>💾 Guardar .txt</button>
+                <button onClick={async () => toastResult(showToast, await Native.saveFile('lista_compra.txt', lista(), 'text/plain;charset=utf-8'), 'Archivo preparado ✓', 'No se pudo guardar')} className="btn btn-ghost" style={{ flex: 1 }}>Guardar .txt</button>
               </div>
               {faltan > 0 && hechos > 0 && <button onClick={nueva} className="btn btn-ghost" style={{ width: '100%', marginTop: 8 }}>Empezar una lista nueva</button>}
               {hayPlan && <div style={{ marginTop: 8 }}><CheckRow on={c.compraPlan !== false} onClick={() => upd((p) => ({ compraPlan: p.compraPlan === false }))}>Contar el menú de la semana en la lista</CheckRow></div>}

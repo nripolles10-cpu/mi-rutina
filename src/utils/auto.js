@@ -14,7 +14,7 @@
    ========================================================================= */
 import { addDays, clone, fromYmd, ymd } from './format.js';
 import { firmaSets, marcasDeHoy, pesosDeHoy, tieneReps } from './entreno.js';
-import { computeScore } from './training.js';
+import { computeScore, serieUno } from './training.js';
 
 export const AUTO_DEFECTO = { activo: true, sinTocar: true, hora: '22:00', aviso: true, desde: null, pausaHasta: null };
 export const DIAS_ATRAS = 7;
@@ -85,9 +85,9 @@ function ponerRegistro(ex, k, cuando) {
 // Récord de la primera serie frente a todo lo anterior a esa fecha
 function esRecord(ex, k) {
   const r = registroDe(ex, k);
-  const s = r ? computeScore(r.sets && r.sets[0]) : 0;
+  const s = r ? computeScore(serieUno(r.sets)) : 0;
   if (!s) return false;
-  const antes = (ex.history || []).filter((h) => h && !esDe(h, k)).reduce((m, h) => Math.max(m, computeScore(h.sets && h.sets[0])), 0);
+  const antes = (ex.history || []).filter((h) => h && !esDe(h, k)).reduce((m, h) => Math.max(m, computeScore(serieUno(h.sets))), 0);
   return antes > 0 && s > antes;
 }
 

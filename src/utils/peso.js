@@ -53,3 +53,48 @@ export function aplicarObjetivoPeso(state, kg, pesoReferencia) {
       ? { ...state.nutricion, pesoObjetivo: null } : state.nutricion,
   };
 }
+
+/* ---------- Hacia dónde va tu peso ----------
+   La báscula sube y baja cada día. La tendencia es la recta que mejor pasa por tus pesajes de las últimas
+   4 semanas; con ella se calcula a qué ritmo vas y cuándo llegarías al objetivo.
+   Hacen falta al menos 4 pesajes en 10 días o más: con menos no se dice nada. */
+const DIA_MS = 86400000;
+export function tendenciaPeso(historial, objetivoKg) {
+  const h = (historial || []).filter((x) => x && typeof x.kg === 'number' && x.date).map((x) => ({ t: new Date(x.date).getTime(), kg: x.kg })).sort((a, b) => a.t - b.t);
+  if (h.length < 4) return null;
+  const fin = h[h.length - 1].t;
+  const u = h.filter((x) => x.t >= fin - 28 * DIA_MS);
+  if (u.length < 4 || fin - u[0].t < 10 * DIA_MS) return null;
+  const mx = u.reduce((a, x) => a + (x.t - fin) / DIA_MS, 0) / u.length;
+  const my = u.reduce((a, x) => a + x.kg, 0) / u.length;
+  let sxy = 0, sxx = 0;
+  u.forEach((x) => { const dx = (x.t - fin) / DIA_MS - mx; sxy += dx * (x.kg - my); sxx += dx * dx; });
+  if (!sxx) return null;
+  const porDia = sxy / sxx;
+  const semana = porDia * 7;
+  const ahora = my - porDia * mx; // peso de hoy según la recta, sin el ruido de un día suelto
+  const quieto = Math.abs(semana) < 0.1;
+  let llegada = null;
+  if (typeof objetivoKg === 'number' && !quieto) {
+    const falta = objetivoKg - ahora;
+    if (Math.abs(falta) >= 0.3 && Math.sign(falta) === Math.sign(semana)) {
+      const semanas = falta / semana;
+      if (semanas <= 78) llegada = { semanas: Math.max(1, Math.round(semanas)), fecha: new Date(fin + (falta / porDia) * DIA_MS).toISOString() };
+    }
+  }
+  const alReves = typeof objetivoKg === 'number' && !quieto && Math.abs(objetivoKg - ahora) >= 0.5 && Math.sign(objetivoKg - ahora) !== Math.sign(semana);
+  return { semana, ahora, quieto, llegada, alReves, pesajes: u.length };
+}
+
+// Cuánto llevas hecho del camino al objetivo, desde el primer pesaje de este tramo (el más alejado del objetivo)
+export function caminoPeso(historial, objetivoKg) {
+  const h = (historial || []).filter((x) => x && typeof x.kg === 'number' && x.date).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (typeof objetivoKg !== 'number' || h.length < 2) return null;
+  const actual = h[h.length - 1].kg;
+  const baja = actual >= objetivoKg;
+  const desde = h.reduce((a, x) => (baja ? Math.max(a, x.kg) : Math.min(a, x.kg)), actual);
+  const total = Math.abs(desde - objetivoKg);
+  const hecho = Math.abs(desde - actual);
+  if (total < 0.5) return null;
+  return { desde, hecho, total, falta: Math.abs(actual - objetivoKg), pct: Math.min(100, (hecho / total) * 100) };
+}

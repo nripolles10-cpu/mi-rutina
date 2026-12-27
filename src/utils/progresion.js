@@ -219,3 +219,13 @@ export function aplicarSugerencia(ex, s) {
 }
 
 export const TEXTO_ORIGEN = { tuyo: 'lo has puesto tú', notas: 'sacado de tus notas', tipo: 'según el tipo de ejercicio' };
+
+// De cuánto en cuánto mueven el peso los botones + y −: de placa en placa si tu máquina es de placas o si has
+// fijado un salto; si no, de 2,5 en 2,5 (o de 1 en 1 con pesos pequeños)
+export function pasoDe(ex) {
+  const kg = pesoReps(ex.currentSets[indicePrincipal(ex.currentSets)]).peso || 0;
+  if (ex.prog && ex.prog.inc) return ex.prog.inc;
+  const salto = saltoDe(ex, kg);
+  if (salto !== Math.max(kg < 20 ? 1 : 1.25, kg * 0.025)) return salto;
+  return kg < 20 ? 1 : 2.5;
+}

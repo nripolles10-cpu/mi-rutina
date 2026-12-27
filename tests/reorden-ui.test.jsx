@@ -199,7 +199,7 @@ describe('Progreso', () => {
     expect(t.indexOf('Racha')).toBeLessThan(t.indexOf('Calendario'));
     expect(screen.getByTestId('cal-leyenda')).toBeTruthy();
     const chips = Array.from(screen.getByTestId('progreso-secciones').querySelectorAll('button')).map((b) => b.textContent);
-    expect(chips).toEqual(['📈 Análisis', '📏 Cuerpo', '🏅 Logros']);
+    expect(chips).toEqual(['Análisis', 'Cuerpo', 'Logros']);
     expect(t).not.toContain('Resumen de la semana');
   });
 });
@@ -234,19 +234,17 @@ describe('Comida', () => {
   });
 });
 
-describe('Recursos', () => {
-  test('suplementos primero (al entrar desde Suplementos, abiertos), luego calculadoras y el glosario al final', async () => {
+describe('Más: cada recurso tiene su pantalla', () => {
+  test('título propio, sin mezclarse con los demás, y Atrás vuelve a Más', async () => {
     await montar();
-    await irA('Recursos');
-    const t = texto();
-    const iSup = t.indexOf('Mis suplementos'), i1rm = t.indexOf('Calculadoras'), iGlo = t.indexOf('Glosario');
-    expect(iSup).toBeGreaterThan(-1);
-    expect(iSup).toBeLessThan(i1rm);
-    expect(i1rm).toBeLessThan(iGlo);
-    const sup = screen.getByTestId('sup-plegable');
-    expect(sup.getAttribute('aria-expanded')).toBe('true');
-    await click(sup);
-    expect(sup.getAttribute('aria-expanded')).toBe('false');
+    for (const [nombre, id] of [['Suplementos', 'suplementos'], ['1RM', 'unrm'], ['Discos', 'discos'], ['Glosario', 'glosario']]) {
+      await irA(nombre);
+      expect(document.querySelector('h1').textContent).toBe(nombre);
+      expect(screen.getByTestId('pantalla-' + id)).toBeTruthy();
+      expect(document.querySelectorAll('[data-testid^="pantalla-"]')).toHaveLength(1);
+      fireEvent.keyDown(window, { key: 'Escape' }); await tick();
+      expect(document.querySelector('h1').textContent).toBe('Más');
+    }
   });
 });
 

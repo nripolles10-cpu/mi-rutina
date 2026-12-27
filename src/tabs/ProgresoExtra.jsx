@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { imagenLogro } from '../data/imagenes.js';
+import { IMG_PORTADAS, imagenLogro } from '../data/imagenes.js';
 import { Foto } from '../components/Foto.jsx';
+import { Icono } from '../components/Icono.jsx';
 import { LineChartSVG } from '../components/LineChart.jsx';
-import { Card, Chip, Label, MiniBtn, NumInput, SectionTitle, SupRow, useGym } from '../components/ui.jsx';
+import { Anillo, Banner, Card, Chip, Label, MiniBtn, NumInput, SectionTitle, SupRow, useGym } from '../components/ui.jsx';
 import { T } from '../data/theme.js';
 import { ZONAS_DEFECTO, UNIDADES_MEDIDA, validarNombreZona } from '../utils/medidasZonas.js';
 import { fmt, fmtDateLong, fmtDateShort, fromYmd, monthLabel, ymd } from '../utils/format.js';
@@ -15,7 +16,7 @@ import { EditRecordModal, RANGOS } from './ProgresoTab.jsx';
    ========================================================================= */
 
 // Apartados de Progreso, por debajo del peso, la racha y el resumen (Logros el último)
-export const SECCIONES_PROGRESO = [['analisis', '📈 Análisis'], ['cuerpo', '📏 Cuerpo'], ['logros', '🏅 Logros']];
+export const SECCIONES_PROGRESO = [['analisis', 'Análisis'], ['cuerpo', 'Cuerpo'], ['logros', 'Logros']];
 const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 /* ---------- Racha y calendario ---------- */
@@ -25,21 +26,22 @@ export function RachaCard({ sesiones }) {
   const obj = (state.preferencias && state.preferencias.objetivoDiasSemana) || 3;
   const r = rachaSemanas(sesiones, obj, new Date());
   const dias = rachaDias(sesiones, new Date());
+  const cumplida = r.estaSemana >= r.objetivo;
   return (
-    <Card style={{ marginBottom: 14 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center' }}>
-        {[['🔥', r.actual, 'semanas seguidas'], ['📆', r.estaSemana + '/' + r.objetivo, 'días esta semana'], ['⚡', dias, 'días seguidos']].map((x, i) => (
-          <div key={i}>
-            <div style={{ fontSize: 20 }}>{x[0]}</div>
-            <div className="font-display" style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{x[1]}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12.5 }}>{x[2]}</div>
-          </div>
-        ))}
+    <Banner src={IMG_PORTADAS.progreso} alto={196} testid="racha" style={{ marginBottom: 14, padding: '18px 18px 16px' }}>
+      <div className="font-body num" style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#F5B54A', fontWeight: 700, fontSize: 14.5 }}><Icono n="llama" size={19} />Racha</div>
+          <div className="font-display" style={{ color: '#FFFFFF', fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.08, marginTop: 4 }}>{r.actual} {r.actual === 1 ? 'semana' : 'semanas'}</div>
+          <div style={{ color: 'rgba(255,255,255,0.86)', fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>{r.actual === r.mejor && r.actual > 1 ? 'Es tu mejor racha' : 'Mejor racha: ' + r.mejor + (r.mejor === 1 ? ' semana' : ' semanas')}{dias > 1 ? ' · ' + dias + ' días seguidos' : ''}</div>
+        </div>
+        <Anillo pct={r.objetivo ? (r.estaSemana / r.objetivo) * 100 : 0} size={84} grosor={8} color={cumplida ? '#5EE6A5' : 'var(--ac)'} fondo="rgba(255,255,255,0.2)">
+          <span style={{ color: '#FFFFFF', fontWeight: 800, fontSize: 21, lineHeight: 1 }}>{r.estaSemana}/{r.objetivo}</span>
+          <span style={{ color: 'rgba(255,255,255,0.86)', fontSize: 13, marginTop: 3 }}>esta sem.</span>
+        </Anillo>
       </div>
-      <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 10, lineHeight: 1.5, textAlign: 'center' }}>
-        La racha cuenta las semanas seguidas en las que entrenas al menos {obj} día{obj === 1 ? '' : 's'} (lo cambias en Ajustes → Entreno). Mejor racha: {r.mejor} semana{r.mejor === 1 ? '' : 's'}.
-      </div>
-    </Card>
+      <div style={{ color: 'rgba(255,255,255,0.72)', fontSize: 13, lineHeight: 1.4, marginTop: 12 }}>{cumplida ? 'Esta semana ya cuenta para la racha.' : 'Te ' + (r.objetivo - r.estaSemana === 1 ? 'falta 1 día' : 'faltan ' + (r.objetivo - r.estaSemana) + ' días') + ' para que cuente esta semana.'} El objetivo de días lo cambias en Ajustes.</div>
+    </Banner>
   );
 }
 
@@ -63,7 +65,7 @@ export function CalendarioCard({ sesiones, cardioFechas = {}, entrenoFechas = {}
         <MiniBtn title="Mes siguiente" disabled={mes >= hoy.slice(0, 7)} onClick={() => cambiaMes(1)}>›</MiniBtn>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {DIAS_CORTOS.map((d) => <div key={d} className="font-body" style={{ textAlign: 'center', color: T.dim, fontSize: 12, fontWeight: 700 }}>{d}</div>)}
+        {DIAS_CORTOS.map((d) => <div key={d} className="font-body" style={{ textAlign: 'center', color: T.dim, fontSize: 13, fontWeight: 700 }}>{d}</div>)}
         {celdas.map((c) => {
           const combo = comboDelDia(c);
           return (
@@ -78,19 +80,19 @@ export function CalendarioCard({ sesiones, cardioFechas = {}, entrenoFechas = {}
               }}>
               {c.dia}
               {combo && combo.fuerte && !combo.oro && <span aria-hidden="true" style={{ position: 'absolute', right: 2, top: 0, fontSize: 9, fontWeight: 700 }}>✓</span>}
-              {combo && combo.oro && <span aria-hidden="true" data-testid="cal-tick-oro" style={{ position: 'absolute', right: -4, top: -5, width: 15, height: 15, borderRadius: '50%', background: ORO, color: '#14532D', fontSize: 12, fontWeight: 700, lineHeight: '15px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.4)', zIndex: 1 }}>✓</span>}
+              {combo && combo.oro && <span aria-hidden="true" data-testid="cal-tick-oro" style={{ position: 'absolute', right: -4, top: -5, width: 15, height: 15, borderRadius: '50%', background: ORO, color: '#14532D', fontSize: 13, fontWeight: 700, lineHeight: '15px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.4)', zIndex: 1 }}>✓</span>}
             </button>
           );
         })}
       </div>
       <div data-testid="cal-leyenda" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px 10px', marginTop: 10 }}>
         {LEYENDA_DIA.map((x) => (
-          <div key={x.label} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 6, color: T.muted, fontSize: 12.5 }}>
+          <div key={x.label} className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 6, color: T.muted, fontSize: 13 }}>
             <span style={{ width: 12, height: 12, borderRadius: 4, background: x.bg, flexShrink: 0, border: x.oro ? '2px solid ' + ORO : '1px solid rgba(255,255,255,0.15)', boxSizing: 'border-box' }} />{x.label}
           </div>
         ))}
       </div>
-      <div className="font-body" data-testid="cal-resumen" style={{ color: T.dim, fontSize: 12.5, marginTop: 8, textAlign: 'center', lineHeight: 1.5 }}>
+      <div className="font-body" data-testid="cal-resumen" style={{ color: T.dim, fontSize: 13, marginTop: 8, textAlign: 'center', lineHeight: 1.5 }}>
         Este mes: {plural(cuenta('entreno'), 'día', 'días')} de entreno · {cuenta('cardio')} de cardio · {cuenta('movilidad')} de movilidad{completos ? ' · ' + plural(completos, 'día completo', 'días completos') + ' ✓' : ''}. Toca un día para verlo.
       </div>
       {celSel && comboSel && (
@@ -117,7 +119,7 @@ export function CalendarioSec() {
   const movilidadFechas = useMemo(() => aFechas(state.extras && state.extras.movilidad && state.extras.movilidad.hechos), [state.extras]);
   return (
     <div>
-      <SectionTitle emoji="📅">Calendario</SectionTitle>
+      <SectionTitle>Calendario</SectionTitle>
       <CalendarioCard sesiones={sesiones} cardioFechas={cardioFechas} entrenoFechas={entrenoFechas} movilidadFechas={movilidadFechas} />
     </div>
   );
@@ -144,7 +146,7 @@ function GestorZonas({ zonas }) {
           {UNIDADES_MEDIDA.map((u) => <option key={u} value={u}>{u}</option>)}
         </select>
       </div>
-      <button onClick={crear} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 10, fontSize: 13.5 }}>＋ Añadir zona</button>
+      <button onClick={crear} className="font-body btn btn-primary" style={{ width: '100%', marginBottom: 10, fontSize: 13.5 }}>Añadir zona</button>
       {zonas.map((z) => (
         <div key={z.id} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6 }}>
           <input type="text" maxLength={40} defaultValue={z.label} aria-label={'Nombre de ' + z.label}
@@ -153,7 +155,7 @@ function GestorZonas({ zonas }) {
           <select aria-label={'Unidad de ' + z.label} value={z.unidad} onChange={(e) => renombrarZonaMedida(z.id, z.label, e.target.value)} className="font-body inp" style={{ fontSize: 13, width: 66 }}>
             {UNIDADES_MEDIDA.map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
-          <MiniBtn title={'Quitar ' + z.label} onClick={() => askConfirm({ title: '¿Quitar "' + z.label + '"?', text: 'Se quita la zona y todas sus medidas. Lo puedes deshacer con ↩ Deshacer durante unos segundos.', confirmLabel: 'Quitar', onConfirm: () => quitarZonaMedida(z.id) })}>🗑</MiniBtn>
+          <MiniBtn title={'Quitar ' + z.label} onClick={() => askConfirm({ title: '¿Quitar "' + z.label + '"?', text: 'Se quita la zona y todas sus medidas. Lo puedes deshacer con ↩ Deshacer durante unos segundos.', confirmLabel: 'Quitar', onConfirm: () => quitarZonaMedida(z.id) })}><Icono n="papelera" size={17} /></MiniBtn>
         </div>
       ))}
     </div>
@@ -191,8 +193,8 @@ export function MedidasCard() {
       {lista.length >= 2
         ? <LineChartSVG points={lista.map((m) => ({ label: fmtDateShort(m.date), y: m.valor }))} height={180} selectedIndex={sel ? lista.indexOf(sel) : null} onPointClick={(i) => setSelId(lista[i].id)} />
         : <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', padding: '18px 10px' }}>{lista.length === 1 ? 'Una medida apuntada (' + fmt(lista[0].valor) + ' ' + info[1] + '). Con dos o más verás la gráfica.' : 'Aún no hay medidas de ' + info[0].toLowerCase() + ' en este periodo.'}</div>}
-      {lista.length >= 2 && !sel && <div className="font-body" style={{ color: T.dim, fontSize: 12.5, textAlign: 'center', marginTop: 4 }}>Toca un punto para editarlo o borrarlo</div>}
-      {lista.length === 1 && !sel && <button onClick={() => setSelId(lista[0].id)} className="font-body btn btn-ghost" style={{ width: '100%', fontSize: 13 }}>✏️ Editar o borrar</button>}
+      {lista.length >= 2 && !sel && <div className="font-body" style={{ color: T.dim, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Toca un punto para editarlo o borrarlo</div>}
+      {lista.length === 1 && !sel && <button onClick={() => setSelId(lista[0].id)} className="font-body btn btn-ghost" style={{ width: '100%', fontSize: 13 }}>Editar o borrar</button>}
       {sel && (
         <div className="card" style={{ marginTop: 8, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
@@ -200,14 +202,14 @@ export function MedidasCard() {
             <div className="font-body mayus" style={{ color: T.muted, fontSize: 13 }}>{fmtDateLong(sel.date)}</div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={() => setEditando({ id: sel.id, valor: sel.valor, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 10px', fontSize: 13 }}>✏️ Editar</button>
-            <button onClick={() => askConfirm({ title: '¿Borrar esta medida?', text: info[0] + ': ' + fmt(sel.valor) + ' ' + info[1], confirmLabel: 'Borrar', onConfirm: () => { delMedida(sel.id); setSelId(null); } })} className="font-body btn btn-danger" style={{ padding: '7px 10px', fontSize: 13 }}>🗑️</button>
+            <button onClick={() => setEditando({ id: sel.id, valor: sel.valor, date: sel.date })} className="font-body btn btn-ghost" style={{ padding: '7px 11px', fontSize: 13 }}>Editar</button>
+            <button onClick={() => askConfirm({ title: '¿Borrar esta medida?', text: info[0] + ': ' + fmt(sel.valor) + ' ' + info[1], confirmLabel: 'Borrar', onConfirm: () => { delMedida(sel.id); setSelId(null); } })} aria-label="Borrar la medida" className="font-body btn btn-danger" style={{ padding: '7px 11px', fontSize: 13 }}><Icono n="papelera" size={17} /></button>
           </div>
         </div>
       )}
       {dif !== null && <SupRow label={'Cambio en el periodo (' + info[0].toLowerCase() + ')'} value={(dif > 0 ? '+' : '') + fmt(dif) + ' ' + info[1]} highlight />}
       {editando && <EditRecordModal rec={editando} title={'Editar ' + info[0].toLowerCase()} unit={info[1]} onSave={(v, f) => editMedida(editando.id, v, f)} onClose={() => setEditando(null)} />}
-      <button onClick={() => setGestor(!gestor)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13 }}>{gestor ? '▴ Cerrar zonas' : '⚙️ Añadir, renombrar o quitar zonas'}</button>
+      <button onClick={() => setGestor(!gestor)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 10, fontSize: 13 }}>{gestor ? 'Cerrar zonas' : 'Añadir, renombrar o quitar zonas'}</button>
       {gestor && <div style={{ marginTop: 10 }}><GestorZonas zonas={zonas} /></div>}
     </Card>
   );
@@ -217,7 +219,7 @@ export function MedidasCard() {
 export function CuerpoSec() {
   return (
     <div>
-      <SectionTitle emoji="📏">Medidas corporales</SectionTitle>
+      <SectionTitle style={{ marginTop: 6 }}>Medidas corporales</SectionTitle>
       <MedidasCard />
     </div>
   );
@@ -231,7 +233,7 @@ export function LogrosSec() {
   const hechos = L.filter((l) => l.conseguido).length;
   return (
     <div>
-      <SectionTitle emoji="🏅">Logros ({hechos}/{L.length})</SectionTitle>
+      <SectionTitle style={{ marginTop: 6 }}>Logros ({hechos}/{L.length})</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
         {L.map((l) => (
           <div key={l.id} data-testid={'logro-' + l.id} className="card" style={{ padding: 12, opacity: l.conseguido ? 1 : 0.62, borderColor: l.conseguido ? 'rgba(245,181,74,0.55)' : undefined }}>
@@ -239,7 +241,7 @@ export function LogrosSec() {
               ? <Foto src={imagenLogro(l.id)} titulo={l.titulo} lazy style={{ width: 72, height: 72, borderRadius: 18, display: 'block', filter: l.conseguido ? 'none' : 'grayscale(1)' }} />
               : <div style={{ height: 72, display: 'flex', alignItems: 'center', fontSize: 34, filter: l.conseguido ? 'none' : 'grayscale(1)' }}>{l.emoji}</div>}
             <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 13, marginTop: 4 }}>{l.titulo}{l.conseguido ? ' ✓' : ''}</div>
-            <div className="font-body" style={{ color: T.muted, fontSize: 12.5, marginTop: 2, lineHeight: 1.4 }}>{l.desc}</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13, marginTop: 2, lineHeight: 1.4 }}>{l.desc}</div>
             {!l.conseguido && (
               <div style={{ height: 5, borderRadius: 999, background: 'var(--caja2)', marginTop: 8, overflow: 'hidden' }}>
                 <div style={{ width: Math.round(l.progreso * 100) + '%', height: '100%', background: T.grad }} />

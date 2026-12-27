@@ -105,10 +105,10 @@ Te pedirá una contraseña y unos datos (pon lo que quieras). Luego, para el Sec
 
 Los datos de la web están en el navegador y la app no puede leerlos sola. Una vez:
 
-1. En la web: **⚙️ Ajustes → Compartir y copias → 💾 Copia de seguridad completa** →
+1. En la web: **Ajustes → Compartir y copias → Copia de seguridad completa** →
    marca *Incluir las fotos* si quieres → **📋 Copiar** (o **💾 Guardar en un archivo de texto**).
 2. Pásate ese texto al móvil (correo, nota, WhatsApp a ti mismo…).
-3. En la app: **⚙️ Ajustes → Compartir y copias → 📥 Importar rutina o restaurar copia** → pega el código →
+3. En la app: **Ajustes → Compartir y copias → Importar rutina o restaurar copia** → pega el código →
    **Comprobar código** → elige **Reemplazar todo lo que trae** → confirma.
 
 ## Paso 6. Actualizar la app
@@ -133,11 +133,11 @@ La app programa una notificación para el final del descanso, así que suena aun
 Algunas marcas (Xiaomi, Samsung, Huawei, OnePlus, Oppo, Realme…) cierran las apps para ahorrar batería.
 Si el aviso no llega:
 
-- En la app: **⚙️ Ajustes → Pantalla y avisos → Probar aviso (10 s)** y bloquea el móvil para comprobarlo.
+- En la app: **Ajustes → Pantalla y avisos → Probar aviso (10 s)** y bloquea el móvil para comprobarlo.
 - En la misma tarjeta tienes las instrucciones para tu marca (**🔋 Si el aviso no suena con la app cerrada**).
   En general: Ajustes del móvil → Apps → Mi Rutina → Batería → **Sin restricciones**.
 - Opción *Mantener la pantalla encendida mientras uses la app*: útil en el gimnasio si prefieres no bloquear.
-- Lo mismo vale para los **recordatorios de entrenamiento** (Ajustes → 🔔). Se programan para las próximas
+- Lo mismo vale para los **recordatorios de entrenamiento** (Ajustes → Recordatorios para entrenar). Se programan para las próximas
   8 semanas y se renuevan cada vez que abres la app.
 
 En `docs/INFORME_FASE3.md` tienes explicadas todas las funciones nuevas (modo en vivo, calendario, logros, medidas,
@@ -149,7 +149,7 @@ Cuando alguien instala la app por primera vez, arranca con la rutina de `src/dat
 Lleva solo la rutina (días, ejercicios, series de referencia), el cardio, los extras y, si quieres, las recetas.
 **Nunca** lleva tus datos personales, tu peso, tu diario de comidas, tu historial ni tus fotos.
 
-1. En la app: **⚙️ Ajustes → Rutina para tus amigos** → elige si incluir las recetas → **🎁 Crear defaultData.json**.
+1. En la app: **Ajustes → Rutina para tus amigos** → elige si incluir las recetas → **Crear defaultData.json**.
    Se abre el menú de compartir: guárdalo en Drive o mándatelo.
 2. En github.com, entra en el repositorio → carpeta `src` → `data` → pulsa **Add file → Upload files**,
    arrastra el `defaultData.json` (tiene que llamarse exactamente así) y pulsa **Commit changes** (a `main`).

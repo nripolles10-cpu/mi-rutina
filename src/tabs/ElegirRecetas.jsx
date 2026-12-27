@@ -27,7 +27,7 @@ export function ElegirRecetasModal({ onClose }) {
       <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar receta…" className="inp" style={{ marginBottom: 10 }} />
       <div className="carril" style={{ gap: 6, marginBottom: 12 }}>
         <Chip active={tipo === 'todos'} onClick={() => setTipo('todos')}>Todas</Chip>
-        {favs.length > 0 && <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>⭐ Favoritas</Chip>}
+        {favs.length > 0 && <Chip active={tipo === 'fav'} accent="#F5B54A" onClick={() => setTipo('fav')}>Favoritas</Chip>}
         {TIPO_RECETA.map((t) => <Chip key={t[0]} active={tipo === t[0]} onClick={() => setTipo(t[0])}>{t[1]}</Chip>)}
       </div>
       {!lista.length && <div style={{ color: T.muted, fontSize: 14.5, textAlign: 'center', padding: 20 }}>No hay recetas con ese filtro.</div>}

@@ -522,7 +522,7 @@ export const Native = {
       if (p === 'prompt' || p === 'prompt-with-rationale') p = (await LocalNotifications.requestPermissions()).display;
       if (p !== 'granted') return { ok: false, motivo: 'permiso' };
       await LocalNotifications.schedule({ notifications: avisos.map((a) => ({
-        id: a.id, title: a.title || '🏋️ Hoy toca entrenar', body: a.body || 'Abre Mi Rutina y a por ello.', channelId: NOTIF_CANAL_RECORDATORIOS,
+        id: a.id, title: a.title || 'Hoy toca entrenar', body: a.body || 'Abre Mi Rutina y a por ello.', channelId: NOTIF_CANAL_RECORDATORIOS,
         schedule: { at: new Date(a.at), allowWhileIdle: true }, smallIcon: 'ic_stat_mirutina', iconColor: '#2DD4BF',
       })) });
       return { ok: true, programados: avisos.length };

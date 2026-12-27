@@ -48,7 +48,7 @@ describe('copiar desde la app', () => {
     await tab('Comida');
     await comida('Compra');
     await click(screen.getByText('Aceite de oliva'));
-    await click(btn('📋 Copiar lista'));
+    await click(btn('Copiar lista'));
     expect(copiado).toMatch(/^🛒 Lista de la compra\n\nVERDURA\n/);
     expect(copiado).toContain('• Pechuga de pollo — 300 g');
     expect(copiado).toContain('ARROZ, PASTA Y LEGUMBRES\n• Arroz — 160 g');
@@ -61,7 +61,7 @@ describe('copiar desde la app', () => {
     await tab('Comida');
     await comida('Recetas');
     await click(screen.getByText('Avena proteica con plátano y canela'));
-    await click(btn('📋 Copiar ingredientes (1 ración)'));
+    await click(btn('Copiar ingredientes (1 ración)'));
     expect(copiado).toContain('• Copos de avena — 60 g');
     expect(document.body.textContent).toMatch(/Ingredientes copiados/);
   });

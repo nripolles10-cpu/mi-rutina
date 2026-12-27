@@ -119,7 +119,7 @@ export const ACTIVIDADES = [['sedentario', 'Sedentario'], ['ligero', 'Ligero'], 
 
 export const APP_VERSION = 11;
 
-export const MOMENTOS = [['desayuno', '🌅 Desayuno'], ['comida', '🍽️ Comida'], ['cena', '🌙 Cena'], ['snack', '🍎 Snack']];
+export const MOMENTOS = [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena'], ['snack', 'Snack']];
 
 export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 

@@ -12,7 +12,7 @@ async function apartado(testid, nombre) {
 }
 
 // 'Rutina' entra en Entreno → Rutina y abre el día activo (como tocarlo en la lista).
-// 'Cardio' y 'Movilidad' son apartados de Entreno. 'Extras' ahora se llama 'Recursos'.
+// 'Cardio' y 'Movilidad' son apartados de Entreno. Suplementos, 1RM, Discos y Glosario tienen su pantalla dentro de Más.
 export async function irA(nombre) {
   if (nombre === 'Rutina' || nombre === 'Cardio' || nombre === 'Movilidad') {
     await pestana('Entreno');
@@ -23,9 +23,9 @@ export async function irA(nombre) {
     }
     return;
   }
-  if (nombre === 'Diana' || nombre === 'Extras' || nombre === 'Recursos') {
+  if (['Diana', 'Suplementos', '1RM', 'Discos', 'Glosario'].includes(nombre)) {
     await pestana('Más');
-    await click(screen.getByRole('button', { name: nombre === 'Diana' ? /^Diana/ : /^Suplementos/ }));
+    await click(screen.getByRole('button', { name: new RegExp('^' + nombre) }));
     return;
   }
   await pestana(nombre);
@@ -39,4 +39,10 @@ export async function entrarDia() {
   if (!document.querySelector('[data-testid="entreno-secciones"]')) await pestana('Entreno');
   const tarjeta = document.querySelector('[data-activo="true"]') || document.querySelector('[role="button"][data-testid^="dia-"]');
   if (tarjeta) await click(tarjeta);
+}
+
+// Ajustes es un índice: se entra en la sección por su nombre
+export async function ajustes(seccion) {
+  await click(screen.getByTitle('Ajustes'));
+  if (seccion) await click(screen.getByRole('button', { name: new RegExp('^' + seccion) }));
 }

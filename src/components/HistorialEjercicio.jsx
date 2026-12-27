@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { LineChartSVG } from './LineChart.jsx';
-import { Card, Chip, Label, MiniBtn, Modal, NumInput, SupRow, useGym } from './ui.jsx';
+import { Ayuda, Card, Chip, Label, MiniBtn, Modal, NumInput, SupRow, useGym } from './ui.jsx';
 import { CATS, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { fmt, fmtDateLong, fmtDateShort, ymd } from '../utils/format.js';
-import { describeSet } from '../utils/training.js';
+import { describeSet, serieUno } from '../utils/training.js';
 import { historialEjercicio } from '../utils/entreno.js';
 import { aplicarSugerencia, sugerenciaProgresion } from '../utils/progresion.js';
 import { registroDe } from '../utils/auto.js';
+import { EjMini } from './EjMini.jsx';
 import { Icono } from './Icono.jsx';
 
 /* Sugerencia de progresión: SOLO es una sugerencia. Si propone un peso, se aplica únicamente si tocas el botón. */
@@ -75,18 +76,21 @@ export function HistorialEjercicioModal({ id, onClose }) {
   if (!ex || !h) return null;
   const color = catInfo(CATS, ex.cat).color;
   const regs = h.registros.filter((r) => !r.seed);
-  const puntos = regs.map((r) => ({ label: fmtDateShort(r.date), y: ver === 'rm' ? (r.rm === null ? null : Math.round(r.rm * 10) / 10) : ver === 'vol' ? Math.round(r.volumen) : (r.sets[0] && typeof r.sets[0].weight === 'number' ? r.sets[0].weight : null) }));
+  const puntos = regs.map((r) => ({ label: fmtDateShort(r.date), y: ver === 'rm' ? (r.rm === null ? null : Math.round(r.rm * 10) / 10) : ver === 'vol' ? Math.round(r.volumen) : ((serieUno(r.sets) || {}).weight ?? null) }));
   return (
-    <Modal title={'📈 ' + ex.name} onClose={onClose}>
+    <Modal title={ex.name} onClose={onClose}>
       <Card style={{ marginBottom: 12 }}>
-        <SupRow label="🏆 Mejor peso en la serie 1" value={h.mejorPeso === null ? '—' : fmt(h.mejorPeso, 2) + ' kg'} highlight />
-        <SupRow label="💪 Mejor 1RM estimado" value={h.mejor1RM === null ? '—' : fmt(h.mejor1RM) + ' kg'} />
-        <SupRow label="📦 Mayor volumen en un día" value={h.mejorVolumen ? fmt(h.mejorVolumen, 0) + ' kg' : '—'} />
-        <SupRow label="🥇 Récords conseguidos" value={String(h.records)} />
-        <SupRow label="📅 Registros guardados" value={String(regs.length)} />
-        <div className="font-body" style={{ color: T.dim, fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
-          1RM estimado: media de las fórmulas de Epley y Brzycki con la mejor serie de cada día (sin calentamientos). Es orientativo; no hace falta probarlo.
+        <div className="num" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
+          <EjMini id={id} size={76} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13.5 }}>Mejor peso en la serie 1</div>
+            <div className="font-display" style={{ color: T.text, fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{h.mejorPeso === null ? 'Sin marca' : fmt(h.mejorPeso, 2) + ' kg'}</div>
+            <div className="font-body" style={{ color: T.muted, fontSize: 13.5, marginTop: 2 }}>{h.records} {h.records === 1 ? 'récord' : 'récords'} · {regs.length} {regs.length === 1 ? 'registro' : 'registros'}</div>
+          </div>
         </div>
+        <SupRow label="Mejor 1RM estimado" value={h.mejor1RM === null ? '—' : fmt(h.mejor1RM) + ' kg'} />
+        <SupRow label="Mayor volumen en un día" value={h.mejorVolumen ? fmt(h.mejorVolumen, 0) + ' kg' : '—'} />
+        <Ayuda titulo="Qué es el 1RM estimado" style={{ marginTop: 2 }}>Media de las fórmulas de Epley y Brzycki con la mejor serie de cada día (sin calentamientos). Es orientativo; no hace falta probarlo.</Ayuda>
       </Card>
       <Card style={{ marginBottom: 12, padding: '12px 6px 8px' }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '0 8px 8px' }}>
@@ -104,13 +108,13 @@ export function HistorialEjercicioModal({ id, onClose }) {
             <div className="font-body" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
               <span className="mayus" style={{ color: T.text, fontWeight: 700, fontSize: 13 }}>{fmtDateLong(r.date)}</span>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                {r.record && <span style={{ color: '#F5B54A', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>🏆 Récord</span>}
-                <MiniBtn title="Editar registro" onClick={() => setEditando(r)}>✏️</MiniBtn>
-                <MiniBtn title="Borrar registro" onClick={() => askConfirm({ title: '¿Borrar este registro?', text: fmtDateLong(r.date) + ' · se puede deshacer con ↩ Deshacer.', confirmLabel: 'Borrar', onConfirm: () => borrarRegistroEjercicio(id, r.date) })}>🗑</MiniBtn>
+                {r.record && <span style={{ color: '#F5B54A', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icono n="trofeo" size={15} />Récord</span>}
+                <MiniBtn title="Editar registro" onClick={() => setEditando(r)}><Icono n="editar" size={17} /></MiniBtn>
+                <MiniBtn title="Borrar registro" onClick={() => askConfirm({ title: '¿Borrar este registro?', text: fmtDateLong(r.date) + ' · se puede deshacer con ↩ Deshacer.', confirmLabel: 'Borrar', onConfirm: () => borrarRegistroEjercicio(id, r.date) })}><Icono n="papelera" size={17} /></MiniBtn>
               </span>
             </div>
             {r.sets.map((s, j) => <div key={j} className="font-body" style={{ color: T.muted, fontSize: 13, marginTop: 3 }}>{j + 1}. {describeSet(s)}{s.nota ? ' (' + s.nota + ')' : ''}</div>)}
-            <div className="font-body" style={{ color: T.dim, fontSize: 12.5, marginTop: 5 }}>Volumen {fmt(r.volumen, 0)} kg{r.rm !== null ? ' · 1RM estimado ' + fmt(r.rm) + ' kg' : ''}</div>
+            <div className="font-body" style={{ color: T.dim, fontSize: 13, marginTop: 5 }}>Volumen {fmt(r.volumen, 0)} kg{r.rm !== null ? ' · 1RM estimado ' + fmt(r.rm) + ' kg' : ''}</div>
           </div>
         ))}
       </div>

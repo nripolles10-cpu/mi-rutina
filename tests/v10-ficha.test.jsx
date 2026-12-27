@@ -4,6 +4,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { loadApp } from './loadApp.js';
+import { ajustes } from './nav.js';
 
 let A;
 beforeEach(() => { localStorage.clear(); A = loadApp(); });
@@ -55,7 +56,7 @@ describe('peso corporal en Ajustes', () => {
     st.peso.historial = [{ id: 'p0', date: '2026-10-01T10:00:00.000Z', kg: 84 }];
     localStorage.setItem(A.STORAGE_KEY, JSON.stringify(st));
     render(<A.App />); await tick();
-    await click(screen.getByTitle('Ajustes')); await tick();
+    await ajustes('Tus datos'); await tick();
     const campo = screen.getByText('Peso actual (kg)').parentElement.querySelector('input');
     expect(campo.value).toBe('84');
     await type(campo, '82');

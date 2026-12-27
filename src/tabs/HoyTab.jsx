@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Anillo, Card, Modal, NumField, useGym } from '../components/ui.jsx';
+import { EjMini } from '../components/EjMini.jsx';
+import { SemanaTira } from '../components/SemanaTira.jsx';
 import { Icono } from '../components/Icono.jsx';
-import { EntrenosApuntados, ProponerSemana, TocaSubir, mayus } from '../components/AutoEntreno.jsx';
+import { EntrenosApuntados, PesosSubidos, ProponerSemana, TocaSubir, mayus } from '../components/AutoEntreno.jsx';
 import { EntrenoVivoModal } from '../components/EntrenoVivo.jsx';
 import { AvisoCopiaWeb } from '../components/AvisoCopia.jsx';
 import { AvisoDescarga } from './RutinaTab.jsx';
 import { sumarAgua } from './ComidaTab.jsx';
 import { FotoReceta } from '../components/Herramientas.jsx';
 import { BG_IMAGE, T } from '../data/theme.js';
-import { IMG_PORTADAS, portadaDe } from '../data/imagenes.js';
+import { IMG_PORTADAS, objeto, portadaDe } from '../data/imagenes.js';
 import { MOMENTOS } from '../data/catalog.js';
 import { Native } from '../native/index.js';
 import { autoDe, diaDeLaFecha, idsDelDia, registroDe, tocadoHoy } from '../utils/auto.js';
@@ -18,6 +20,7 @@ import { compraPorPasillos } from '../utils/compra.js';
 import { rachaSemanas, sesionesDe } from '../utils/entreno.js';
 import { addDays, fmt, fmtDateLong, fromYmd, uid, ymd } from '../utils/format.js';
 import { effNutri, entryTotals } from '../utils/health.js';
+import { alternarTodos, diasSinPesarse, resumenSup } from '../utils/panel.js';
 import { pesoActualDe } from '../utils/peso.js';
 import { effectiveCount } from '../utils/training.js';
 
@@ -92,6 +95,12 @@ function Hero({ onVivo, onElegir }) {
           </Anillo>
         )}
       </div>
+      {!completo && !noFui && ids.length > 0 && (
+        <div aria-hidden="true" style={{ display: 'flex', gap: 6, marginTop: 14 }}>
+          {ids.slice(0, ids.length > 6 ? 5 : 6).map((id) => <EjMini key={id} id={id} size={48} radio={14} style={{ flex: '0 1 48px', minWidth: 0 }} />)}
+          {ids.length > 6 && <span className="num" style={{ flex: '0 1 48px', height: 48, borderRadius: 14, background: 'rgba(6,32,27,0.16)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 750, fontSize: 15.5 }}>+{ids.length - 5}</span>}
+        </div>
+      )}
       {day.equipo && !completo && !noFui && <div style={{ display: 'flex', gap: 7, alignItems: 'center', marginTop: 12, fontWeight: 600, fontSize: 14.5, lineHeight: 1.35 }}><Icono n="bolsa" size={18} />{day.equipo}</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         {completo ? (
@@ -101,14 +110,14 @@ function Hero({ onVivo, onElegir }) {
         ) : (
           <>
             <button onClick={() => onVivo(day.id)} style={{ ...heroBtn, flex: 1.3, background: '#06201B', color: '#F4F8F6' }}>{enMarcha ? 'Seguir en vivo' : 'Empezar'}</button>
-            <button onClick={() => abrir(day)} style={{ ...heroBtn, flex: 1, background: 'rgba(6,32,27,0.14)', color: '#06201B' }}>Ver ejercicios</button>
+            <button onClick={() => abrir(day)} style={{ ...heroBtn, flex: '1 0 auto', padding: '0 14px', whiteSpace: 'nowrap', background: 'rgba(6,32,27,0.14)', color: '#06201B' }}>Ver ejercicios</button>
           </>
         )}
       </div>
       {!noFui && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, fontSize: 14, fontWeight: 550, lineHeight: 1.35 }}>
           <span>{completo ? 'Guardado ✓' : enMarcha ? 'Se va guardando solo.' : a.activo && a.sinTocar && toca && toca.id === day.id ? 'Se guarda solo a las ' + a.hora + '.' : ''}</span>
-          <button onClick={() => noHeIdo(hoyK)} data-testid="no-fui" style={{ background: 'none', border: 0, color: '#06201B', fontWeight: 700, fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', padding: '8px 0', whiteSpace: 'nowrap' }}>Hoy no he ido</button>
+          <button onClick={() => noHeIdo(hoyK)} data-testid="no-fui" style={{ background: 'none', border: 0, color: '#06201B', fontWeight: 700, fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', padding: '8px 0', minHeight: 44, whiteSpace: 'nowrap' }}>Hoy no he ido</button>
         </div>
       )}
     </div>
@@ -149,11 +158,15 @@ function Fichas() {
   const racha = rachaSemanas(sesiones, (state.preferencias || {}).objetivoDiasSemana || 3, hoy);
   const irA = (tab, meta) => { commit((p) => ({ ...p, meta: { ...p.meta, ...(meta || {}) } })); setActiveTab(tab); };
   const pesoK = pesoActualDe(state);
+  const sinPesar = diasSinPesarse(state, hoy);
+  const sup = resumenSup(state, hoyK);
+  const paso = (d) => setKg(Math.round(((kg || pesoK || 70) + d) * 10) / 10);
+  const btnPeso = { width: 48, height: 48, borderRadius: 15, border: 0, background: 'var(--caja2)', color: '#F4F8F6', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 };
   const verMov = previstosDe(mov) > 0 && (hechoHoy(mov, hoy) || (tocaHoy(mov, hoy) && !(modoDe(mov) === 'veces' && semanaDe(mov, hoy).cumplida)));
   const marcarMov = () => { commit((p) => ({ ...p, extras: { ...p.extras, movilidad: { ...p.extras.movilidad, hechos: alternarHoy(p.extras.movilidad, hoy) } } })); Native.vibrate(20); };
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+      <div className="fichas" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
         <Ficha testid="ficha-agua" etiqueta="Sumar una botella de agua" icono="agua" color="#4CC2FF" anillo={(litros / ag.objetivo) * 100} on={litros >= ag.objetivo} titulo="Agua" texto={fmt(litros, 2) + ' de ' + fmt(ag.objetivo, 2) + ' L'} onClick={() => sumarAgua({ state, commitDeshacible, fecha: hoyK })} />
         <Ficha testid="ficha-comida" icono="llama" color="#F5B54A" anillo={plan.falta ? 0 : (tot.kcal / plan.kcal) * 100} titulo={plan.falta ? 'Comida' : tot.kcal <= plan.kcal ? 'Te quedan ' + fmt(plan.kcal - tot.kcal, 0) : 'Te pasas ' + fmt(tot.kcal - plan.kcal, 0)} texto={plan.falta ? fmt(tot.kcal, 0) + ' kcal hoy' : 'kcal, y ' + fmt(Math.max(0, plan.protG - tot.p), 0) + ' g de proteína'} onClick={() => irA('comida', { comidaSec: 'hoy' })} />
         {cardio.map((c) => {
@@ -161,15 +174,20 @@ function Fichas() {
           return <Ficha key={c.id} testid={'ficha-cardio-' + c.id} etiqueta={'Marcar ' + c.name} icono="correr" color="#FB923C" on={hechoHoy(c, hoy)} titulo={c.name} texto={hechoHoy(c, hoy) ? 'Hecho hoy' : s.hechas + ' de ' + s.previstos + ' esta semana'} onClick={() => { commit((p) => ({ ...p, cardio: p.cardio.map((x) => (x.id === c.id ? { ...x, hechos: alternarHoy(x, hoy) } : x)) })); Native.vibrate(20); }} />;
         })}
         {verMov && <Ficha testid="ficha-movilidad" etiqueta="Marcar movilidad" icono="estirar" color="#C084FC" on={hechoHoy(mov, hoy)} titulo="Movilidad" texto={hechoHoy(mov, hoy) ? 'Hecha hoy' : semanaDe(mov, hoy).hechas + ' de ' + previstosDe(mov) + ' esta semana'} onClick={marcarMov} />}
-        <Ficha testid="ficha-peso" icono="calcular" titulo={pesoK ? fmt(pesoK, 2) + ' kg' : 'Tu peso'} texto="Toca para pesarte" onClick={() => { setKg(null); setPesando(true); }} />
+        {sup.total > 0 && <Ficha testid="ficha-suplementos" etiqueta={sup.completo ? 'Quitar los suplementos de hoy' : 'Marcar los suplementos de hoy'} icono="pastilla" color="#A78BFA" anillo={(sup.hechos / sup.total) * 100} on={sup.completo} titulo="Suplementos" texto={sup.completo ? 'Todo tomado' : sup.hechos + ' de ' + sup.total + ' tomados'} onClick={() => { commitDeshacible((p) => alternarTodos(p, hoyK), sup.completo ? 'Quitadas las tomas de hoy' : 'Suplementos de hoy tomados ✓'); Native.vibrate(20); }} />}
+        <Ficha testid="ficha-peso" icono="peso" color={sinPesar !== null && sinPesar > 7 ? '#F5B54A' : undefined} titulo={pesoK ? fmt(pesoK, 2) + ' kg' : 'Tu peso'} texto={sinPesar !== null && sinPesar > 7 ? 'Hace ' + sinPesar + ' días que no te pesas' : 'Toca para pesarte'} onClick={() => { setKg(null); setPesando(true); }} />
         <Ficha testid="ficha-racha" icono="rayo" color="#5EE6A5" titulo={racha.estaSemana + ' de ' + racha.objetivo + ' días'} texto={racha.actual ? racha.actual + (racha.actual === 1 ? ' semana seguida' : ' semanas seguidas') : 'esta semana'} onClick={() => irA('progreso')} />
       </div>
       {pesando && (
         <Modal title="¿Cuánto pesas hoy?" onClose={() => setPesando(false)}>
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 0 18px' }}>
-              <NumField forceEditable w={140} value={kg} onChange={setKg} placeholder={pesoK ? fmt(pesoK, 2) : 'kg'} /><b style={{ fontSize: 20 }}>kg</b>
+            {objeto('r_peso') && <img src={objeto('r_peso')} alt="" style={{ width: 150, height: 150, objectFit: 'cover', borderRadius: 26, display: 'block', margin: '0 auto' }} />}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 0 6px' }}>
+              <button type="button" aria-label="Quitar 100 gramos" onClick={() => paso(-0.1)} style={btnPeso}><Icono n="restar" size={22} grosor={2.4} /></button>
+              <NumField forceEditable w={120} value={kg} onChange={setKg} placeholder={pesoK ? fmt(pesoK, 2) : 'kg'} /><b style={{ fontSize: 20 }}>kg</b>
+              <button type="button" aria-label="Añadir 100 gramos" onClick={() => paso(0.1)} style={btnPeso}><Icono n="sumar" size={22} grosor={2.4} /></button>
             </div>
+            <div className="num" style={{ textAlign: 'center', color: T.muted, fontSize: 14.5, minHeight: 20, marginBottom: 16 }}>{pesoK ? (kg && kg !== pesoK ? (kg < pesoK ? 'Bajas ' : 'Subes ') + fmt(Math.abs(Math.round((kg - pesoK) * 100) / 100), 2) + ' kg desde la última vez' : 'La última vez: ' + fmt(pesoK, 2) + ' kg') : ''}</div>
             <button disabled={!kg} onClick={() => { logPeso(kg); setPesando(false); }} className="btn btn-primary" style={{ width: '100%' }}>Guardar</button>
           </Card>
         </Modal>
@@ -202,7 +220,7 @@ function ComidasDeHoy() {
     <Card style={{ marginBottom: 12 }} testid="comidas-hoy">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <div style={{ fontWeight: 750, fontSize: 18, letterSpacing: '-0.01em' }}>Comidas de hoy</div>
-        <button onClick={() => ir('semana')} style={{ background: 'none', border: 0, color: T.cyan, fontWeight: 700, fontSize: 14.5, cursor: 'pointer', padding: '8px 0' }}>{filas.length ? 'Ver semana' : 'Planificar'}</button>
+        <button onClick={() => ir('semana')} style={{ background: 'none', border: 0, color: T.cyan, fontWeight: 700, fontSize: 14.5, cursor: 'pointer', padding: '8px 0', minHeight: 44 }}>{filas.length ? 'Ver semana' : 'Planificar'}</button>
       </div>
       {!filas.length && <div style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.45, marginTop: 2 }}>No hay menú para hoy. La app te puede rellenar la semana con tus recetas en un toque.</div>}
       {filas.map((x) => {
@@ -240,8 +258,13 @@ function PermisoAvisos() {
   const cerrar = () => { setVer(false); commit((p) => ({ ...p, meta: { ...p.meta, permisoVisto: true } })); };
   return (
     <Card style={{ marginBottom: 12 }}>
-      <div style={{ fontWeight: 750, fontSize: 17 }}>¿Te pregunto por la noche si has entrenado?</div>
-      <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, margin: '4px 0 12px' }}>Una notificación a las {a.hora} los días de entreno, con «Sí, hecho» y «Hoy no».</div>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
+        {objeto('r_aviso') && <img src={objeto('r_aviso')} alt="" style={{ width: 84, height: 84, borderRadius: 20, objectFit: 'cover', flexShrink: 0 }} />}
+        <div>
+          <div style={{ fontWeight: 750, fontSize: 17, lineHeight: 1.25 }}>¿Te pregunto por la noche si has entrenado?</div>
+          <div style={{ color: T.muted, fontSize: 14, lineHeight: 1.45, marginTop: 4 }}>Una notificación a las {a.hora} los días de entreno, con «Sí, hecho» y «Hoy no».</div>
+        </div>
+      </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={cerrar} className="btn btn-ghost" style={{ flex: 1 }}>Ahora no</button>
         <button onClick={async () => { await Native.pedirPermisoAvisos(); cerrar(); reprogramarAvisos(); }} className="btn btn-primary" style={{ flex: 2 }}>Sí, avísame</button>
@@ -264,11 +287,13 @@ export function HoyTab({ botones }) {
       <Portada botones={botones} dia={diaDeLaFecha(state, hoyK)} />
       <div style={{ marginTop: -30, position: 'relative' }}>
         <Hero onVivo={setVivo} onElegir={() => setEligiendo(true)} />
+        <SemanaTira />
         <AvisoCopiaWeb />
         <EntrenosApuntados />
         <PermisoAvisos />
         <ProponerSemana />
         <AvisoDescarga />
+        <PesosSubidos />
         <TocaSubir day={dia} titulo={cuando} />
         <Fichas />
         <ComidasDeHoy />

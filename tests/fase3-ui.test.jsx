@@ -3,7 +3,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 import { loadApp } from './loadApp.js';
-import { desbloquear, entrarDia, irA } from './nav.js';
+import { ajustes, desbloquear, entrarDia, irA } from './nav.js';
 
 let A, errores, oe;
 beforeEach(() => {
@@ -36,7 +36,7 @@ describe('modo entreno en vivo', () => {
   test('botones grandes de peso y reps, al marcar la serie arranca el descanso y al acabar se guarda el registro', async () => {
     await montar();
     const histAntes = A.buildInitialState().exercises.gemelo.history.length;
-    await click(btn('▶ Empezar entreno en vivo'));
+    await click(btn('Empezar entreno en vivo'));
     expect(screen.getByTestId('vivo-ejercicio').textContent).toBe('Gemelo de pie');
     await click(screen.getAllByRole('button', { name: 'Sumar 2,5' })[0]);
     expect(screen.getByTestId('vivo-peso').value).toBe('102,5');
@@ -73,14 +73,14 @@ describe('historial, sugerencias y duplicar', () => {
     expect(guardado().exercises.gemelo.currentSets[0].weight).toBe(102.5);
     await click(btn('Historial, récords y 1RM'));
     expect(texto()).toMatch(/Mejor 1RM estimado/);
-    expect(texto()).toMatch(/🏆 Récord/);
+    expect(texto()).toMatch(/Récord1\. /);
     sinBasura();
   });
 
   test('duplicar día y ejercicio en modo edición (con Deshacer)', async () => {
     await montar();
     await desbloquear();
-    await click(btn('⧉ Duplicar este día'));
+    await click(btn('Duplicar este día'));
     expect(screen.getByDisplayValue('Pierna A (copia)')).toBeTruthy();
     await flush();
     expect(guardado().days.length).toBe(6);
@@ -88,7 +88,7 @@ describe('historial, sugerencias y duplicar', () => {
     await flush();
     expect(guardado().days.length).toBe(5);
     await click(screen.getAllByText('Aductores')[0]);
-    await click(btn('⧉ Duplicar este ejercicio (sin su historial)'));
+    await click(btn('Duplicar este ejercicio (sin su historial)'));
     expect(screen.getByText('Aductores (copia)')).toBeTruthy();
     sinBasura();
   });
@@ -112,7 +112,7 @@ describe('progreso: calendario, cuerpo y logros', () => {
     await click(screen.getByTestId('cal-' + hoy));
     expect(screen.getByTestId('cal-resumen').textContent).toMatch(/1 día de entreno/);
     expect(texto()).toMatch(/Gemelo de pie/);
-    await click(btn('🏅 Logros'));
+    await click(screen.getByRole('tab', { name: 'Logros' }));
     expect(screen.getByTestId('logro-ses1').textContent).toMatch(/✓/);
     sinBasura();
   });
@@ -120,7 +120,7 @@ describe('progreso: calendario, cuerpo y logros', () => {
   test('Cuerpo solo tiene las medidas: con gráfica, edición y borrado', async () => {
     await montar();
     await tab('Progreso');
-    await click(btn('📏 Cuerpo'));
+    await click(screen.getByRole('tab', { name: 'Cuerpo' }));
     // ya no se preguntan pasos, sueño ni energía
     expect(screen.queryByPlaceholderText('pasos')).toBeNull();
     expect(texto()).not.toContain('Tu día');
@@ -129,8 +129,8 @@ describe('progreso: calendario, cuerpo y logros', () => {
     await click(btn('Apuntar cintura de hoy'));
     await flush();
     expect(guardado().medidas.historial).toMatchObject([{ tipo: 'cintura', valor: 84.5 }]);
-    await click(btn('✏️ Editar o borrar'));
-    await click(btn('🗑️'));
+    await click(btn('Editar o borrar'));
+    await click(btn('Borrar la medida'));
     await click(btn('Borrar'));
     await flush();
     expect(guardado().medidas.historial).toEqual([]);
@@ -142,7 +142,7 @@ describe('progreso: calendario, cuerpo y logros', () => {
 describe('ajustes y extras', () => {
   test('tema de color y tamaño de letra', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Apariencia');
     await click(btn(/Violeta/));
     expect(document.documentElement.style.getPropertyValue('--ac')).toBe('#A78BFA');
     await click(btn('Grande'));
@@ -156,8 +156,8 @@ describe('ajustes y extras', () => {
 
   test('semana de descarga: se configura en Ajustes y avisa en la rutina', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
-    await click(screen.getByText('🧘 Avisarme de la semana de descarga'));
+    await ajustes('Descanso, racha');
+    await click(screen.getByText('Avisarme de la semana de descarga'));
     await flush();
     const d = guardado().preferencias.descarga;
     expect(d.activa).toBe(true);
@@ -174,7 +174,7 @@ describe('ajustes y extras', () => {
 
   test('recordatorios en la versión web: se explica que solo funcionan en Android', async () => {
     await montar();
-    await click(screen.getByTitle('Ajustes'));
+    await ajustes('Recordatorios');
     await click(btn('Activar recordatorios'));
     expect(texto()).toMatch(/Los recordatorios solo funcionan en la app de Android/);
     sinBasura();
@@ -182,7 +182,7 @@ describe('ajustes y extras', () => {
 
   test('glosario de técnicas en Extras', async () => {
     await montar();
-    await tab('Extras');
+    await tab('Glosario');
     await click(btn(/Rest-pause/));
     expect(texto()).toMatch(/descansas 10–20 segundos/);
   });

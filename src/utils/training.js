@@ -65,24 +65,30 @@ export function computeScore(set) {
   return w > 0 ? w * r : 0;
 }
 
+// La serie que manda: la primera que no es calentamiento ni aproximación (si todas lo son, la primera)
+export function serieUno(sets) {
+  const l = sets || [];
+  return l.find((s) => s && !TIPOS_SIN_SERIE.includes(s.tipo)) || l[0] || null;
+}
+
 export function bestSerie1(ex) {
   const hist = ex.history || [];
   let best = null;
   hist.forEach((h) => {
-    const w = h.sets && h.sets[0] ? h.sets[0].weight : null;
+    const s = serieUno(h.sets);
+    const w = s ? s.weight : null;
     if (typeof w === 'number' && (best === null || w > best)) best = w;
   });
-  if (best === null && ex.currentSets && ex.currentSets[0]) best = ex.currentSets[0].weight;
+  if (best === null) { const s = serieUno(ex.currentSets); if (s) best = s.weight; }
   return typeof best === 'number' ? best : null;
 }
 
 export function latestSerie1(ex) {
   const hist = ex.history || [];
-  if (hist.length) {
-    const w = hist[hist.length - 1].sets && hist[hist.length - 1].sets[0] ? hist[hist.length - 1].sets[0].weight : null;
-    if (typeof w === 'number') return w;
-  }
-  return ex.currentSets && ex.currentSets[0] && typeof ex.currentSets[0].weight === 'number' ? ex.currentSets[0].weight : null;
+  const ult = hist.length ? serieUno(hist[hist.length - 1].sets) : null;
+  if (ult && typeof ult.weight === 'number') return ult.weight;
+  const s = serieUno(ex.currentSets);
+  return s && typeof s.weight === 'number' ? s.weight : null;
 }
 
 // Solo cuentan los ejercicios que están en algún día

@@ -7,6 +7,7 @@ import { normalizarMenu } from '../utils/menu.js';
 import { clone, stripAcc, uid, ymd } from '../utils/format.js';
 import { normalizeSet } from '../utils/training.js';
 import { normalizarZonas } from '../utils/medidasZonas.js';
+import { normalizarSupTomados } from '../utils/panel.js';
 
 /* =========================================================================
    SECCIÓN 4 · ESTADO Y MIGRACIÓN
@@ -68,6 +69,7 @@ export function normalizarAuto(a) {
     activo: x.activo !== false, sinTocar: x.sinTocar !== false, aviso: x.aviso !== false,
     hora: typeof x.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.hora) ? x.hora : '22:00',
     desde: fecha(x.desde) || ymd(new Date()), pausaHasta: fecha(x.pausaHasta),
+    ...(x.subir === true ? { subir: true } : {}), // subir los pesos sin preguntar (utils/subidas.js)
   };
 }
 
@@ -301,6 +303,8 @@ export function normalizeCurrent(loaded, seed, appVersion) {
   next.extras = {
     movilidad: normalizarMovilidad(ex.movilidad, seed.extras.movilidad),
     suplementos: Array.isArray(ex.suplementos) ? ex.suplementos.filter((s) => s && typeof s === 'object').map((s) => ({ ...s, id: s.id || 'sup_' + uid(), filas: Array.isArray(s.filas) ? s.filas : [] })) : seed.extras.suplementos,
+    // Lo que has tomado cada día (solo existe desde que lo empiezas a usar)
+    ...(normalizarSupTomados(ex.supTomados) ? { supTomados: normalizarSupTomados(ex.supTomados) } : {}),
   };
   next.nutricion = { ...seed.nutricion, ...(loaded.nutricion || {}) };
   // Un solo dato para el sexo y para el objetivo de peso (antes la calculadora podía tener los suyos y no
