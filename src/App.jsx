@@ -812,7 +812,7 @@ export function App() {
               <div style={{ padding: 'calc(14px + var(--safe-top)) 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   {deMas && <button onClick={() => setActiveTab('mas')} aria-label="Volver a Más" className="hbtn"><Icono n="chevron" size={20} style={{ transform: 'rotate(180deg)' }} /></button>}
-                  <h1 className="font-display" style={{ margin: 0, fontSize: deMas ? 'min(24px, 6.2vw)' : 'min(29px, 7.4vw)', fontWeight: 780, letterSpacing: '-0.025em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{TITULOS[tab]}</h1>
+                  <h1 className="font-display" style={{ margin: 0, fontSize: deMas ? (TITULOS[tab].length > 9 ? 'min(22px, 5.1vw)' : 'min(24px, 6.2vw)') : 'min(29px, 7.4vw)', fontWeight: 780, letterSpacing: '-0.025em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{TITULOS[tab]}</h1>
                 </div>
                 {botones}
               </div>
