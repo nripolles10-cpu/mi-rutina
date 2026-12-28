@@ -123,10 +123,9 @@ export function Label({ children, style }) {
 }
 
 // Botón de editar / bloquear (el modo edición es global: sirve para todas las pestañas)
-// El candado está en la cabecera (🔒/🔓). Bloqueado no ocupa nada; en modo edición se ve un aviso fino
-// que también sirve para bloquear, y en la rutina el botón de rellenar objetivos.
-export function EditLockBar({ showFill }) {
-  const { state, toggleEditMode, rellenarObjetivosFaltantes } = useGym();
+// El candado está en la cabecera (🔒/🔓). Bloqueado no ocupa nada; en modo edición se ve un aviso fino que también sirve para bloquear.
+export function EditLockBar() {
+  const { state, toggleEditMode } = useGym();
   if (!state.meta.editMode) return null;
   return (
     <div style={{ marginBottom: 12 }}>
@@ -136,11 +135,6 @@ export function EditLockBar({ showFill }) {
       }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}><Icono n="abierto" size={18} />Modo edición: toca aquí para bloquear</span>
       </button>
-      {showFill && (
-        <button onClick={rellenarObjetivosFaltantes} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8, padding: '9px', fontSize: 13.5 }}>
-          Rellenar objetivos que faltan (+12,5%)
-        </button>
-      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@
    Todo son funciones puras: reciben el estado (y "hoy") y devuelven datos. Nada cambia solo.
    ========================================================================= */
 import { addDays, fromYmd, mean, mondayOf, num, uid, ymd } from './format.js';
+import { nombreDe } from './nombres.js';
 import { calc1RM, computeScore, effectiveCount, serieUno, setsVolume } from './training.js';
 import { TIPOS_SIN_SERIE } from '../data/catalog.js';
 import { pesoReps } from './progresion.js';
@@ -17,6 +18,7 @@ export { RANGO_REPS, pesoReps, redondeaPeso, sugerenciaProgresion } from './prog
 export function sesionesDe(state) {
   const porDia = {};
   const exs = state.exercises || {};
+  const nombres = {};
   Object.keys(exs).forEach((id) => {
     (exs[id].history || []).forEach((h) => {
       if (!h || h.seed || !h.date) return;
@@ -31,7 +33,7 @@ export function sesionesDe(state) {
     const ejercicios = Object.keys(porDia[fecha]).map((id) => {
       const h = porDia[fecha][id];
       const ex = exs[id];
-      return { id, nombre: ex.name, cat: ex.cat, sets: h.sets || [], volumen: setsVolume(h.sets), series: (h.sets || []).reduce((a, s) => a + effectiveCount(s), 0) };
+      return { id, nombre: nombres[id] || (nombres[id] = nombreDe(state, id)), cat: ex.cat, sets: h.sets || [], volumen: setsVolume(h.sets), series: (h.sets || []).reduce((a, s) => a + effectiveCount(s), 0) };
     }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     return { fecha, ejercicios, volumen: ejercicios.reduce((a, e) => a + e.volumen, 0), series: ejercicios.reduce((a, e) => a + e.series, 0) };
   });
@@ -263,11 +265,14 @@ export function logros(state, hoy) {
 
 /* ---------- Duplicar día o ejercicio ---------- */
 
-// Copia de un ejercicio: mismas series, objetivo, comentario y músculo; sin historial (empieza de cero)
-export function copiaEjercicio(ex, sufijo) {
-  return { ...JSON.parse(JSON.stringify(ex)), name: ex.name + (sufijo === undefined ? ' (copia)' : sufijo), history: [], marcaAntigua: null };
+// Copia de un ejercicio: mismo nombre, series, objetivo, comentario y músculo; sin historial (empieza de cero) ni lo de hoy
+export function copiaEjercicio(ex) {
+  const c = { ...JSON.parse(JSON.stringify(ex)), history: [], marcaAntigua: null };
+  ['marcasHoy', 'guardadoHoy', 'saltado'].forEach((k) => { delete c[k]; });
+  return c;
 }
 
+// Repetirlo en el mismo día, para hacerlo otra vez de otra forma
 export function duplicarEjercicio(state, dayId, exId) {
   const ex = state.exercises[exId];
   const day = (state.days || []).find((d) => d.id === dayId);
@@ -297,7 +302,7 @@ export function duplicarDia(state, dayId) {
     if (!exercises[id]) return;
     const nid = 'custom_' + uid();
     mapa[id] = nid;
-    exercises[nid] = copiaEjercicio(exercises[id], '');
+    exercises[nid] = copiaEjercicio(exercises[id]);
   });
   const nuevo = {
     ...JSON.parse(JSON.stringify(day)), id: 'day_' + uid(), label: day.label + ' (copia)',

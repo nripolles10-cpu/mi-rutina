@@ -13,8 +13,10 @@
    · los registros que escribe la app llevan auto: true y conf: [series que confirmaste tú]
    ========================================================================= */
 import { addDays, clone, fromYmd, ymd } from './format.js';
+import { nombreDe } from './nombres.js';
 import { firmaSets, marcasDeHoy, pesosDeHoy, tieneReps } from './entreno.js';
-import { diaPrevisto, gimDe, nombreGim } from './gimnasios.js';
+import { diaPrevisto, diaPropuesto, esDelGimnasio, gimDe, gimnasioDe, nombreGim } from './gimnasios.js';
+import { elegirPara } from './gimnasiosCambios.js';
 import { computeScore, serieUno } from './training.js';
 
 export const AUTO_DEFECTO = { activo: true, sinTocar: true, hora: '22:00', aviso: true, desde: null, pausaHasta: null };
@@ -46,15 +48,20 @@ function tieneDatos(ex) {
 // El entreno que toca en una fecha (en el gimnasio de ese día, o el que hayas elegido tú): utils/gimnasios.js
 export const diaDeLaFecha = diaPrevisto;
 
-// ¿Qué día de la rutina estás haciendo? El que tenga más ejercicios tocados hoy; si empatan, el que toca hoy.
+// ¿Qué día de la rutina estás haciendo? El que tenga más ejercicios tocados hoy; si empatan, el que toca hoy (o el propuesto, si has dicho que vas a ese gimnasio o ya has hecho una serie).
 // Para no confundir un retoque suelto con un entreno, un día que no toca hoy necesita al menos dos ejercicios.
+// Si has dicho en qué gimnasio estás, lo que guardaste antes en otro ya no cuenta para esto: solo lo que toques después.
 export function detectarDia(state, k) {
   const toca = diaDeLaFecha(state, k);
+  const propuesto = toca ? null : diaPropuesto(state, k);
+  const elegido = ((state.elegido || {})[k] || {}).gym;
+  const enUno = !!elegido && gimDe(state, { gym: elegido }) === elegido;
   let mejor = null;
   (state.days || []).forEach((d) => {
     const ids = d.ids.filter((id) => state.exercises[id]);
-    const n = ids.filter((id) => tocadoHoy(state.exercises[id], k) || registroDe(state.exercises[id], k)).length;
-    const esHoy = !!toca && toca.id === d.id;
+    const fuera = enUno && gimDe(state, d) !== elegido;
+    const n = ids.filter((id) => tocadoHoy(state.exercises[id], k) || (!fuera && registroDe(state.exercises[id], k))).length;
+    const esHoy = toca ? toca.id === d.id : !!propuesto && propuesto.id === d.id && (enUno || ids.some((id) => marcasDeHoy(state.exercises[id], k).length > 0));
     if (n < (esHoy ? 1 : Math.min(2, ids.length)) || n === 0) return;
     if (!mejor || n > mejor.n || (n === mejor.n && esHoy)) mejor = { id: d.id, n };
   });
@@ -108,7 +115,7 @@ export function sincronizarHoy(state, ahora) {
     if (!tocadoHoy(ex, k) || saltadoHoy(ex, k)) return;
     const n = ponerRegistro(ex, k, ahora);
     if (n === ex) return;
-    if (!esRecord(ex, k) && esRecord(n, k)) records.push(ex.name);
+    if (!esRecord(ex, k) && esRecord(n, k)) records.push(nombreDe(state, id));
     exercises = { ...exercises, [id]: n };
   });
   const hechos = state.entrenosHechos || {};
@@ -149,6 +156,47 @@ export function cambiarEntreno(state, k, dayId, ahora) {
   const exercises = { ...state.exercises };
   ((viejo && viejo.ids) || []).forEach((id) => { if (exercises[id] && !nuevo.ids.includes(id)) exercises[id] = sinLoAutomatico(exercises[id], k); });
   return cerrarDia({ ...state, exercises }, k, dayId, ahora, 'cerrado');
+}
+
+/* Hoy entrenas en otro gimnasio.
+   · Sin nada empezado, o con un entreno en marcha en otro (se deja: los pesos que has puesto se quedan, pero hoy ya no cuenta).
+   · Con el entreno ya hecho no cambia nada: eso se corrige con «Hice otro entreno». */
+export function cambiarGimnasio(state, k, gym) {
+  const e = enOtroGimnasio(state, k, gym);
+  if (e && e.hecho) return state;
+  const exercises = { ...state.exercises };
+  Object.keys(exercises).filter((id) => !esDelGimnasio(state, id, gym)).forEach((id) => {
+    const ex = sinLoAutomatico(exercises[id], k);
+    exercises[id] = ex;
+    if (tocadoHoy(ex, k)) { exercises[id] = { ...ex }; delete exercises[id].marcasHoy; }
+  });
+  const st = { ...state, exercises };
+  if (e && e.day) {
+    st.entrenosHechos = { ...state.entrenosHechos }; delete st.entrenosHechos[k];
+    st.entrenosAuto = { ...state.entrenosAuto }; delete st.entrenosAuto[k];
+  }
+  return elegirPara(st, k, { gym });
+}
+// Lo que ya llevas ese día en un gimnasio que no es este: { day, hecho, ejercicios } o null si no has empezado nada
+export function enOtroGimnasio(state, k, gym) {
+  const day = (state.days || []).find((d) => d.id === (state.entrenosHechos || {})[k]) || null;
+  const ejercicios = Object.keys(state.exercises).filter((id) => !esDelGimnasio(state, id, gym) && marcasDeHoy(state.exercises[id], k).length).length;
+  if (day && gimDe(state, day) !== gym) {
+    return { day, hecho: (state.entrenosAuto || {})[k] !== 'tocado', ejercicios: day.ids.filter((id) => state.exercises[id] && tocadoHoy(state.exercises[id], k)).length };
+  }
+  return !day && ejercicios ? { day: null, hecho: false, ejercicios } : null;
+}
+
+/* ¿Escribir este peso o estas repeticiones es montar la rutina y no entrenar? Con dos o más gimnasios y el candado abierto, sí lo es
+   si el ejercicio nunca lo has hecho o si es de un gimnasio en el que hoy no estás. Así preparar en casa la rutina del otro no se
+   apunta como entreno. Si ya llevas a medias justo ese día (y añades uno sobre la marcha), sí es entrenar. */
+export function estaMontando(state, id, k) {
+  const ex = state.exercises[id];
+  const gym = gimnasioDe(state, k);
+  if (!ex || !gym || !state.meta.editMode) return false;
+  const enMarcha = (state.days || []).find((d) => d.id === (state.entrenosHechos || {})[k]);
+  if (enMarcha && enMarcha.ids.includes(id)) return false;
+  return !(ex.history || []).some((h) => h && !h.seed) || !esDelGimnasio(state, id, gym);
 }
 
 export function haPasadoLaHora(ahora, hora) {

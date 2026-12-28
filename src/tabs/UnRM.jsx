@@ -7,6 +7,7 @@ import { T } from '../data/theme.js';
 import { TABLA_1RM } from '../data/catalog.js';
 import { IMG_PORTADAS } from '../data/imagenes.js';
 import { fmt } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { gimDeEjercicio } from '../utils/gimnasios.js';
 import { maximosDe } from '../utils/panel.js';
 import { calc1RM } from '../utils/training.js';
@@ -59,7 +60,7 @@ function Maximo({ m, abierto, onAbrir, onHistorial }) {
       <button type="button" onClick={onAbrir} aria-expanded={abierto} className="tocable font-body" style={{ background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
         <EjMini id={m.id} size={52} />
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', color: T.text, fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{m.ex.name}</span>
+          <span style={{ display: 'block', color: T.text, fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{nombreDe(state, m.id)}</span>
           {gimDeEjercicio(state, m.id) && <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 1 }}>{gimDeEjercicio(state, m.id)}</span>}
           <span style={{ display: 'block', marginTop: 3 }}><Cambio t={m} /></span>
         </span>
@@ -92,7 +93,7 @@ export function TusMaximos() {
           <>
             <div style={{ color: '#DCE8E4', fontSize: 14.5, fontWeight: 650 }}>Tu máximo más alto</div>
             <div className="num" style={{ color: '#FFFFFF', fontWeight: 780, fontSize: 38, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{fmt(lista[0].mejor, 0)} kg</div>
-            <div style={{ color: '#DCE8E4', fontSize: 14.5, marginTop: 3, lineHeight: 1.35 }}>{lista[0].ex.name}{suben ? '. ' + (suben === 1 ? '1 ejercicio subiendo' : suben + ' ejercicios subiendo') : ''}</div>
+            <div style={{ color: '#DCE8E4', fontSize: 14.5, marginTop: 3, lineHeight: 1.35 }}>{nombreDe(state, lista[0].id)}{suben ? '. ' + (suben === 1 ? '1 ejercicio subiendo' : suben + ' ejercicios subiendo') : ''}</div>
           </>
         ) : <div style={{ color: '#FFFFFF', fontWeight: 750, fontSize: 20, lineHeight: 1.25, maxWidth: 260 }}>Con tu primer entreno, aquí salen tus máximos solos</div>}
       </Banner>

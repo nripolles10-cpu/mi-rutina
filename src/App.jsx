@@ -22,12 +22,13 @@ import { ProgresoTab } from './tabs/ProgresoTab.jsx';
 import { EntrenoTab } from './tabs/EntrenoTab.jsx';
 import { stateFromDefaults } from './utils/defaults.js';
 import { clone, fmt, fmtMS, uid, ymd } from './utils/format.js';
+import { nombreDe } from './utils/nombres.js';
 import { idZonaNueva } from './utils/medidasZonas.js';
 import { aplicarObjetivoPeso, pesoActualDe } from './utils/peso.js';
 import { anadirEjercicio, cambiarEjercicio } from './utils/elegir.js';
-import { avisosDeEntreno, cambiarEntreno, cerrarDia, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
+import { avisosDeEntreno, cambiarEntreno, cambiarGimnasio, cerrarDia, diaDeLaFecha, enOtroGimnasio, estaMontando, marcarVistos, quitarEntreno, revisarEntrenos, saltarEjercicio, autoDe } from './utils/auto.js';
 import { RECORDATORIO_ID_BASE, duplicarDia as duplicarDiaPuro, duplicarEjercicio as duplicarEjercicioPuro, estadoRegistroHoy, firmaSets, marcasDeHoy, proximosRecordatorios, tieneReps, pesosDeHoy, quitarIndice } from './utils/entreno.js';
-import { gimDe, gimnasioDe, hayGimnasios } from './utils/gimnasios.js';
+import { gimDe, gimnasioDe, hayGimnasios, nombreGim } from './utils/gimnasios.js';
 import { copiarDiaA, crearGimnasio as crearGimnasioPuro, elegirPara, quitarGimnasio as quitarGimnasioPuro, renombrarGimnasio as renombrarGimnasioPuro } from './utils/gimnasiosCambios.js';
 import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaAuto.js';
 import { revisarMenu } from './utils/menu.js';
@@ -344,6 +345,26 @@ export function App() {
     commit((prev) => elegirPara(prev, fecha, que));
     if (fecha === ymd(new Date())) setGimVista(null);
   }, [commit]);
+  // Hoy entrenas en este gimnasio: vale igual desde Hoy que tocándolo en Entreno (ahí avisa, porque el cambio no se ve).
+  // Si llevas un entreno a medias en otro, primero pregunta.
+  const entrenarEn = useCallback((gym, avisar) => {
+    const st = stateRef.current, hoyK = ymd(new Date());
+    const nombre = nombreGim(st, gym), e = enOtroGimnasio(st, hoyK, gym);
+    if (!nombre || (e && e.hecho)) return;
+    const cambiar = () => {
+      const nuevo = cambiarGimnasio(stateRef.current, hoyK, gym), dia = diaDeLaFecha(nuevo, hoyK);
+      setGimVista(null);
+      if (!e && !avisar) { commit(() => nuevo); return; }
+      commitDeshacible(() => nuevo, 'Hoy, ' + nombre + (dia ? ': ' + dia.label : '') + ' ✓');
+    };
+    if (!e) { cambiar(); return; }
+    const n = e.ejercicios;
+    askConfirm({
+      title: '¿Hoy entrenas en ' + nombre + '?', danger: false, confirmLabel: 'Sí, cambiar',
+      text: 'Ya has empezado ' + (e.day ? e.day.label + ' en ' + nombreGim(st, gimDe(st, e.day)) : 'en otro gimnasio') + (n ? ' (' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ')' : '') + '. Si cambias, ese entreno deja de contar hoy. Los pesos que has puesto se quedan.',
+      onConfirm: cambiar,
+    });
+  }, [askConfirm, commit, commitDeshacible]);
 
   /* ---------- registro del día, peso, ajustes ---------- */
   // Confirma una serie de hoy (la pone en azul). Solo cuenta si tiene repeticiones.
@@ -368,6 +389,7 @@ export function App() {
       const pesos = pesosDeHoy(ex, hoyK);
       const nuevos = conPeso ? (pesos.includes(idx) ? pesos : pesos.concat([idx])) : pesos.filter((i) => i !== idx);
       const sets = ex.currentSets.map((x, i) => (i === idx ? { ...x, weight: peso } : x));
+      if (estaMontando(prev, id, hoyK)) return { ...prev, exercises: { ...prev.exercises, [id]: { ...ex, currentSets: sets } } };
       return { ...prev, exercises: { ...prev.exercises, [id]: { ...ex, currentSets: sets, marcasHoy: { fecha: hoyK, sets: marcasDeHoy(ex, hoyK), pesos: nuevos } } } };
     });
   }, [commit]);
@@ -382,10 +404,10 @@ export function App() {
     if (!ex) return false;
     const hoyK = ymd(new Date());
     const est = estadoRegistroHoy(ex, hoyK);
-    if (est.yaGuardado) { showToast('Ya tienes guardado el registro de hoy de ' + ex.name + ' ✓'); return false; }
+    if (est.yaGuardado) { showToast('Ya tienes guardado el registro de hoy de ' + nombreDe(prev, id) + ' ✓'); return false; }
     if (!est.listo) {
       const n = est.pendientes.length;
-      showToast('Te falta' + (n === 1 ? '' : 'n') + ' ' + n + (n === 1 ? ' serie' : ' series') + ' por confirmar (en azul) en ' + ex.name, 'warn');
+      showToast('Te falta' + (n === 1 ? '' : 'n') + ' ' + n + (n === 1 ? ' serie' : ' series') + ' por confirmar (en azul) en ' + nombreDe(prev, id), 'warn');
       return false;
     }
     const sets = clone(ex.currentSets);
@@ -402,8 +424,8 @@ export function App() {
     const isDown = prevLatestScore !== null && newScore > 0 && newScore < prevLatestScore;
     const next = { ...prev, exercises: { ...prev.exercises, [id]: { ...ex, history: nuevoHist, guardadoHoy: { fecha: hoyK, firma: firmaSets(ex.currentSets) } } } };
     setState(next); persistNow(next);
-    if (isPR) showToast('¡Nuevo récord en ' + ex.name + '!', 'pr');
-    else if (isDown) showToast('Anotado — ha bajado un poco en ' + ex.name, 'warn');
+    if (isPR) showToast('¡Nuevo récord en ' + nombreDe(prev, id) + '!', 'pr');
+    else if (isDown) showToast('Anotado — ha bajado un poco en ' + nombreDe(prev, id), 'warn');
     else showToast('Progreso guardado ✓');
     return true;
   }, [persistNow, showToast]);
@@ -637,7 +659,7 @@ export function App() {
   }, [commitDeshacible]);
   const duplicarEjercicio = useCallback((dayId, exId) => {
     const r = duplicarEjercicioPuro(stateRef.current, dayId, exId);
-    if (r.ok) commitDeshacible(() => r.state, 'Ejercicio duplicado ✓ (sin historial)');
+    if (r.ok) commitDeshacible(() => r.state, 'Puesto otra vez en este día ✓');
   }, [commitDeshacible]);
 
   // Pasos, sueño y energía de un día (fecha AAAA-MM-DD)
@@ -812,7 +834,7 @@ export function App() {
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
     dentroDia, setDentroDia, gimVisto: gimVista && gimDe(state, { gym: gimVista }) === gimVista ? gimVista : gimnasioDe(state, ymd(new Date())), setGimVista,
-    crearGimnasio, renombrarGimnasio, quitarGimnasio, copiarDiaAqui, elegirEntreno, heEntrenado, hiceOtro, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
+    crearGimnasio, renombrarGimnasio, quitarGimnasio, copiarDiaAqui, elegirEntreno, entrenarEn, heEntrenado, hiceOtro, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [

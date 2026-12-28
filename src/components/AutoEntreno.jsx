@@ -7,6 +7,7 @@ import { objeto } from '../data/imagenes.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { addDays, fmt, fmtDateLong, fromYmd, ymd } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { DIAS_CORTOS, DIAS_LARGOS } from '../utils/cardio.js';
 import { autoDe, deducirSemana, idsDelDia, porRevisar, registroDe } from '../utils/auto.js';
 import { gimDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
@@ -146,10 +147,10 @@ export function PesosSubidos() {
         <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: '1px solid var(--line)', marginTop: 8 }}>
           <EjMini id={x.id} size={46} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 650, fontSize: 15, lineHeight: 1.3 }}>{state.exercises[x.id].name}</div>
+            <div style={{ fontWeight: 650, fontSize: 15, lineHeight: 1.3 }}>{nombreDe(state, x.id)}</div>
             <div className="num" style={{ color: T.muted, fontSize: 14, marginTop: 2 }}>{x.de !== null ? fmt(x.de, 2) + ' kg → ' : ''}<b style={{ color: '#5EE6A5' }}>{fmt(x.a, 2)} kg</b></div>
           </div>
-          <button onClick={() => commit((p) => deshacerSubida(p, x.id))} aria-label={'Dejar ' + state.exercises[x.id].name + ' como estaba'} className="btn btn-ghost" style={{ flexShrink: 0 }}>No, déjalo</button>
+          <button onClick={() => commit((p) => deshacerSubida(p, x.id))} aria-label={'Dejar ' + nombreDe(state, x.id) + ' como estaba'} className="btn btn-ghost" style={{ flexShrink: 0 }}>No, déjalo</button>
         </div>
       ))}
       <button onClick={() => commit(subidasVistas)} className="btn btn-primary" style={{ width: '100%', marginTop: 8 }}>Vale</button>
@@ -166,7 +167,7 @@ export function TocaSubir({ day, titulo }) {
     const exercises = { ...prev.exercises };
     xs.forEach((x) => { exercises[x.id] = { ...exercises[x.id], currentSets: aplicarSugerencia(exercises[x.id], x.s) }; });
     return { ...prev, exercises };
-  }, xs.length === 1 ? xs[0].ex.name + ' a ' + fmt(xs[0].s.peso, 2) + ' kg ✓' : xs.length + ' pesos cambiados ✓');
+  }, xs.length === 1 ? nombreDe(state, xs[0].id) + ' a ' + fmt(xs[0].s.peso, 2) + ' kg ✓' : xs.length + ' pesos cambiados ✓');
   return (
     <Card testid="toca-subir" style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
@@ -180,10 +181,10 @@ export function TocaSubir({ day, titulo }) {
             <span style={{ position: 'absolute', right: -5, bottom: -5, width: 22, height: 22, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: x.s.tipo === 'subir' ? '#5EE6A5' : '#F5B54A', color: '#06201B' }}><Icono n="subir" size={14} grosor={3} style={x.s.tipo === 'subir' ? undefined : { transform: 'rotate(180deg)' }} /></span>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 650, fontSize: 15, lineHeight: 1.3 }}>{x.ex.name}</div>
+            <div style={{ fontWeight: 650, fontSize: 15, lineHeight: 1.3 }}>{nombreDe(state, x.id)}</div>
             <div className="num" style={{ color: T.muted, fontSize: 14, marginTop: 2 }}>{x.ahora !== null ? fmt(x.ahora, 2) + ' kg → ' : ''}<b style={{ color: '#FFFFFF' }}>{fmt(x.s.peso, 2) + ' kg'}</b>{x.s.rango ? ', ' + (x.s.rango.fijo ? x.s.rango.max : x.s.rango.min + '–' + Math.min(x.s.rango.max, x.s.rango.min + 2)) + ' reps' : ''}</div>
           </div>
-          <button onClick={() => poner([x])} aria-label={'Poner ' + fmt(x.s.peso, 2) + ' kg en ' + x.ex.name} className="btn btn-ghost" style={{ flexShrink: 0 }}>Poner</button>
+          <button onClick={() => poner([x])} aria-label={'Poner ' + fmt(x.s.peso, 2) + ' kg en ' + nombreDe(state, x.id)} className="btn btn-ghost" style={{ flexShrink: 0 }}>Poner</button>
         </div>
       ))}
       {!autoDe(state).subir && lista.some((x) => x.s.tipo === 'subir') && (

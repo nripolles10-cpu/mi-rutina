@@ -11,9 +11,7 @@ function copiarDias(state, dias, gym) {
   const de = (id) => {
     if (!mapa[id]) {
       mapa[id] = 'custom_' + uid();
-      const c = copiaEjercicio(exercises[id], '');
-      ['marcasHoy', 'guardadoHoy', 'saltado'].forEach((k) => { delete c[k]; });
-      exercises[mapa[id]] = { ...c, gym };
+      exercises[mapa[id]] = { ...copiaEjercicio(exercises[id]), gym };
     }
     return mapa[id];
   };

@@ -18,7 +18,7 @@ export function EntrenoTab() {
   const elegir = (k) => { commit((prev) => ({ ...prev, meta: { ...prev.meta, entrenoSec: k } })); setDentro(false); };
   return (
     <div className="rutina-scope">
-      <EditLockBar showFill={sec === 'rutina'} />
+      <EditLockBar />
       <Segmentos opciones={SECCIONES_ENTRENO} valor={sec} onChange={elegir} testid="entreno-secciones" />
       {sec === 'rutina' && (dentro ? <RutinaTab onVolver={() => setDentro(false)} /> : <DiasLista onAbrir={() => setDentro(true)} />)}
       {sec === 'cardio' && <CardioTab />}

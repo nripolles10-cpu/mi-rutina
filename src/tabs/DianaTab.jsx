@@ -6,6 +6,7 @@ import { CATS, CAT_IDS, ESTADO_COLOR, ESTADO_LABEL, REGIONES_MAPA, catInfo } fro
 import { T } from '../data/theme.js';
 import { ConsejosDianaCard } from '../components/Herramientas.jsx';
 import { fmt, ymd } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { gimnasioDe, nombreGim } from '../utils/gimnasios.js';
 import { aplicarPropuesta, propuestaDiana, seriesDe, seriesDeLaSemana } from '../utils/panel.js';
 import { activeExerciseIds, muscleProgress } from '../utils/training.js';
@@ -360,7 +361,7 @@ function SeriesSemana({ view, setView, selected, setSelected }) {
           <ElegirDeLaZona selected={selected} onSelect={setSelected} />
           {suyos.map((id) => (
             <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0' }}>
-              <EjMini id={id} size={42} /><span style={{ flex: 1, color: T.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{state.exercises[id].name}</span><span className="num" style={{ color: T.muted, fontSize: 14 }}>{seriesDe(state.exercises[id])} series</span>
+              <EjMini id={id} size={42} /><span style={{ flex: 1, color: T.text, fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{nombreDe(state, id)}</span><span className="num" style={{ color: T.muted, fontSize: 14 }}>{seriesDe(state.exercises[id])} series</span>
             </div>
           ))}
           {!suyos.length && <div style={{ color: T.muted, fontSize: 14 }}>Ningún ejercicio de tu rutina lo trabaja.</div>}

@@ -85,6 +85,23 @@ export function diaPrevisto(state, fecha) {
   return diasDe(state, gimnasioDe(state, fecha)).find((x) => x.semana === sem) || null;
 }
 
+// Hoy no tiene entreno puesto en el gimnasio que has elegido (o su rutina no lleva días de la semana): el siguiente al último que hiciste allí.
+// Es solo una propuesta: mientras no la aceptes o toques algo, no cuenta como «lo que toca» ni se apunta sola.
+export function diaPropuesto(state, fecha) {
+  const gym = gimnasioDe(state, fecha);
+  if (!gym || diaPrevisto(state, fecha)) return null;
+  const dias = diasDe(state, gym);
+  if (dias.some((d) => d.semana) && !elegidoEl(state, fecha)) return null; // allí tienes tus días y hoy descansas
+  const conEjercicios = dias.filter((d) => d.ids.length);
+  const l = conEjercicios.length ? conEjercicios : dias;
+  const hechos = state.entrenosHechos || {};
+  const ultimo = Object.keys(hechos).filter((k) => k < fecha && l.some((d) => d.id === hechos[k])).sort().pop();
+  return l[(l.findIndex((d) => ultimo && d.id === hechos[ultimo]) + 1) % l.length] || null;
+}
+
+// ¿Está este ejercicio en la rutina de ese gimnasio?
+export function esDelGimnasio(state, exId, gym) { return diasDe(state, gym).some((d) => d.ids.includes(exId)); }
+
 /* ---------- Reparar lo guardado ---------- */
 export function normalizarGimnasios(x) {
   if (!Array.isArray(x)) return null;

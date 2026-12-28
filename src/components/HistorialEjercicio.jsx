@@ -4,6 +4,7 @@ import { Ayuda, Card, Chip, Label, MiniBtn, Modal, NumInput, SupRow, useGym } fr
 import { CATS, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { fmt, fmtDateLong, fmtDateShort, ymd } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { describeSet, serieUno } from '../utils/training.js';
 import { historialEjercicio } from '../utils/entreno.js';
 import { aplicarSugerencia, sugerenciaProgresion } from '../utils/progresion.js';
@@ -78,7 +79,7 @@ export function HistorialEjercicioModal({ id, onClose }) {
   const regs = h.registros.filter((r) => !r.seed);
   const puntos = regs.map((r) => ({ label: fmtDateShort(r.date), y: ver === 'rm' ? (r.rm === null ? null : Math.round(r.rm * 10) / 10) : ver === 'vol' ? Math.round(r.volumen) : ((serieUno(r.sets) || {}).weight ?? null) }));
   return (
-    <Modal title={ex.name} onClose={onClose}>
+    <Modal title={nombreDe(state, id)} onClose={onClose}>
       <Card style={{ marginBottom: 12 }}>
         <div className="num" style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
           <EjMini id={id} size={76} />

@@ -88,8 +88,8 @@ describe('historial, sugerencias y duplicar', () => {
     await flush();
     expect(guardado().days.length).toBe(5);
     await click(screen.getAllByText('Aductores')[0]);
-    await click(btn('Duplicar este ejercicio (sin su historial)'));
-    expect(screen.getByText('Aductores (copia)')).toBeTruthy();
+    await click(btn('Repetirlo en este día'));
+    expect(screen.getByText('Aductores (2.ª vez)')).toBeTruthy();
     sinBasura();
   });
 });

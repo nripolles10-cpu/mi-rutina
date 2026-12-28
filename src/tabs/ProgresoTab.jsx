@@ -7,6 +7,7 @@ import { Icono } from '../components/Icono.jsx';
 import { CATS, CAT_IDS } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { fmt, fmtDateLong, fmtDateShort, formatDecimal, groupByMonth, mean, monthLabel, ymd } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { bmiCategory, calcBMI } from '../utils/health.js';
 import { OBJETIVO_PESO_MAX, OBJETIVO_PESO_MIN, caminoPeso, tendenciaPeso, validarObjetivoPeso } from '../utils/peso.js';
 import { CalendarioSec, CuerpoSec, LogrosSec, RachaCard, SECCIONES_PROGRESO } from './ProgresoExtra.jsx';
@@ -329,7 +330,7 @@ export function ObjetivosMusculoCard({ onVer }) {
               <button key={it.id} type="button" onClick={() => onVer(it.id)} className="font-body num tocable" style={{ background: 'none', padding: '7px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
                 <EjMini id={it.id} size={42} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', color: T.text, fontWeight: 600, fontSize: 14.5, lineHeight: 1.25 }}>{it.name}</span>
+                  <span style={{ display: 'block', color: T.text, fontWeight: 600, fontSize: 14.5, lineHeight: 1.25 }}>{nombreDe(state, it.id)}</span>
                   <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 2 }}>{fmt(it.best, 2)} de {fmt(it.objetivo, 2)} kg{conGim(state, it.id)}</span>
                 </span>
                 <span style={{ color: it.falta > 0 ? T.muted : '#5EE6A5', fontWeight: 700, fontSize: 13.5 }}>{it.falta > 0 ? '−' + fmt(it.falta, 2) + ' kg' : 'Hecho'}</span>
@@ -382,7 +383,7 @@ export function ProgresoEjerciciosCard({ onVer }) {
             <button key={x.id} type="button" data-testid={'ejercicio-' + x.id} onClick={() => onVer(x.id)} className="font-body num tocable" style={{ background: 'none', borderTop: i ? '1px solid var(--line)' : 0, padding: '11px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
               <EjMini id={x.id} size={50} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{x.ex.name}</span>
+                <span style={{ display: 'block', color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{nombreDe(state, x.id)}</span>
                 <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 3 }}>
                   {x.serie && typeof x.serie.weight === 'number' ? fmt(x.serie.weight, 2) + ' kg' + (typeof x.serie.reps === 'number' ? ' × ' + x.serie.reps : '') + ' · ' + fmtDateShort(x.dia) : 'Sin registros todavía'}{conGim(state, x.id)}
                 </span>

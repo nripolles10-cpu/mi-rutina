@@ -240,8 +240,8 @@ Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba,
 Con el candado abierto, dentro de un día:
 
 - *Añadir ejercicio a este día* abre el listado completo: 207 ejercicios por músculo, con buscador y filtro para los de los dos lados o los de un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
+- **El mismo ejercicio más de una vez:** los que ya están en ese día salen marcados y se pueden volver a poner las veces que quieras, en el mismo día o en otros. Cada vez lleva sus series, su peso y su historial (por ejemplo, series normales al principio y rest-pause al final) y se distinguen con *2.ª vez*. *Repetirlo en este día*, al final de cada ejercicio, lo pone otra vez con las mismas series para que cambies las que quieras.
 - *Cambiar por otro ejercicio*, al final de cada ejercicio, pone el nuevo en su sitio. El anterior no se borra: si vuelves a elegirlo, vuelve con su historial, sus pesos y sus notas.
-
 - *Tipo: bilateral o unilateral* cambia también la imagen: a una pierna o un brazo, o a los dos lados.
 
 **La foto de cada ejercicio.** La app la pone sola por el nombre, aunque no esté escrito igual que en la lista (*Extensiones cuadriceps maq*, *Laterales*, *Peck deck*…). Si no está segura no pone ninguna y sale **Poner foto**: tócalo y elige entre las 207, con las más parecidas arriba. No hace falta abrir el candado.
@@ -251,8 +251,11 @@ Para cambiar una que ya está, con el candado abierto, al final del ejercicio: *
 
 - **Añadirlo:** Entreno → Rutina, abajo del todo, *¿Vas a otro gimnasio?*. Pones el nombre de los dos y eliges si la rutina nueva empieza vacía o copiada de la que tienes. La tuya se queda como está.
 - **Cada uno lleva lo suyo:** días, ejercicios, pesos e historial. El mismo ejercicio puede tener un peso en cada gimnasio.
-- **Elegir dónde estás:** en Hoy, *¿Dónde entrenas hoy?*. Con *Hacer otro entreno* eliges cualquier día de los dos. Si no eliges, sale el que tiene entreno ese día de la semana y, si los dos lo tienen, el último al que fuiste.
-- **Ver o cambiar una rutina:** en Entreno → Rutina, arriba, tocas el gimnasio. Con el lápiz cambias los nombres, añades otro (hasta cuatro) o quitas uno.
+- **Elegir dónde estás:** toca el gimnasio en Hoy (*¿Dónde entrenas hoy?*) o en Entreno → Rutina, arriba. Da igual en cuál de los dos sitios: Hoy se pone en ese gimnasio con su entreno. Si no eliges, sale el que tiene entreno ese día de la semana y, si lo tienen los dos, el último al que fuiste.
+- **Si allí hoy no hay nada puesto,** Hoy te propone el siguiente al último que hiciste en ese gimnasio. Con *Hacer otro entreno* eliges cualquier otro día.
+- **Si ya habías empezado en otro,** pregunta antes de cambiar. Si el entreno ya estaba hecho, eliges qué hiciste en el otro y se corrige.
+- **Cambiar nombres, añadir otro (hasta cuatro) o quitar uno:** abre el candado y toca el lápiz que sale junto a los gimnasios.
+- **Montar una rutina no es entrenar:** con el candado abierto, los pesos y repeticiones que pongas en ejercicios nuevos o en el gimnasio al que hoy no vas no se apuntan como entreno.
 - El calendario y la racha cuentan los entrenos de todos.
 
 ### El entreno se guarda solo

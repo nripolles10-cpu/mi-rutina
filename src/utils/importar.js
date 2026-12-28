@@ -87,7 +87,7 @@ export function rowsToRutina(rows, prevState, gym) {
   const gimnasios = nombres.length > 1 ? nombres.map((nombre) => ({ id: (mios.find((g) => norm(g.nombre) === norm(nombre)) || { id: 'g_' + uid() }).id, nombre })) : null;
   const days = [];
   const dayByLabel = {};
-  const exByKey = {}; // día|nombre → datos
+  const exByKey = {}; // día|nombre → datos (los del último, si está repetido)
   rows.slice(1).forEach((r, n) => {
     const fila = n + 2;
     const dia = String(get(r, 'dia') || '').trim();
@@ -96,16 +96,19 @@ export function rowsToRutina(rows, prevState, gym) {
     const g = gimnasios ? (gimnasios.find((x) => x.nombre === String(get(r, 'gimnasio') || '').trim()) || gimnasios[0]).id : null;
     const claveDia = g ? g + '|' + dia : dia;
     let d = dayByLabel[claveDia];
-    if (!d) { d = { id: null, label: dia, equipo: '', nota: '', keys: [], ...(g ? { gym: g } : {}) }; dayByLabel[claveDia] = d; days.push(d); }
+    if (!d) { d = { id: null, label: dia, equipo: '', nota: '', exs: [], ...(g ? { gym: g } : {}) }; dayByLabel[claveDia] = d; days.push(d); }
     const eq = String(get(r, 'equipo') || '').trim();
     if (eq && !d.equipo) d.equipo = eq;
     const key = claveDia + '|' + nombre;
+    const nSerie = numero(get(r, 'serie'));
     let ex = exByKey[key];
-    if (!ex) {
+    // Si vuelve a salir una serie que ya tenía, es el mismo ejercicio puesto otra vez ese día
+    const repetido = !!ex && nSerie !== null && ex.sets.some((x) => x.orden === nSerie);
+    if (!ex || repetido) {
       const mus = musculoDe(get(r, 'musculo'), cats);
       if (!mus && get(r, 'musculo')) avisos.push('Fila ' + fila + ': músculo "' + get(r, 'musculo') + '" desconocido, se pone ' + cats[reserva].label + ' (cámbialo en modo edición).');
       ex = { name: nombre, cat: mus || reserva, comentario: '', objetivo: null, sets: [] };
-      exByKey[key] = ex; d.keys.push(key);
+      exByKey[key] = ex; d.exs.push(ex);
     }
     const com = String(get(r, 'comentarios') || '').trim();
     if (com && !ex.comentario) ex.comentario = com;
@@ -130,8 +133,7 @@ export function rowsToRutina(rows, prevState, gym) {
     } else {
       set = { tipo, reps: numero(repsRaw), weight: numero(pesoRaw), nota };
     }
-    const orden = numero(get(r, 'serie'));
-    ex.sets.push({ orden: orden === null ? ex.sets.length + 1 : orden, set });
+    ex.sets.push({ orden: nSerie === null ? ex.sets.length + 1 : nSerie, set });
   });
   if (!days.length) return { ok: false, error: 'No hay ninguna fila con día y ejercicio.' };
 
@@ -151,19 +153,20 @@ export function rowsToRutina(rows, prevState, gym) {
     const prevDays = ((prevState && prevState.days) || []).filter((x) => !g || !mios.length || gimDe(prevState, x) === g);
     const prevDay = prevDays.find((x) => norm(x.label) === norm(d.label));
     d.id = prevDay && !days.some((o) => o !== d && o.id === prevDay.id) ? prevDay.id : 'day_' + uid();
-    d.ids = d.keys.map((key) => {
-      const e = exByKey[key];
+    const enEsteDia = {};
+    d.ids = d.exs.map((e) => {
       const currentSets = e.sets.sort((a, b) => a.orden - b.orden).map((x, i) => normalizeSet(x.set, i));
       const def = { name: e.name, cat: e.cat, comentario: e.comentario, objetivo: e.objetivo, currentSets };
       const candidatos = Object.keys(prevEx).filter((id) => prevEx[id] && norm(prevEx[id].name) === norm(e.name) && !(g && enOtro(id, g)));
-      // Primero el que ya está en este mismo día, luego cualquiera con el mismo nombre
-      candidatos.sort((a, b) => (prevDay && prevDay.ids.indexOf(b) !== -1 ? 1 : 0) - (prevDay && prevDay.ids.indexOf(a) !== -1 ? 1 : 0));
+      // Primero los que ya están en este mismo día (en su orden, por si está repetido), luego cualquiera con el mismo nombre
+      const puesto = (id) => { const i = prevDay ? prevDay.ids.indexOf(id) : -1; return i === -1 ? 1e6 : i; };
+      candidatos.sort((a, b) => puesto(a) - puesto(b));
       let id = candidatos.find((c) => !usados[c]);
       // Mismo ejercicio repetido en otro día con las mismas series: se comparte (como el gemelo de la rutina de serie)
-      const yaUsado = candidatos.find((c) => usados[c] === (g || true) && defsIguales(exercises[c], def));
-      if (yaUsado) return yaUsado;
+      const yaUsado = candidatos.find((c) => !enEsteDia[c] && usados[c] === (g || true) && defsIguales(exercises[c], def));
+      if (yaUsado) { enEsteDia[yaUsado] = true; return yaUsado; }
       if (!id) id = 'imp_' + uid();
-      usados[id] = g || true;
+      usados[id] = g || true; enEsteDia[id] = true;
       exercises[id] = { ...(prevEx[id] ? { altName: prevEx[id].altName || null, marcaAntigua: prevEx[id].marcaAntigua || null, ...(prevEx[id].imagen ? { imagen: prevEx[id].imagen } : {}) } : {}), ...def, ...(g ? { gym: g } : {}) };
       return id;
     });

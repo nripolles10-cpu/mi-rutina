@@ -137,7 +137,7 @@ describe('duplicar día y ejercicio', () => {
     const d = r.state.days.find((x) => x.id === 'piernaA');
     expect(d.ids[d.ids.indexOf('aductores') + 1]).toBe(r.id);
     const copia = r.state.exercises[r.id];
-    expect(copia.name).toBe('Aductores (copia)');
+    expect(copia.name).toBe('Aductores'); // el mismo: la app le pone «2.ª vez»
     expect(copia.history).toEqual([]);
     expect(copia.currentSets).toEqual(st.exercises.aductores.currentSets);
     expect(r.state.exercises.aductores).toBe(st.exercises.aductores);

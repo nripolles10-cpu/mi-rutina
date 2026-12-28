@@ -8,7 +8,7 @@ import { addDays, clone, ymd } from '../src/utils/format.js';
 import { migrateState } from '../src/state/migrate.js';
 import * as G from '../src/utils/gimnasios.js';
 import * as C from '../src/utils/gimnasiosCambios.js';
-import { avisosDeEntreno, cambiarEntreno, cerrarDia, deducirSemana, diaDeLaFecha, revisarEntrenos } from '../src/utils/auto.js';
+import { avisosDeEntreno, cambiarEntreno, cambiarGimnasio, cerrarDia, deducirSemana, diaDeLaFecha, enOtroGimnasio, estaMontando, revisarEntrenos } from '../src/utils/auto.js';
 import { anadirEjercicio } from '../src/utils/elegir.js';
 import { applyImport, buildShareObject, decodeShare, encodeShare, validateShareObj } from '../src/utils/share.js';
 import { buildCsv, buildTxt } from '../src/utils/exportar.js';
@@ -180,6 +180,54 @@ describe('¿dónde entrenas hoy?', () => {
   });
 });
 
+describe('cambiar de gimnasio hoy', () => {
+  const marca = (s, id, que) => { s.exercises[id].marcasHoy = { fecha: HOYK, sets: [], pesos: [], ...que }; };
+  test('en el que has elegido y sin nada puesto hoy, se propone el siguiente al último que hiciste allí; no se apunta solo', () => {
+    const { s, a, b } = dos((n) => { n.days.find((d) => d.id === 'n1').semana = null; });
+    expect(G.diaPropuesto(s, HOYK)).toBe(null); // hoy toca Empuje en Centro
+    const en = C.elegirPara(s, HOYK, { gym: b });
+    expect(diaDeLaFecha(en, HOYK)).toBe(null); expect(G.diaPropuesto(en, HOYK).id).toBe('n1');
+    const ayer = ymd(addDays(HOY, -1)), antes = ymd(addDays(HOY, -3));
+    expect(G.diaPropuesto({ ...en, entrenosHechos: { [antes]: 'n1', [ayer]: 'd1' } }, HOYK).id).toBe('n2');
+    expect(G.diaPropuesto({ ...en, entrenosHechos: { [ayer]: 'n2' } }, HOYK).id).toBe('n1');
+    // Con días puestos, el descanso es descanso mientras no digas que vas
+    const libre = { ...s, days: s.days.map((d) => (d.id === 'd1' ? { ...d, semana: OTRO(2) } : d)) };
+    expect(G.gimnasioDe(libre, HOYK)).toBe(a); expect(G.diaPropuesto(libre, HOYK)).toBe(null);
+    expect(G.diaPropuesto(C.elegirPara(libre, HOYK, { gym: a }), HOYK).id).toBe('d1');
+    expect(G.diaPropuesto(base(), HOYK)).toBe(null);
+    const auto = { ...en, preferencias: { ...en.preferencias, auto: { activo: true, sinTocar: true, hora: '00:00', aviso: true, desde: HOYK, pausaHasta: null } } };
+    expect(revisarEntrenos(auto, new Date()).state.entrenosHechos || {}).toEqual({});
+  });
+  test('con un entreno a medias en el otro: deja de contar hoy, sin perder los pesos ni lo guardado a mano', () => {
+    let { s, b } = dos((n) => {
+      n.preferencias.auto = { activo: true, sinTocar: false, hora: '23:59', aviso: false, desde: HOYK, pausaHasta: null };
+      n.exercises.press.currentSets[0].weight = 65; marca(n, 'press', { sets: [0], pesos: [0] });
+      n.exercises.remo.history = [{ date: new Date().toISOString(), sets: clone(n.exercises.remo.currentSets) }];
+    });
+    s = revisarEntrenos(s, new Date()).state;
+    expect(s.entrenosHechos[HOYK]).toBe('d1'); expect(s.exercises.press.history.length).toBe(1);
+    expect(enOtroGimnasio(s, HOYK, b)).toMatchObject({ day: { id: 'd1' }, hecho: false, ejercicios: 1 });
+    const c = cambiarGimnasio(s, HOYK, b);
+    expect(c.entrenosHechos[HOYK]).toBe(undefined); expect(c.entrenosAuto[HOYK]).toBe(undefined);
+    expect(G.gimnasioDe(c, HOYK)).toBe(b); expect(diaDeLaFecha(c, HOYK).id).toBe('n1');
+    expect(c.exercises.press.history).toEqual([]); expect(c.exercises.press.currentSets[0].weight).toBe(65);
+    expect(c.exercises.remo.history.length).toBe(1); // guardado a mano: no se toca
+    expect(revisarEntrenos(c, new Date()).state.entrenosHechos[HOYK]).toBe(undefined); // no vuelve solo al de antes
+    // Ya hecho: no cambia nada (se corrige con «Hice otro entreno»)
+    const hecho = cerrarDia(s, HOYK, 'd1', new Date(), 'cerrado');
+    expect(cambiarGimnasio(hecho, HOYK, b)).toBe(hecho);
+  });
+  test('montar la rutina con el candado abierto no es entrenar', () => {
+    const { s } = dos((n) => { n.exercises.press.history = [{ date: '2026-01-05T10:00:00.000Z', sets: clone(n.exercises.press.currentSets) }]; n.exercises.press2.history = clone(n.exercises.press.history); });
+    const abierto = { ...s, meta: { ...s.meta, editMode: true } };
+    expect(estaMontando(s, 'hack', HOYK)).toBe(false); // candado cerrado: cuenta
+    expect(estaMontando(abierto, 'hack', HOYK)).toBe(true); // nunca lo has hecho
+    expect(estaMontando(abierto, 'press', HOYK)).toBe(false); // el tuyo, en el gimnasio de hoy
+    expect(estaMontando(abierto, 'press2', HOYK)).toBe(true); // de otro gimnasio
+    expect(estaMontando({ ...abierto, entrenosHechos: { [HOYK]: 'n2' } }, 'hack', HOYK)).toBe(false); // ya estás haciendo ese día
+  });
+});
+
 describe('cada gimnasio, sus pesos', () => {
   test('al añadir un ejercicio que ya tienes en el otro, entra uno nuevo; si era de aquí, vuelve el tuyo', () => {
     const { s, a, b } = dos();
@@ -255,8 +303,7 @@ describe('en pantalla', () => {
     const delNuevo = tarjetas(); expect(delNuevo.length).toBe(2); expect(delNuevo).not.toContain('d1');
     await click(within(sel).getByRole('radio', { name: 'Centro' }));
     expect(tarjetas()).toEqual(['d1', 'd2']);
-    // Mirar un gimnasio en Entreno no cambia dónde estás hoy
-    expect(guardado().elegido).toBe(undefined);
+    expect(guardado().elegido).toBe(undefined); // Centro ya era el de hoy
     await irA('Hoy');
     expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Empuje/);
     await click(within(screen.getByTestId('hoy-gimnasios')).getByRole('radio', { name: 'Norte' })); await esperar();
@@ -269,6 +316,90 @@ describe('en pantalla', () => {
     await click(within(lista).getAllByRole('button', { name: /^Tirón/ })[0]); await esperar();
     expect(guardado().elegido[HOYK].dia).toBe('d2');
     expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Tirón/);
+  });
+  const entreno = () => click(Array.from(document.querySelectorAll('nav button')).find((b) => b.textContent === 'Entreno'));
+  const toca = (testid, nombre) => click(within(screen.getByTestId(testid)).getByRole('radio', { name: nombre }));
+  test('tocar un gimnasio en Entreno cambia Hoy, con tres gimnasios; el lápiz solo con el candado', async () => {
+    const { s } = dos();
+    const r = C.crearGimnasio(s, { nombre: 'Playa' });
+    const p = r.id;
+    r.state.exercises.dom = ex('Dominadas', 10, { gym: p, cat: 'espalda' });
+    r.state.days.push({ id: 'p1', label: 'Espalda', equipo: '', nota: '', ids: ['dom'], semana: null, gym: p }, { id: 'p2', label: 'Hombro', equipo: '', nota: '', ids: ['dom'], semana: null, gym: p });
+    await montar(migrateState(r.state));
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Empuje/);
+    await entreno();
+    expect(screen.queryByRole('button', { name: 'Nombres de los gimnasios' })).toBe(null);
+    expect(screen.queryByTestId('hoy-aqui')).toBe(null);
+    await toca('rutina-gimnasios', 'Norte');
+    expect(screen.getByTestId('dia-n1').textContent).toMatch(/, hoy/);
+    await irA('Hoy');
+    expect(within(screen.getByTestId('hoy-gimnasios')).getByRole('radio', { name: 'Norte' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Hoy tocaTorso/);
+    // El tercero no tiene días de la semana: propone el primero y se puede cambiar
+    await entreno(); await toca('rutina-gimnasios', 'Playa'); await irA('Hoy');
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Te propongoEspalda/);
+    await click(screen.getByTestId('otro-entreno'));
+    await click(within(screen.getByTestId('lista-entrenos')).getByRole('button', { name: /^Hombro/ })); await esperar();
+    expect(guardado().elegido[HOYK]).toEqual({ gym: p, dia: 'p2' });
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Hoy tocaHombro/);
+    // Con el candado abierto: el lápiz, y añadir otro gimnasio abajo del todo
+    await entreno();
+    await click(screen.getByRole('button', { name: 'Desbloquear edición' }));
+    expect(screen.getByRole('button', { name: 'Nombres de los gimnasios' })).toBeTruthy();
+    expect(screen.getByTestId('anadir-gimnasio').textContent).toMatch(/gimnasio más/);
+    expect(document.body.textContent).not.toMatch(/Rellenar objetivos/);
+  });
+  test('con el entreno a medias o ya hecho, en Entreno se mira sin tocar nada y en Hoy se puede cambiar', async () => {
+    const { s, a, b } = dos((n) => { n.preferencias.auto = { activo: true, sinTocar: false, hora: '23:59', aviso: false, desde: HOYK, pausaHasta: null }; n.exercises.press.marcasHoy = { fecha: HOYK, sets: [0], pesos: [0] }; });
+    await montar(revisarEntrenos(s, new Date()).state);
+    await entreno(); await toca('rutina-gimnasios', 'Norte');
+    expect(screen.getByTestId('hoy-en-otro').textContent).toMatch(/Hoy llevas a medias Empuje en Centro/);
+    await esperar(); expect(guardado().entrenosHechos[HOYK]).toBe('d1');
+    await irA('Hoy');
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Empuje/);
+    await toca('hoy-gimnasios', 'Norte');
+    expect(document.body.textContent).toMatch(/Ya has empezado Empuje en Centro \(1 ejercicio\)/);
+    await click(screen.getByRole('button', { name: 'Sí, cambiar' })); await esperar();
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Hoy tocaTorso/);
+    expect(guardado().elegido[HOYK]).toEqual({ gym: b }); expect(guardado().entrenosHechos[HOYK]).toBe(undefined);
+    // Deshacer lo deja como estaba
+    await click(screen.getByRole('button', { name: /Deshacer/ })); await esperar();
+    expect(guardado().entrenosHechos[HOYK]).toBe('d1'); expect(guardado().exercises.press.history.length).toBe(1);
+    // Hecho en Centro, pero fue en Norte
+    cleanup(); await montar(cerrarDia(guardado(), HOYK, 'd1', new Date(), 'cerrado'));
+    expect(G.gimnasioDe(guardado(), HOYK)).toBe(a);
+    await toca('hoy-gimnasios', 'Norte');
+    const lista = screen.getByTestId('lista-entrenos');
+    expect(lista.textContent).toMatch(/Torso/); expect(lista.textContent).not.toMatch(/Empuje/);
+    await click(within(lista).getByRole('button', { name: /^Torso/ })); await esperar();
+    expect(guardado().entrenosHechos[HOYK]).toBe('n1'); expect(guardado().exercises.press.history).toEqual([]);
+  });
+  test('gimnasio nuevo de principio a fin: crear el día, sus ejercicios y pesos, elegirlo en Entreno y empezar en Hoy', async () => {
+    await montar(base((n) => { n.preferencias.auto = { activo: true, sinTocar: false, hora: '23:59', aviso: false, desde: HOYK, pausaHasta: null }; }));
+    await entreno(); await click(screen.getByTestId('anadir-gimnasio'));
+    fireEvent.change(screen.getByLabelText('Nombre del gimnasio de ahora'), { target: { value: 'Centro' } });
+    fireEvent.change(screen.getByLabelText('Nombre del gimnasio nuevo'), { target: { value: 'Norte' } });
+    await click(screen.getByRole('button', { name: 'Crear gimnasio' }));
+    await click(screen.getByText(/Crear un día nuevo/));
+    fireEvent.change(screen.getByPlaceholderText('ej. Brazo y hombro'), { target: { value: 'Pierna' } });
+    await click(screen.getByRole('button', { name: 'Crear día' }));
+    await click(document.querySelector('[role="button"][data-testid^="dia-"]'));
+    for (const n of ['Sentadilla hack', 'Prensa inclinada']) { await click(screen.getByText(/Añadir ejercicio a este día/)); fireEvent.change(screen.getByLabelText('Buscar ejercicio'), { target: { value: n } }); await click(document.querySelector('[data-ejercicio]')); }
+    for (const n of ['Sentadilla hack', 'Prensa inclinada']) await click(screen.getByText(n));
+    Array.from(document.querySelectorAll('input')).filter((i) => i.placeholder === 'kg' || i.getAttribute('aria-label') === 'kg').forEach((i) => { fireEvent.change(i, { target: { value: '80' } }); fireEvent.blur(i); });
+    Array.from(document.querySelectorAll('input')).filter((i) => /rep/i.test(i.placeholder + i.getAttribute('aria-label'))).forEach((i) => { fireEvent.change(i, { target: { value: '10' } }); fireEvent.blur(i); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
+    const g = guardado(), dia = g.days.find((d) => d.label === 'Pierna');
+    expect(dia.ids.every((id) => g.exercises[id].currentSets.some((x) => x.weight === 80))).toBe(true); // los pesos se guardan
+    expect((g.entrenosHechos || {})[HOYK]).toBe(undefined); // y montarla no se apunta como entreno
+    await click(screen.getByTestId('volver-dias'));
+    await click(screen.getByTestId('hoy-aqui')); // recién creado: Hoy seguía en Centro
+    await irA('Hoy');
+    expect(screen.getByTestId('hero-entreno').textContent).toMatch(/Te propongoPierna/);
+    // Al hacer la primera serie ya es el entreno de hoy
+    await click(screen.getByRole('button', { name: 'Empezar' })); await click(screen.getByRole('button', { name: /Serie hecha/ }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 1900)); });
+    expect(guardado().entrenosHechos[HOYK]).toBe(dia.id);
   });
   test('gimnasio sin rutina: Hoy lo dice y lleva a montarla; renombrar y quitar', async () => {
     const r = C.crearGimnasio(base(), { nombreActual: 'Centro', nombre: 'Norte' });

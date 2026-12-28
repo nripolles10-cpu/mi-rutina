@@ -3,7 +3,9 @@ import { Label, Modal, useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
 import { T } from '../data/theme.js';
 import { DIAS_LARGOS } from '../utils/cardio.js';
-import { MAX_GIMNASIOS, diasDe, gimDe, gimnasiosDe, hayGimnasios, nombreGim, nombrePorDefecto, porGimnasio } from '../utils/gimnasios.js';
+import { enOtroGimnasio } from '../utils/auto.js';
+import { ymd } from '../utils/format.js';
+import { MAX_GIMNASIOS, diasDe, gimDe, gimnasioDe, gimnasiosDe, hayGimnasios, nombreGim, nombrePorDefecto, porGimnasio } from '../utils/gimnasios.js';
 
 /* =========================================================================
    DOS GIMNASIOS: elegir en cuál estás, ponerles nombre, añadir otro y copiar días de uno a otro
@@ -104,11 +106,11 @@ function NuevoGimnasio({ onListo }) {
   );
 }
 
-export function GimnasiosModal({ onClose }) {
+export function GimnasiosModal({ onClose, crear }) {
   const { state, renombrarGimnasio, quitarGimnasio, askConfirm } = useGym();
-  const [creando, setCreando] = useState(false);
+  const [creando, setCreando] = useState(!!crear);
   const l = gimnasiosDe(state);
-  if (!l.length || creando) return <Modal title={l.length ? 'Otro gimnasio' : 'Dos gimnasios'} onClose={l.length ? () => setCreando(false) : onClose}><NuevoGimnasio onListo={onClose} /></Modal>;
+  if (!l.length || creando) return <Modal title={l.length ? 'Otro gimnasio' : 'Dos gimnasios'} onClose={l.length && !crear ? () => setCreando(false) : onClose}><NuevoGimnasio onListo={onClose} /></Modal>;
   const quitar = (g) => askConfirm({
     title: '¿Quitar ' + g.nombre + '?',
     text: 'Se quita su rutina (' + cuantos(diasDe(state, g.id).length, 'día', 'días') + '). Los entrenos que ya hiciste allí siguen en tu calendario y en tu racha. ' + (l.length === 2 ? 'Te quedas con un solo gimnasio, como antes.' : 'Los demás no cambian.'),
@@ -137,36 +139,49 @@ export function GimnasiosModal({ onClose }) {
   );
 }
 
-// Entreno → Rutina: qué gimnasio estás viendo, y el lápiz para los nombres
+// Entreno → Rutina: tocar un gimnasio es decir que hoy vas a ese, y Hoy cambia con él.
+// Si hoy ya llevas algo en otro, solo enseña su rutina (y ofrece cambiar). El lápiz sale con el candado abierto.
 export function BarraGimnasios() {
-  const { state, gimVisto, setGimVista } = useGym();
+  const { state, gimVisto, setGimVista, entrenarEn } = useGym();
   const [abierto, setAbierto] = useState(false);
   if (!hayGimnasios(state)) return null;
+  const hoyK = ymd(new Date());
+  const otro = enOtroGimnasio(state, hoyK, gimVisto);
+  const elegir = (g) => { if (enOtroGimnasio(state, hoyK, g) || gimnasioDe(state, hoyK) === g) setGimVista(g); else entrenarEn(g, true); };
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', marginBottom: 14 }}>
-      <SelectorGim valor={gimVisto} onChange={setGimVista} testid="rutina-gimnasios" style={{ flex: 1, minWidth: 0 }} />
-      <button type="button" onClick={() => setAbierto(true)} aria-label="Nombres de los gimnasios" className="font-body" style={{ width: 48, border: 0, borderRadius: 18, background: 'var(--caja)', color: T.cyan, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icono n="editar" size={20} /></button>
-      {abierto && <GimnasiosModal onClose={() => setAbierto(false)} />}
-    </div>
+    <>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', marginBottom: 14 }}>
+        <SelectorGim valor={gimVisto} onChange={elegir} testid="rutina-gimnasios" style={{ flex: 1, minWidth: 0 }} />
+        {state.meta.editMode && <button type="button" onClick={() => setAbierto(true)} aria-label="Nombres de los gimnasios" className="font-body" style={{ width: 48, border: 0, borderRadius: 18, background: 'var(--caja)', color: T.cyan, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icono n="editar" size={20} /></button>}
+        {abierto && <GimnasiosModal onClose={() => setAbierto(false)} />}
+      </div>
+      {gimnasioDe(state, hoyK) !== gimVisto && (
+        <div data-testid="hoy-en-otro" style={{ marginBottom: 14 }}>
+          <div className="font-body" style={{ color: T.muted, fontSize: 14.5, lineHeight: 1.45 }}>{(otro && otro.day ? (otro.hecho ? 'Hoy ya has hecho ' : 'Hoy llevas a medias ') + otro.day.label + ' en ' : 'Hoy vas a ') + nombreGim(state, gimnasioDe(state, hoyK))}</div>
+          {!(otro && otro.hecho) && <button type="button" onClick={() => entrenarEn(gimVisto, true)} data-testid="hoy-aqui" className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8 }}><Icono n="lugar" size={19} />Hoy entreno en {nombreGim(state, gimVisto)}</button>}
+        </div>
+      )}
+    </>
   );
 }
 
-// Con un solo gimnasio: la forma de añadir el segundo
+// Abajo del todo: añadir el segundo gimnasio. Con dos o más, solo con el candado abierto
 export function AnadirGimnasio() {
   const { state } = useGym();
   const [abierto, setAbierto] = useState(false);
-  if (hayGimnasios(state)) return null;
+  const n = gimnasiosDe(state).length;
+  if (n && (!state.meta.editMode || n >= MAX_GIMNASIOS)) return null;
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)} data-testid="anadir-gimnasio" className="tocable card font-body" style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, color: T.text, textAlign: 'left' }}>
         <span style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--ac-rgb),0.17)', color: 'var(--ac-claro)' }}><Icono n="lugar" size={24} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>¿Vas a otro gimnasio?</span>
+          <span style={{ display: 'block', fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{n ? '¿Vas a algún gimnasio más?' : '¿Vas a otro gimnasio?'}</span>
           <span style={{ display: 'block', color: T.muted, fontSize: 14, lineHeight: 1.4, marginTop: 2 }}>Añádelo con su propia rutina y sus pesos.</span>
         </span>
         <Icono n="chevron" size={20} style={{ color: T.muted, flexShrink: 0 }} />
       </button>
-      {abierto && <GimnasiosModal onClose={() => setAbierto(false)} />}
+      {abierto && <GimnasiosModal crear onClose={() => setAbierto(false)} />}
     </>
   );
 }

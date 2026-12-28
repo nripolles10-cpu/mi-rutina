@@ -7,6 +7,7 @@ import { IMG_PORTADAS, portadaDe } from '../data/imagenes.js';
 import { T } from '../data/theme.js';
 import { Native } from '../native/index.js';
 import { fmt, fmtMS, formatDecimal, parseDecimal, ymd } from '../utils/format.js';
+import { nombreDe } from '../utils/nombres.js';
 import { autoDe } from '../utils/auto.js';
 import { calcDiscos, ensureStruct, serieUno, setsVolume } from '../utils/training.js';
 import { DESCANSO_SERIES_DEFECTO, descansoTrasSerie, textoDescanso } from '../utils/descanso.js';
@@ -232,7 +233,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
         {nuevos.length > 0 && (
           <div className="card" data-testid="vivo-records" style={{ marginBottom: 12 }}>
             <div className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#F5B54A', fontWeight: 750, fontSize: 17, marginBottom: 4 }}><Icono n="trofeo" size={21} />{nuevos.length === 1 ? 'Un récord nuevo' : nuevos.length + ' récords nuevos'}</div>
-            {nuevos.map((id) => <div key={id} className="font-body num" style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 10, color: T.text, fontWeight: 600, fontSize: 15 }}><EjMini id={id} size={44} /><span style={{ flex: 1 }}>{state.exercises[id].name}</span><span style={{ color: T.muted }}>{textoSerie(serieUno(state.exercises[id].currentSets))}</span></div>)}
+            {nuevos.map((id) => <div key={id} className="font-body num" style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 10, color: T.text, fontWeight: 600, fontSize: 15 }}><EjMini id={id} size={44} /><span style={{ flex: 1 }}>{nombreDe(state, id)}</span><span style={{ color: T.muted }}>{textoSerie(serieUno(state.exercises[id].currentSets))}</span></div>)}
           </div>
         )}
         <div className="font-body" style={{ color: T.muted, fontSize: 14, textAlign: 'center', margin: '4px 0 14px' }}>Ya cuenta para tu racha y sale en el calendario de Progreso.</div>
@@ -244,7 +245,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
   // Lo que viene después de esta serie: otra del mismo ejercicio o el siguiente ejercicio
   const sigSerie = sets.findIndex((_, i) => i !== nSerie && !marcadas[i]);
   const sigId = lista.find((id, i) => i > idx && !guardados[id]) || lista.find((id) => id !== exId && !guardados[id]) || null;
-  const ahoraTxt = ladoAhora && !primerLadoPendiente ? ladoAhora.texto : 'serie ' + (nSerie + 1) + ' de ' + ex.name + (s.tipo === 'drop' || s.tipo === 'rp' ? '' : ', ' + textoSerie(s));
+  const ahoraTxt = ladoAhora && !primerLadoPendiente ? ladoAhora.texto : 'serie ' + (nSerie + 1) + ' de ' + nombreDe(state, exId) + (s.tipo === 'drop' || s.tipo === 'rp' ? '' : ', ' + textoSerie(s));
   const deDiscos = usaDiscos(ex.name);
 
   return (
@@ -252,7 +253,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
       {/* progreso del día */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
         {lista.map((id, i) => (
-          <button key={id} type="button" onClick={() => irA(i)} aria-label={'Ir a ' + state.exercises[id].name} style={{ flex: 1, height: 40, padding: '17px 0', margin: '-9px 0', border: 0, background: 'none', cursor: 'pointer' }}><span style={{ display: 'block', height: 6, borderRadius: 4, background: guardados[id] ? '#5EE6A5' : i === idx ? 'var(--ac)' : 'rgba(255,255,255,0.18)' }} /></button>
+          <button key={id} type="button" onClick={() => irA(i)} aria-label={'Ir a ' + nombreDe(state, id)} style={{ flex: 1, height: 40, padding: '17px 0', margin: '-9px 0', border: 0, background: 'none', cursor: 'pointer' }}><span style={{ display: 'block', height: 6, borderRadius: 4, background: guardados[id] ? '#5EE6A5' : i === idx ? 'var(--ac)' : 'rgba(255,255,255,0.18)' }} /></button>
         ))}
       </div>
       <div className="font-body num" style={{ display: 'flex', justifyContent: 'space-between', color: T.muted, fontSize: 13.5, marginBottom: 10 }}><span>Ejercicio {idx + 1} de {lista.length}</span><span>{minutos ? minutos + ' min entrenando' : 'Acabas de empezar'}</span></div>
@@ -265,7 +266,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
             <EjMini id={exId} size={54} />
             <div style={{ minWidth: 0 }}>
               <div className="font-body" style={{ color, fontWeight: 700, fontSize: 14 }}>{catInfo(CATS, ex.cat).label}</div>
-              <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 21, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{ex.name}</div>
+              <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 21, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{nombreDe(state, exId)}</div>
             </div>
           </div>
         ) : (
@@ -274,7 +275,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(20,34,32,0) 35%, rgba(20,34,32,0.94))', pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', left: 16, right: 16, bottom: 10, pointerEvents: 'none' }}>
             <div className="font-body" style={{ color, fontWeight: 700, fontSize: 14 }}>{catInfo(CATS, ex.cat).label}</div>
-            <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 27, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, marginTop: 1 }}>{ex.name}</div>
+            <div className="font-display" data-testid="vivo-ejercicio" style={{ color: '#FFFFFF', fontSize: 27, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, marginTop: 1 }}>{nombreDe(state, exId)}</div>
           </div>
         </div>
         )}
@@ -356,7 +357,7 @@ export function EntrenoVivoModal({ dayId, onClose }) {
           <EjMini id={sigId} size={56} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', color: T.muted, fontSize: 13.5 }}>Después</span>
-            <span style={{ display: 'block', color: T.text, fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{state.exercises[sigId].name}</span>
+            <span style={{ display: 'block', color: T.text, fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{nombreDe(state, sigId)}</span>
             <span className="num" style={{ display: 'block', color: T.muted, fontSize: 13.5, marginTop: 1 }}>{state.exercises[sigId].currentSets.length} series, {textoSerie(serieUno(state.exercises[sigId].currentSets))}</span>
           </span>
           <Icono n="chevron" size={19} style={{ color: T.muted }} />

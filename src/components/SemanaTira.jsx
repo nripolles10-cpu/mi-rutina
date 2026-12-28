@@ -8,6 +8,7 @@ import { DIAS_CORTOS } from '../utils/cardio.js';
 import { idsDelDia, registroDe } from '../utils/auto.js';
 import { fmt, fmtDateLong, fromYmd } from '../utils/format.js';
 import { gimnasioDe } from '../utils/gimnasios.js';
+import { nombreDe } from '../utils/nombres.js';
 import { semanaDeEntrenos } from '../utils/panel.js';
 import { indicePrincipal, pesoReps } from '../utils/progresion.js';
 
@@ -46,7 +47,7 @@ export function SemanaTira() {
 }
 
 function DiaDeLaSemana({ x, onClose }) {
-  const { state, heEntrenado, hiceOtro, elegirEntreno, noHeIdo, setActiveDay, setDentroDia, setActiveTab, commit } = useGym();
+  const { state, heEntrenado, hiceOtro, elegirEntreno, entrenarEn, noHeIdo, setActiveDay, setDentroDia, setActiveTab, commit } = useGym();
   const [eligiendo, setEligiendo] = useState(false);
   const { day, estado, fecha } = x;
   const futuro = !x.esHoy && !x.pasado;
@@ -70,7 +71,7 @@ function DiaDeLaSemana({ x, onClose }) {
             {day && estado !== 'libre' && <NombreGim dia={day} style={{ color: T.muted, marginTop: 4 }} />}
           </span>
         </div>
-        {!hecho && !x.pasado && !eligiendo && <SelectorGim valor={gimnasioDe(state, fecha)} onChange={(g) => elegirEntreno(fecha, { gym: g })} testid="dia-gimnasios" style={{ marginBottom: 14 }} />}
+        {!hecho && !x.pasado && !eligiendo && <SelectorGim valor={gimnasioDe(state, fecha)} onChange={(g) => (x.esHoy ? entrenarEn(g) : elegirEntreno(fecha, { gym: g }))} testid="dia-gimnasios" style={{ marginBottom: 14 }} />}
         {day && estado !== 'libre' && !eligiendo && (
           <div className="card" style={{ padding: '4px 14px', marginBottom: 14 }}>
             {ids.map((id, i) => {
@@ -81,7 +82,7 @@ function DiaDeLaSemana({ x, onClose }) {
               return (
                 <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: i ? '1px solid var(--line)' : 0, opacity: hecho && !reg ? 0.5 : 1 }}>
                   <EjMini id={id} size={44} />
-                  <span style={{ flex: 1, minWidth: 0, color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{ex.name}</span>
+                  <span style={{ flex: 1, minWidth: 0, color: T.text, fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>{nombreDe(state, id)}</span>
                   <span className="num" style={{ color: T.muted, fontSize: 14, whiteSpace: 'nowrap' }}>{hecho && !reg ? 'sin guardar' : (s.peso !== null ? fmt(s.peso, 2) + ' kg' : '') + (s.reps !== null ? ' × ' + s.reps : '')}</span>
                 </div>
               );

@@ -4,6 +4,7 @@
    ========================================================================= */
 import { catIdsDe, catsDe } from '../data/catalog.js';
 import { addDays, fromYmd, mondayOf, ymd } from './format.js';
+import { nombreDe } from './nombres.js';
 import { diaDeLaFecha, idsDelDia } from './auto.js';
 import { diasDe, gimnasioDe } from './gimnasios.js';
 import { historialEjercicio, sesionesDe } from './entreno.js';
@@ -159,7 +160,7 @@ export function pesosDelDia(state, day) {
   if (!day) return [];
   return idsDelDia(day, state.exercises).map((id) => {
     const ex = state.exercises[id];
-    return { id, nombre: ex.name, kg: pesoReps(ex.currentSets[indicePrincipal(ex.currentSets)]).peso };
+    return { id, nombre: nombreDe(state, id), kg: pesoReps(ex.currentSets[indicePrincipal(ex.currentSets)]).peso };
   }).filter((x) => typeof x.kg === 'number' && x.kg > 0);
 }
 

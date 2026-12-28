@@ -9,11 +9,12 @@ import { LupaFoto } from './Foto.jsx';
 
 /* =========================================================================
    ELEGIR EJERCICIO: listado completo por músculo, con buscador y con variantes a uno o a los dos lados.
-   Los que ya están en ese día no salen. onElegir recibe { id, nombre, cat, uni }; los creados a mano van sin id.
+   Los que ya están en ese día salen marcados y se pueden repetir (cada vez lleva sus series, su peso y su historial).
+   menos: el que se está cambiando por otro, que no sale. onElegir recibe { id, nombre, cat, uni }; los creados a mano van sin id.
    ========================================================================= */
 const LADOS = [['todos', 'Todos'], ['dos', 'Los dos lados'], ['uno', 'Un brazo o una pierna']];
 
-export function ElegirEjercicio({ titulo, boton, dayId, catInicial, onElegir, onClose }) {
+export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onElegir, onClose }) {
   const { state } = useGym();
   const [texto, setTexto] = useState('');
   const [musculo, setMusculo] = useState(catInicial || 'todos');
@@ -21,14 +22,17 @@ export function ElegirEjercicio({ titulo, boton, dayId, catInicial, onElegir, on
   const [aMano, setAMano] = useState(false);
 
   const day = state.days.find((d) => d.id === dayId);
+  const deCatalogo = (id) => (ejercicioDe((state.exercises[id] || {}).name) || {}).id;
+  const veces = {}; // los que ya tienes en este día: { idDelCatálogo: cuántas veces }
+  ((day && day.ids) || []).forEach((id) => { const c = deCatalogo(id); if (c) veces[c] = (veces[c] || 0) + 1; });
   const grupos = useMemo(() => {
-    const puestos = ((day && day.ids) || []).map((id) => ejercicioDe((state.exercises[id] || {}).name)).filter(Boolean).map((e) => e.id);
-    const lista = buscarEjercicios(texto).filter((e) => !puestos.includes(e.id) && (lado === 'todos' || e.uni === (lado === 'uno')));
+    const fuera = menos ? deCatalogo(menos) : null;
+    const lista = buscarEjercicios(texto).filter((e) => e.id !== fuera && (lado === 'todos' || e.uni === (lado === 'uno')));
     const por = {};
     // Si escribes, se busca en todos los músculos. Los de un músculo que borraste de tu lista van a "Otros".
     lista.forEach((e) => { const c = CATS[e.cat] ? e.cat : 'otros'; if (texto.trim() || musculo === 'todos' || musculo === c) (por[c] = por[c] || []).push(e); });
     return CAT_IDS.concat(['otros']).filter((c) => por[c]).map((c) => [c, por[c]]);
-  }, [day, state.exercises, texto, musculo, lado]);
+  }, [menos, state.exercises, texto, musculo, lado]);
 
   if (aMano) {
     return (
@@ -68,6 +72,7 @@ export function ElegirEjercicio({ titulo, boton, dayId, catInicial, onElegir, on
                     <span style={{ padding: '10px 12px 12px', lineHeight: 1.25 }}>
                       <b style={{ fontWeight: 650, fontSize: 15 }}>{e.nombre}</b>
                       {e.uni && <span style={{ display: 'block', color: T.muted, fontSize: 13, marginTop: 3 }}>Un lado cada vez</span>}
+                      {veces[e.id] > 0 && <span data-testid="ya-en-el-dia" style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--ac-claro)', fontSize: 13, fontWeight: 650, marginTop: 4 }}><Icono n="check" size={14} grosor={2.6} />{veces[e.id] > 1 ? 'Puesto ' + veces[e.id] + ' veces' : 'Ya puesto'}</span>}
                     </span>
                   </button>
                 ))}
