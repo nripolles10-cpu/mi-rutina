@@ -244,6 +244,9 @@ Con el candado abierto, dentro de un día:
 
 - *Tipo: bilateral o unilateral* cambia también la imagen: a una pierna o un brazo, o a los dos lados.
 
+**La foto de cada ejercicio.** La app la pone sola por el nombre, aunque no esté escrito igual que en la lista (*Extensiones cuadriceps maq*, *Laterales*, *Peck deck*…). Si no está segura no pone ninguna y sale **Poner foto**: tócalo y elige entre las 207, con las más parecidas arriba. No hace falta abrir el candado.
+Para cambiar una que ya está, con el candado abierto, al final del ejercicio: *Foto del ejercicio* → *Cámara*, *Galería* o *Fotos de la app*. Solo cambia la foto. Si elegiste una de la app teniendo una tuya, la tuya no se borra: *Volver a mi foto*.
+
 ### Si vas a dos gimnasios
 
 - **Añadirlo:** Entreno → Rutina, abajo del todo, *¿Vas a otro gimnasio?*. Pones el nombre de los dos y eliges si la rutina nueva empieza vacía o copiada de la que tienes. La tuya se queda como está.

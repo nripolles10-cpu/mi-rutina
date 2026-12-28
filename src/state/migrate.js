@@ -35,6 +35,7 @@ export function normalizeExercise(ex, cats) {
     currentSets: sets.length ? sets : [normalizeSet({}, 0)],
     history: Array.isArray(ex.history) ? ex.history : [],
   };
+  if (typeof out.imagen !== 'string' || !out.imagen) delete out.imagen; // foto de la app elegida a mano (id del catálogo)
   delete out.sets; delete out.tags; delete out.photo; delete out.rotacionCon;
   return out;
 }

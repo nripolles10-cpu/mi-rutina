@@ -209,6 +209,10 @@ export function App() {
   const updateExercise = useCallback((id, patch, key) => {
     commit((prev) => (prev.exercises[id] ? { ...prev, exercises: { ...prev.exercises, [id]: { ...prev.exercises[id], ...patch } } } : prev), { key });
   }, [commit]);
+  // Foto de la app elegida a mano para un ejercicio (id del catálogo). null: la suya o la que le toca por su nombre
+  const ponerImagen = useCallback((id, imagen) => {
+    commitDeshacible((prev) => (prev.exercises[id] ? { ...prev, exercises: { ...prev.exercises, [id]: { ...prev.exercises[id], imagen } } } : prev), 'Foto cambiada ✓');
+  }, [commitDeshacible]);
   const updateCardio = useCallback((id, patch, key) => {
     commit((prev) => ({ ...prev, cardio: prev.cardio.map((c) => (c.id === id ? { ...c, ...patch } : c)) }), { key });
   }, [commit]);
@@ -799,7 +803,7 @@ export function App() {
   aplicarTema(state.preferencias && state.preferencias.tema, state.preferencias && state.preferencias.letra);
 
   const ctx = {
-    state, commit, fotos, setFoto, delFoto, showToast, askConfirm,
+    state, commit, fotos, setFoto, delFoto, ponerImagen, showToast, askConfirm,
     updateExercise, updateCardio, addCardio, removeCardio,
     setActiveDay, setActiveTab, toggleEditMode, updateDay, addDay, removeDay, moveDay,
     anadirDeCatalogo, cambiarPorOtro, removeFromDay, moveExercise, addSerie, removeSerieAt,

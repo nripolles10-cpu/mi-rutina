@@ -14,7 +14,9 @@ import { AnadirGimnasio, BarraGimnasios, CopiarDeOtro, NombreGim } from '../comp
 import { EjMini } from '../components/EjMini.jsx';
 import { Icono } from '../components/Icono.jsx';
 import { IMG_PORTADAS, imagenesMaterial, portadaDe } from '../data/imagenes.js';
-import { imagenEjercicio } from '../data/ejercicios.js';
+import { idSegunLado } from '../data/ejercicios.js';
+import { fotoDeEjercicio } from '../components/EjMini.jsx';
+import { ElegirFoto } from '../components/ElegirFoto.jsx';
 import { Foto } from '../components/Foto.jsx';
 import { ElegirEjercicio } from '../components/ElegirEjercicio.jsx';
 import { autoDe, diaDeLaFecha, registroDe, saltadoHoy, tocadoHoy } from '../utils/auto.js';
@@ -415,6 +417,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
   const [verHistorial, setVerHistorial] = useState(false);
   const [mas, setMas] = useState(false);
   const [fotoOcupada, setFotoOcupada] = useState(false);
+  const [eligiendoFoto, setEligiendoFoto] = useState(false);
   const ex = state.exercises[id];
   if (!ex) return null;
 
@@ -458,8 +461,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
     const b = computeScore(serieUno(prevLast.sets));
     if (a > 0 && b > 0) trend = a > b ? 'up' : a < b ? 'down' : 'same';
   }
-  const foto = fotos && fotos[id] ? Native.photoSrc(fotos[id]) : null;
-  const imagen = foto || imagenEjercicio(id, ex);
+  const { src: imagen, propia } = fotoDeEjercicio(id, ex, fotos);
   const mc = catInfo(CATS, ex.cat).color; // cada músculo tiene su color; todos los ejercicios del mismo músculo comparten color
   const etq = { fontSize: 13, fontWeight: 650, padding: '4px 9px', borderRadius: 9, background: 'var(--caja2)', color: T.muted, lineHeight: 1.3 };
   const etqI = { ...etq, display: 'inline-flex', alignItems: 'center', gap: 5 };
@@ -487,7 +489,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
     setFotoOcupada(true);
     try {
       const url = await Native.pickPhoto(origen);
-      if (url) await setFoto(id, url);
+      if (url && await setFoto(id, url) && ex.imagen) updateExercise(id, { imagen: null }); // manda la última que pones
     } catch (e) {
       showToast('No se pudo abrir la ' + (origen === 'camara' ? 'cámara' : 'galería') + '. Revisa los permisos de la app.', 'warn');
     } finally { setFotoOcupada(false); }
@@ -509,7 +511,9 @@ export function ExerciseCard({ id, dayId, embedded }) {
     });
   };
 
-  const cambiarLado = (lado) => updateExercise(id, { lado });
+  // Si elegiste tú la foto y existe la misma con el otro lado, cambia con él
+  const cambiarLado = (lado) => updateExercise(id, { lado, ...(ex.imagen ? { imagen: idSegunLado(ex.imagen, lado) } : {}) });
+  const abrirFotos = (e) => { e.stopPropagation(); setEligiendoFoto(true); };
 
   return (
     <div className={embedded ? '' : 'card'} style={embedded ? { borderTop: '1px solid var(--line)' } : { marginBottom: 12, padding: 0, overflow: 'hidden' }}>
@@ -521,8 +525,9 @@ export function ExerciseCard({ id, dayId, embedded }) {
           </div>
         )}
         {imagen
-          ? <Foto src={imagen} titulo={ex.name} brillo={foto ? undefined : 1.35} style={{ width: 76, height: 88, borderRadius: 18, flexShrink: 0 }} />
-          : <span style={{ width: 50, height: 50, borderRadius: 16, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: mc + '26', color: mc }}><Icono n="pesa" size={24} /></span>}
+          ? <Foto src={imagen} titulo={ex.name} brillo={propia ? undefined : 1.35} style={{ width: 76, height: 88, borderRadius: 18, flexShrink: 0 }} />
+          : <span role="button" tabIndex={0} aria-label={'Poner foto a ' + ex.name} onClick={abrirFotos} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFotos(e); } }}
+              className="font-body" style={{ width: 76, height: 88, boxSizing: 'border-box', borderRadius: 18, flexShrink: 0, display: 'inline-flex', flexDirection: 'column', gap: 5, alignItems: 'center', justifyContent: 'center', textAlign: 'center', background: mc + '1f', color: mc, fontSize: 12.5, fontWeight: 700, lineHeight: 1.15, cursor: 'pointer' }}><Icono n="camara" size={24} />Poner foto</span>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="font-body" style={{ color: T.text, fontWeight: 700, fontSize: 16.5, lineHeight: 1.25, letterSpacing: '-0.01em' }}>
             {ex.name}{(trend === 'up' || trend === 'down' || ex.comentario) && '\u00A0'}
@@ -550,6 +555,7 @@ export function ExerciseCard({ id, dayId, embedded }) {
         <span style={{ color: T.muted, flexShrink: 0, display: 'inline-flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><Icono n="abajo" size={20} /></span>
       </div>
 
+      {eligiendoFoto && <ElegirFoto id={id} onClose={() => setEligiendoFoto(false)} />}
       {open && (
         <div style={{ padding: '0 14px 16px 14px', borderTop: '1px solid var(--line)' }}>
           {editMode && (
@@ -701,7 +707,8 @@ export function ExerciseCard({ id, dayId, embedded }) {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button disabled={fotoOcupada} onClick={() => onPickPhoto('camara')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}><Icono n="camara" size={17} />Cámara</button>
                 <button disabled={fotoOcupada} onClick={() => onPickPhoto('galeria')} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>Galería</button>
-                {foto && <button disabled={fotoOcupada} onClick={() => delFoto(id)} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>Quitar foto</button>}
+                <button disabled={fotoOcupada} onClick={() => setEligiendoFoto(true)} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}><Icono n="pesa" size={17} />Fotos de la app</button>
+                {propia && <button disabled={fotoOcupada} onClick={() => delFoto(id)} className="font-body btn btn-ghost" style={{ padding: '8px 12px', fontSize: 13 }}>Quitar foto</button>}
               </div>
             </div>
           )}

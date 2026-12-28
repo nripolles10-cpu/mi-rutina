@@ -164,7 +164,7 @@ export function rowsToRutina(rows, prevState, gym) {
       if (yaUsado) return yaUsado;
       if (!id) id = 'imp_' + uid();
       usados[id] = g || true;
-      exercises[id] = { ...(prevEx[id] ? { altName: prevEx[id].altName || null, marcaAntigua: prevEx[id].marcaAntigua || null } : {}), ...def, ...(g ? { gym: g } : {}) };
+      exercises[id] = { ...(prevEx[id] ? { altName: prevEx[id].altName || null, marcaAntigua: prevEx[id].marcaAntigua || null, ...(prevEx[id].imagen ? { imagen: prevEx[id].imagen } : {}) } : {}), ...def, ...(g ? { gym: g } : {}) };
       return id;
     });
   });

@@ -3,13 +3,17 @@ import { useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
 import { CATS, catInfo } from '../data/catalog.js';
 import { imagenEjercicio } from '../data/ejercicios.js';
+import { IMG_EJERCICIOS } from '../data/imagenes.js';
 import { Native } from '../native/index.js';
 
-// La foto de un ejercicio: la tuya si la has puesto, si no la de la app
+// La foto de un ejercicio: la que elegiste de la app, si no la tuya y, si no, la que le toca por su nombre
+export function fotoDeEjercicio(id, ex, fotos) {
+  if (fotos && fotos[id] && !(ex && ex.imagen && IMG_EJERCICIOS[ex.imagen])) return { src: Native.photoSrc(fotos[id]), propia: true };
+  return { src: imagenEjercicio(id, ex), propia: false };
+}
 export function useImagenEjercicio(id) {
   const { state, fotos } = useGym();
-  if (fotos && fotos[id]) return { src: Native.photoSrc(fotos[id]), propia: true };
-  return { src: imagenEjercicio(id, state.exercises[id]), propia: false };
+  return fotoDeEjercicio(id, state.exercises[id], fotos);
 }
 
 // Miniatura de un ejercicio. No se amplía: va dentro de filas que ya se tocan

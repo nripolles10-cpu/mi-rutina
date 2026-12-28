@@ -1,5 +1,6 @@
 import { stripAcc } from '../utils/format.js';
 import { IMG_EJERCICIOS } from './imagenes.js';
+import { crearParecidos } from './parecidos.js';
 
 /* =========================================================================
    CATÁLOGO DE EJERCICIOS
@@ -238,6 +239,46 @@ const FILAS = [
   ['saltoCajon', 'Salto al cajón', 'cuadriceps', ['Box jump']],
 ];
 
+// Otros nombres con los que se conocen en el gimnasio. Solo ayudan a reconocer la imagen
+const OTROS_NOMBRES = {
+  extCuadricepsBi: ['Extensión de pierna', 'Extensión de cuádriceps en máquina', 'Cuádriceps en máquina', 'Leg extension', 'Silla de cuádriceps', 'Máquina de extensión'],
+  prensaInclinada: ['Prensa 45', 'Leg press', 'Prensa de cuádriceps', 'Prensa inclinada de pierna'], prensaHoriz: ['Prensa sentado', 'Prensa en máquina'],
+  hack: ['Hack en máquina', 'Sentadilla hack en máquina', 'Sentadilla en hack', 'Jaca', 'Sentadilla jaca', 'Hacka', 'Máquina hack'], beltSquat: ['Belt squat en máquina', 'Belt', 'Sentadilla belt', 'Sentadilla con cinturón en máquina'],
+  sentadilla: ['Squat', 'Sentadilla trasera', 'Back squat'], sentadillaFrontal: ['Front squat'], sentadillaMulti: ['Sentadilla guiada'], goblet: ['Goblet squat', 'Sentadilla goblet con mancuerna'],
+  bulgara: ['Búlgara', 'Búlgara con mancuernas', 'Sentadilla búlgara con mancuernas', 'Bulgarian split squat'], zancadas: ['Lunge', 'Estocadas', 'Desplantes', 'Zancadas con mancuernas', 'Walking lunge'],
+  cajon: ['Subida al banco', 'Subidas al cajón con mancuernas'], pendulo: ['Péndulo'], vsquat: ['V squat'],
+  femoralTumbado: ['Femoral tumbado en máquina', 'Curl femoral en máquina', 'Curl femoral tumbado en máquina', 'Femoral', 'Curl femoral', 'Femoral en máquina', 'Leg curl', 'Curl de pierna tumbado', 'Lying leg curl'], femoralSentadoA: ['Femoral sentado en máquina', 'Curl femoral sentado en máquina', 'Seated leg curl', 'Curl de pierna sentado'],
+  rumano: ['RDL', 'Peso muerto rumano con barra', 'Peso muerto piernas rígidas'], rumanoManc: ['Peso muerto con mancuernas', 'Rumano con mancuernas'], pesoMuerto: ['Deadlift', 'Peso muerto con barra'],
+  buenosDias: ['Good morning'], nordico: ['Nordic curl', 'Femoral nórdico'], gluteHam: ['GHR'], lumbarBanco: ['Lumbares', 'Lumbar', 'Hiperextensión de espalda', 'Back extension'],
+  hipThrustMaq: ['Glúteo en máquina'], puente: ['Puente de glúteo con barra', 'Glute bridge'], patadaGluteo: ['Glúteo en polea', 'Kickback de glúteo', 'Patada trasera en polea'], patadaGluteoMaq: ['Kickback en máquina'],
+  abduccion: ['Abductor', 'Abductores en máquina', 'Máquina de abductores', 'Abducción', 'Abducción en máquina'], aductores: ['Aductor', 'Aductores en máquina', 'Máquina de aductores', 'Aducción', 'Aducción en máquina'],
+  gemelo: ['Gemelo', 'Elevación de talones', 'Elevación de gemelos', 'Gemelo de pie en máquina', 'Calf raise'], gemeloSentado: ['Sóleo', 'Sóleo sentado', 'Gemelo sentado en máquina', 'Elevación de talones sentado'],
+  pressMaq: ['Press hammer', 'Chest press', 'Press banca en máquina', 'Press plano en máquina', 'Press convergente', 'Press de pecho convergente', 'Máquina de pecho'], pressIncMaq: ['Press superior en máquina', 'Press inclinado convergente', 'Pecho superior en máquina'],
+  pressBanca: ['Banca', 'Banca plana', 'Press plano', 'Bench press'], pressBancaManc: ['Press con mancuernas', 'Banca con mancuernas', 'Press plano mancuernas'], pressIncBarra: ['Press banca inclinado', 'Banca inclinada', 'Press banca inclinado con barra'],
+  pressIncManc: ['Press inclinado', 'Press superior con mancuernas', 'Press banca inclinado con mancuernas'], declinadoBarra: ['Press declinado', 'Banca declinada'], bancaMulti: ['Banca en Multipower', 'Press de pecho en Multipower', 'Press plano en Multipower'],
+  aperturasMaq: ['Aperturas', 'Contractora', 'Mariposa', 'Butterfly', 'Aperturas de pecho en máquina', 'Contractora en máquina'], aperturasManc: ['Aperturas planas con mancuernas', 'Aperturas en banco'],
+  crucesAlta: ['Cruces desde arriba', 'Cruce de poleas desde arriba', 'Cruces', 'Cruces en polea', 'Cruce en polea', 'Crossover', 'Aperturas en polea', 'Polea alta de pecho'], crucesMedia: ['Aperturas en polea media'], crucesBaja: ['Cruces desde abajo', 'Cruce de poleas desde abajo', 'Aperturas en polea baja', 'Cruces ascendentes'],
+  fondosPecho: ['Dips', 'Fondos de pecho', 'Fondos lastrados', 'Paralelas'], flexiones: ['Push up', 'Lagartijas', 'Flexiones de pecho'],
+  dominadas: ['Pull up', 'Dominadas pronas', 'Dominadas lastradas'], dominadasAsist: ['Dominadas en máquina', 'Dominadas con goma', 'Dominadas asistidas en máquina'],
+  jalonAncho: ['Jalón', 'Jalón ancho', 'Polea al pecho', 'Lat pulldown', 'Jalón al pecho ancho', 'Jalón en polea', 'Jalón en polea alta', 'Jalón dorsal'], jalonNeutro: ['Jalón neutro', 'Jalón al pecho neutro', 'Jalón estrecho', 'Jalón al pecho estrecho', 'Jalón con triángulo'],
+  jalonSup: ['Jalón supinado', 'Jalón al pecho supino'], pullover: ['Pullover', 'Pullover en polea alta', 'Pullover con cuerda', 'Jalón con brazos rectos', 'Pulldown brazos rectos'], pulloverManc: ['Pullover en banco'],
+  remoT: ['Remo T con apoyo', 'Remo T con pecho apoyado', 'Remo en punta', 'Remo con barra T', 'Remo con pecho apoyado', 'Remo con apoyo en pecho'], remoGironda: ['Gironda'], remoPoleaBaja: ['Remo bajo', 'Remo sentado', 'Remo en polea', 'Remo gironda a dos brazos'], remoMaquina: ['Remo hammer', 'Remo convergente', 'Remo alto en máquina', 'Remo sentado en máquina'],
+  remoManc: ['Remo con mancuerna a un brazo', 'Remo serrucho', 'Remo a un brazo'], remoBarra: ['Remo inclinado con barra', 'Barbell row'],
+  pressMilitar: ['Press militar de pie', 'Press de hombro con barra', 'Overhead press'], pressHombroManc: ['Press de hombro', 'Shoulder press', 'Press de hombro sentado con mancuernas'], hombroMulti: ['Press trasnuca en Multipower'],
+  elevLat: ['Laterales', 'Vuelos laterales', 'Lateral raise', 'Laterales con mancuernas', 'Hombro lateral'], elevLatPolea: ['Laterales en polea', 'Hombro lateral en polea'], elevLatMaq: ['Laterales en máquina', 'Hombro lateral en máquina'], elevFrontal: ['Frontales', 'Elevaciones frontales con mancuernas'],
+  aperturasAtras: ['Pec deck inverso', 'Hombro posterior en máquina', 'Deltoides posterior en máquina', 'Posterior en máquina', 'Contractora inversa de pecho', 'Aperturas inversas', 'Aperturas inversas en máquina', 'Hombro posterior', 'Deltoides posterior', 'Reverse fly'], cruceInverso: ['Hombro posterior en polea', 'Deltoides posterior en polea', 'Posterior en polea', 'Aperturas inversas en polea'], pajaros: ['Hombro posterior con mancuernas', 'Deltoides posterior con mancuernas'],
+  encogManc: ['Encogimientos', 'Encogimientos de hombros', 'Shrugs', 'Encogimientos de trapecio', 'Trapecio con mancuernas'], menton: ['Remo al cuello', 'Upright row'],
+  curlBarra: ['Curl', 'Curl de bíceps', 'Bíceps con barra'], curlManc: ['Curl alterno', 'Bíceps con mancuernas', 'Curl alterno de bíceps'], curlZ: ['Barra Z', 'Curl Z', 'Curl de bíceps con barra Z', 'Bíceps con barra Z'], curlPolea: ['Bíceps en polea', 'Curl de bíceps en polea baja', 'Curl en polea con cuerda'], curlMaq: ['Bíceps en máquina'],
+  curlMartillo: ['Martillo', 'Curl martillo con mancuernas'], curlPredicador: ['Predicador', 'Predicador en máquina'], predicadorZ: ['Predicador con barra Z', 'Curl predicador con barra'], predicadorUni: ['Curl predicador con mancuerna'], curlArana: ['Spider curl'], curlBayesian: ['Bayesian', 'Bayesian en polea', 'Curl bayesiano', 'Bayesiano'], curlConcentrado: ['Concentrado'],
+  extTricepsPolea: ['Extensión de tríceps en polea alta', 'Extensión de tríceps con barra', 'Extensión de tríceps', 'Pushdown', 'Tríceps en polea alta', 'Tríceps con barra', 'Tríceps en polea con barra', 'Jalón de tríceps'], tricepsCuerda: ['Tríceps en polea con cuerda', 'Extensión de tríceps en polea con cuerda', 'Tríceps cuerda en polea alta'],
+  tricepsNucaPolea: ['Katana', 'Extensión katana', 'Tríceps katana', 'Extensión de tríceps por encima de la cabeza en polea', 'Tríceps overhead en polea', 'Tríceps overhead'], tricepsNuca: ['Copa de tríceps', 'Extensión de tríceps por encima de la cabeza', 'Copa a dos manos'],
+  francesBarra: ['Press francés con barra Z', 'Rompecráneos', 'Skull crusher'], fondosBanco: ['Fondos de tríceps', 'Fondos en banco'], pressCerrado: ['Press banca estrecho', 'Press estrecho', 'Press banca con agarre cerrado'], patadaTriceps: ['Kickback de tríceps'],
+  antebrazoPolea: ['Antebrazo'], facePull: ['Face pull en polea', 'Face pull con cuerda'], lumbarMaq: ['Lumbares en máquina', 'Espalda baja en máquina'], encogimientos: ['Trapecio en máquina', 'Encogimientos de trapecio en máquina'], gemeloPrensa: ['Gemelos en la prensa'], munecaManc: ['Muñeca', 'Curl de muñeca', 'Curl de antebrazo', 'Antebrazo con mancuernas'], munecaInversa: ['Extensión de muñeca'], granjero: ['Farmer', 'Granjero', 'Farmers walk'], colgarse: ['Colgado', 'Colgarse'],
+  absMaquinaB: ['Abdominal en máquina', 'Crunch abdominal en máquina', 'Abdomen en máquina', 'Encogimientos abdominales en máquina'], crunchPolea: ['Abdominales en polea alta', 'Abdominales en polea', 'Crunch abdominal en polea', 'Crunch de rodillas en polea', 'Crunch con cuerda'], crunch: ['Crunch abdominal', 'Encogimientos abdominales', 'Sit up'],
+  piernasColgado: ['Elevación de piernas en barra', 'Piernas colgado', 'Elevaciones de piernas en paralelas', 'Hanging leg raise'], rodillasParal: ['Elevación de rodillas en paralelas', 'Elevación de rodillas colgado'], plancha: ['Plank', 'Plancha abdominal', 'Plancha frontal'], planchaLateral: ['Side plank'],
+  rueda: ['Rueda', 'Ab wheel', 'Rodillo abdominal'], giroRuso: ['Russian twist', 'Twist ruso'], lenador: ['Leñador', 'Woodchopper', 'Oblicuos en polea'], rotacionMaq: ['Oblicuos en máquina', 'Rotación de torso'], pallof: ['Pallof'], bicicleta: ['Bicicleta'],
+};
+
 const limpio = (t) => stripAcc(String(t || '')).toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
 
 export const EJERCICIOS = FILAS.map(([id, nombre, cat, alias, lado]) => ({ id, nombre, cat, uni: lado === 'uni', claves: [nombre].concat(alias || []).map(limpio) }));
@@ -251,6 +292,10 @@ export function ejercicioDe(nombre) {
   const n = limpio(nombre).replace(/ copia$/, '');
   return POR_CLAVE[n] || null;
 }
+
+const PARECIDOS = crearParecidos(EJERCICIOS.map((e) => ({ e, cat: e.cat, claves: e.claves.concat(OTROS_NOMBRES[e.id] || []) })));
+// Los del catálogo que más se parecen a un nombre, para proponerlos al elegir la foto
+export const parecidosA = (nombre, cat, n) => PARECIDOS.sugeridos(nombre, cat, n || 6).map((x) => x.e);
 
 // El mismo ejercicio con los dos lados a la vez y con uno: [los dos, uno]. Con varios para el mismo, manda el primero
 const PAREJAS = [
@@ -270,20 +315,33 @@ const A_UNO = {}, A_DOS = {};
 PAREJAS.forEach(([dos, uno]) => { A_UNO[dos] = uno; if (!A_DOS[uno]) A_DOS[uno] = dos; });
 // La imagen según cómo lo tengas puesto («Bilateral» o «Unilateral»). Si no has dicho nada, la del ejercicio
 function segunLado(id, lado) {
-  const otro = lado === 'unilateral' ? A_UNO[id] : lado === 'bilateral' ? A_DOS[id] : null;
-  return (otro && IMG_EJERCICIOS[otro]) || IMG_EJERCICIOS[id] || null;
+  return IMG_EJERCICIOS[idSegunLado(id, lado)] || IMG_EJERCICIOS[id] || null;
+}
+export function idSegunLado(id, lado) {
+  return (lado === 'unilateral' ? A_UNO[id] : lado === 'bilateral' ? A_DOS[id] : null) || id;
 }
 
-// Imagen de un ejercicio: por su nombre y, si le cambiaste algo al nombre, por su id de serie cuando aún se parece
+// Imagen de un ejercicio: la que elegiste tú en «Fotos de la app» y, si no, la que le toca por su nombre
 export function imagenEjercicio(id, ex) {
+  if (ex && ex.imagen && IMG_EJERCICIOS[ex.imagen]) return IMG_EJERCICIOS[ex.imagen];
+  const auto = imagenAutomatica(id, ex);
+  return auto ? segunLado(auto.id, ex.lado || auto.lado) : null;
+}
+
+// { id, lado } de la imagen que le toca por su nombre, aunque no esté escrito igual, o null si no está claro
+export function imagenAutomatica(id, ex) {
   const nombre = ex && ex.name;
   const e = ejercicioDe(nombre);
-  if (e) return segunLado(e.id, ex.lado);
+  if (e) return { id: e.id, lado: null };
+  // Le cambiaste algo al nombre, pero sigue siendo el de serie
   const base = EJERCICIOS.find((x) => x.id === id);
-  if (!base) return null;
-  const palabras = limpio(nombre).split(' ');
-  const suyas = base.claves[0].split(' ').filter((p) => p.length > 3);
-  return suyas.length && suyas.every((p) => palabras.includes(p)) ? segunLado(id, ex.lado) : null;
+  if (base) {
+    const palabras = limpio(nombre).split(' ');
+    const suyas = base.claves[0].split(' ').filter((p) => p.length > 3);
+    if (suyas.length && suyas.every((p) => palabras.includes(p))) return { id, lado: null };
+  }
+  const p = nombre ? PARECIDOS.parecido(nombre, ex.cat) : null;
+  return p ? { id: p.e.e.id, lado: p.lado } : null;
 }
 
 // Todos, o los que contienen lo que escribes (sin tildes y en cualquier orden)

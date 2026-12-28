@@ -11,6 +11,8 @@ const EJ = {
   d_inclinado: ['Press inclinado en máquina', 'pecho', 'Banco en el 3. Bajar en 3 segundos.', [s('top', 30, 12), s('backoff', 26, 12)], [[28, 10], [28, 12], [30, 9], [30, 11], [30, 12]]],
   d_laterales: ['Elevaciones laterales', 'hombro', '12-15 reps, sin balanceo.', [s('top', 12.5, 13), s('backoff', 10, 15)], [[10, 15], [12.5, 11], [12.5, 13]]],
   d_triceps: ['Extensión de tríceps en polea', 'triceps', '', [s('top', 35, 12), { tipo: 'drop', drops: [{ weight: 30, reps: 10 }, { weight: 20, reps: 12 }] }], [[30, 12], [32.5, 11], [35, 10], [35, 12]]],
+  // Con un nombre que la app no reconoce, para probar «Poner foto»
+  d_raro: ['Press especial de mi gimnasio', 'pecho', '', [s('top', 45, 12), s('backoff', 40, 12)], [[40, 12], [45, 12]]],
   d_sentadilla: ['Belt squat', 'cuadriceps', 'Asiento en el 4. No subir hasta controlar la bajada.', [s('warm', 60, 10), s('top', 120, 8), s('backoff', 100, 10)], [[110, 8], [115, 7], [120, 6], [120, 8]]],
   d_femoral: ['Femoral sentado', 'isquios', 'Rodillo en el 2.', [s('top', 59, 12), s('backoff', 52, 12)], [[52, 10], [52, 12], [59, 9], [59, 12]]],
   d_bulgara: ['Prensa de placas', 'cuadriceps', 'Pies a media altura.', [s('top', 22, 10), s('backoff', 18, 12)], [[20, 10], [22, 8], [22, 10]], { lado: 'unilateral' }],
@@ -24,7 +26,7 @@ const EJ = {
   d_abs: ['Crunch en máquina', 'core', '', [s('top', 45, 15), s('backoff', 40, 15)], [[40, 15], [45, 12], [45, 15]]],
 };
 const DIAS = [
-  ['demo_a', 'Pecho, hombro y tríceps', 'Muñequeras', ['d_press', 'd_inclinado', 'd_laterales', 'd_triceps'], 0],
+  ['demo_a', 'Pecho, hombro y tríceps', 'Muñequeras', ['d_press', 'd_inclinado', 'd_raro', 'd_laterales', 'd_triceps'], 0],
   ['demo_b', 'Pierna, cuádriceps', 'Cinturón y rodilleras', ['d_sentadilla', 'd_bulgara', 'd_femoral', 'd_gemelo'], 2],
   ['demo_c', 'Espalda y bíceps', 'Straps', ['d_jalon', 'd_remo', 'd_curl', 'd_face'], 4],
   ['demo_d', 'Pierna, femoral y glúteo', 'Cinturón', ['d_muerto', 'd_hip', 'd_abs'], 5],

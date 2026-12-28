@@ -15,7 +15,7 @@ import { pasosUnilateral } from '../utils/lados.js';
 import { pasoDe } from '../utils/progresion.js';
 import { BarraDibujo, usaDiscos } from '../tabs/Discos.jsx';
 import { bloquesDelDia } from '../tabs/RutinaTab.jsx';
-import { imagenEjercicio } from '../data/ejercicios.js';
+import { fotoDeEjercicio } from './EjMini.jsx';
 import { Foto } from './Foto.jsx';
 import { SugerenciaProgresion } from './HistorialEjercicio.jsx';
 
@@ -154,10 +154,9 @@ export function EntrenoVivoModal({ dayId, onClose }) {
   const nSerie = Math.min(serie, sets.length - 1);
   const s = sets[nSerie];
   const color = catInfo(CATS, ex.cat).color;
-  const propia = !!(fotos && fotos[exId]);
   const pasoP = pasoDe(ex);
   const pasosPeso = pasoP === 2.5 ? [2.5, 1.25] : [pasoP];
-  const imagen = propia ? Native.photoSrc(fotos[exId]) : imagenEjercicio(exId, ex);
+  const { src: imagen, propia } = fotoDeEjercicio(exId, ex, fotos);
   const tipo = SET_TYPES[s.tipo] || SET_TYPES.top;
   const marcadas = hechas[exId] || [];
   const ultimo = (ex.history || []).filter((h) => !h.seed).slice(-1)[0];
