@@ -17,7 +17,7 @@ import { tendenciaDe } from '../utils/panel.js';
 import { sesionesDe } from '../utils/entreno.js';
 import { gimDeEjercicio, gimnasioDe, hayGimnasios, nombreGim } from '../utils/gimnasios.js';
 import { SelectorGim } from '../components/Gimnasios.jsx';
-import { activeExerciseIds, bestSerie1, muscleProgress, serieUno, weeklySets } from '../utils/training.js';
+import { activeExerciseIds, muscleProgress, serieUno, weeklySets } from '../utils/training.js';
 
 /* ---------- Peso corporal ---------- */
 
@@ -303,15 +303,13 @@ const conGim = (state, id) => { const g = gimDeEjercicio(state, id); return g ? 
 /* ---------- Cuánto me falta para mis objetivos por músculo ---------- */
 
 export function ObjetivosMusculoCard({ onVer }) {
-  const { state, rellenarObjetivosFaltantes } = useGym();
+  const { state } = useGym();
   const [abierto, setAbierto] = useState(null);
   const prog = useMemo(() => muscleProgress(estadoPorGrupos(state, CATS)), [state.days, state.exercises, state.musculos]);
   const filas = filasPorGrupos(CAT_IDS, CATS);
   const ignorados = filas.reduce((a, f) => a + prog[f.key].ignorados, 0);
   const con = filas.filter((f) => prog[f.key].pct !== null).sort((a, b) => prog[b.key].pct - prog[a.key].pct);
   const sin = filas.filter((f) => prog[f.key].pct === null);
-  // Ejercicios con marca apuntada a los que la app les puede proponer un objetivo
-  const faltan = useMemo(() => activeExerciseIds(state).filter((id) => !state.exercises[id].objetivo && bestSerie1(state.exercises[id]) !== null).length, [state.days, state.exercises]);
   return (
     <Card style={{ marginBottom: 18, padding: '6px 16px 12px' }} testid="objetivos-musculo">
       {con.map((f, i) => {
@@ -339,9 +337,8 @@ export function ObjetivosMusculoCard({ onVer }) {
           </div>
         );
       })}
-      {con.length === 0 && <div className="font-body" style={{ color: T.muted, fontSize: 14, lineHeight: 1.5, padding: '10px 0' }}>Todavía no tienes objetivos de peso en tus ejercicios.</div>}
+      {con.length === 0 && <div className="font-body" style={{ color: T.muted, fontSize: 14, lineHeight: 1.5, padding: '10px 0' }}>Todavía no tienes objetivos de peso. Se ponen en Entreno, dentro de cada ejercicio.</div>}
       {sin.length > 0 && con.length > 0 && <div className="font-body" style={{ color: T.dim, fontSize: 13.5, lineHeight: 1.45, borderTop: '1px solid var(--line)', padding: '12px 0 4px' }}>Sin objetivos: {sin.map((f) => f.label).join(', ')}.</div>}
-      {faltan > 0 && <button onClick={rellenarObjetivosFaltantes} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 8 }}>Poner los {faltan} objetivos que faltan (+12,5 %)</button>}
       <Ayuda titulo="Cómo se calcula" style={{ marginTop: 4 }}>
         Para cada músculo: media de (tu mejor marca ÷ objetivo) de sus ejercicios, con tope del 100 %, y cuántos kg te faltan de media. Los ejercicios sin objetivo numérico (como «Máquina entera» o «Maxearla») no se tienen en cuenta{ignorados ? ' (' + ignorados + ' ahora mismo)' : ''}.
       </Ayuda>

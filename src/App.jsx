@@ -35,7 +35,7 @@ import { revisarMenu } from './utils/menu.js';
 import { aplicarSubidas } from './utils/subidas.js';
 import { marcaCopia, textoCopia, tocaCopia } from './utils/copias.js';
 import { applyImport } from './utils/share.js';
-import { activeExerciseIds, bestSerie1, computeScore, normalizeSet, serieUno } from './utils/training.js';
+import { bestSerie1, computeScore, normalizeSet, serieUno } from './utils/training.js';
 
 const NOTIF_DESCANSO = { id: NOTIF_ID_DESCANSO, title: 'Descanso terminado', body: 'Empieza la siguiente serie' };
 
@@ -637,20 +637,6 @@ export function App() {
     updateExercise(id, { objetivo: { text: fmt(objetivoKg, 2) + ' kg (sugerido, +12,5%)', value: objetivoKg, sugerido: true } });
     showToast('Objetivo sugerido ✓');
   }, [updateExercise, showToast]);
-  const rellenarObjetivosFaltantes = useCallback(() => {
-    const st = stateRef.current;
-    const nuevos = {};
-    activeExerciseIds(st).forEach((id) => {
-      const ex = st.exercises[id];
-      const record = ex && !ex.objetivo ? bestSerie1(ex) : null;
-      if (record === null) return;
-      const o = Math.round(record * 1.125 * 2) / 2;
-      nuevos[id] = { ...ex, objetivo: { text: fmt(o, 2) + ' kg (sugerido, +12,5%)', value: o, sugerido: true } };
-    });
-    const n = Object.keys(nuevos).length;
-    if (!n) { showToast('No hay ejercicios sin objetivo con marca registrada'); return; }
-    commitDeshacible((prev) => ({ ...prev, exercises: { ...prev.exercises, ...nuevos } }), n === 1 ? '1 objetivo puesto ✓' : n + ' objetivos puestos ✓');
-  }, [commitDeshacible, showToast]);
 
   /* ---------- Fase 3: duplicar, registro diario, medidas, fotos de progreso, recordatorios ---------- */
   const duplicarDia = useCallback((dayId) => {
@@ -830,7 +816,7 @@ export function App() {
     setActiveDay, setActiveTab, toggleEditMode, updateDay, addDay, removeDay, moveDay,
     anadirDeCatalogo, cambiarPorOtro, removeFromDay, moveExercise, addSerie, removeSerieAt,
     saveEntry, confirmarSerie, actualizarPeso, terminarEntreno, marcarEntrenoHecho, logPeso, guardarFormulario, resetAll, importObj, restoreBackup, restaurarCopiaJson, hasBackup,
-    suggestObjetivo, rellenarObjetivosFaltantes, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
+    suggestObjetivo, setPreferencia, setObjetivoPeso, commitDeshacible, persistencia, pedirPersistencia,
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
     dentroDia, setDentroDia, gimVisto: gimVista && gimDe(state, { gym: gimVista }) === gimVista ? gimVista : gimnasioDe(state, ymd(new Date())), setGimVista,
