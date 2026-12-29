@@ -14,11 +14,22 @@ const OUT = 'dist-prueba';
 const DEMO = process.argv.includes('--demo');
 const DESTINO = process.argv.slice(2).find((a) => !a.startsWith('--')) || (DEMO ? 'mi-rutina-demo.html' : 'mi-rutina-prueba.html');
 const demo = { name: 'demo', transform: (code, id) => (DEMO && /src\/main\.jsx$/.test(id) ? "import '" + path.resolve('scripts/demo/preparar.js').replace(/\\/g, '/') + "';\n" + code : null) };
+// La demo se comparte como una sola página con un peso máximo: las fotos de los ejercicios van más pequeñas que en la app
+const ligeras = {
+  name: 'fotos-ligeras', enforce: 'pre',
+  async load(id) {
+    const [ruta] = id.split('?');
+    if (!DEMO || !/assets\/ejercicios\/[^/]+\.webp$/.test(ruta)) return null;
+    const { default: sharp } = await import('sharp');
+    const foto = await sharp(ruta).resize(560).webp({ quality: 72, effort: 5 }).toBuffer();
+    return 'export default "data:image/webp;base64,' + foto.toString('base64') + '"';
+  },
+};
 
 await build({
   configFile: false,
   base: './',
-  plugins: [demo, react()],
+  plugins: [demo, ligeras, react()],
   logLevel: 'warn',
   build: {
     outDir: OUT, emptyOutDir: true, target: 'es2020', modulePreload: false, cssCodeSplit: false,
