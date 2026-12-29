@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { EJERCICIOS, buscarEjercicios, ejercicioDe, imagenEjercicio } from '../src/data/ejercicios.js';
+import { EJERCICIOS, buscarEjercicios, buscarOParecidos, ejercicioDe, imagenEjercicio, parecidosA } from '../src/data/ejercicios.js';
 import { IMG_EJERCICIOS, IMG_OBJETOS, IMG_PORTADAS, IMG_RECETAS, imagenLogro, imagenPasillo, imagenSuplemento, imagenesMaterial, portadaDe } from '../src/data/imagenes.js';
 import { MUSCULOS_POR_DEFECTO } from '../src/data/catalog.js';
 import { mkRecetas } from '../src/data/recetas.js';
@@ -58,9 +58,49 @@ describe('catálogo', () => {
   });
   test('busca sin tildes y por trozos', () => {
     expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
-    expect(EJERCICIOS.length).toBe(207);
-    expect(EJERCICIOS.filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // todos tienen su imagen
+    expect(EJERCICIOS.length).toBe(351);
+    expect(EJERCICIOS.slice(0, 207).filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // los de antes tienen todos su imagen
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
+    expect(buscarEjercicios('  ')).toBe(EJERCICIOS);
+  });
+  test.each([
+    // tríceps en polea hacia arriba
+    ['katana', 'katana'], ['press francés en polea', 'francesPoleaCuerda'], ['tríceps hacia arriba en polea', 'francesPoleaCuerda'], ['francés con soga', 'francesPoleaCuerda'], ['extensión de tríceps hacia arriba con barra', 'francesPoleaBarra'],
+    // en inglés, junto, separado, en singular y en plural
+    ['pull up', 'dominadas'], ['pullups', 'dominadas'], ['Pull-Ups', 'dominadas'], ['dominada', 'dominadas'], ['muscle ups', 'muscleUp'], ['muscleup', 'muscleUp'], ['dips', 'fondosPecho'], ['push ups', 'flexiones'], ['l sit', 'lSit'], ['lsit', 'lSit'], ['t bar', 'remoTBarra'], ['toes to bar', 'piesBarra'],
+    // otras formas de decirlo
+    ['smith', 'bancaMulti'], ['bíceps con banda elástica', 'gomaCurl'], ['trx', 'remoAnillas'], ['pesa rusa', 'swing'], ['lagartijas', 'flexiones'], ['flexiones a una mano', 'flexUni'], ['pantorrilla', 'gemelo'], ['abdominales en casa', 'crunch'], ['espalda calistenia', 'remoInvertido'],
+  ])('buscar «%s» lo encuentra', (texto, id) => {
+    const r = buscarOParecidos(texto);
+    expect(r.parecidos).toBe(false);
+    expect(r.lista.map((e) => e.id)).toContain(id);
+  });
+  test('lo que buscas no trae lo que no es', () => {
+    expect(buscarEjercicios('pino').map((e) => e.id)).toEqual(['flexPino', 'pinoPared', 'pino']); // «supino» no
+    expect(buscarEjercicios('curl nórdico').map((e) => e.id)).toEqual(['nordico']);
+    expect(buscarEjercicios('pecho en casa').every((e) => e.casa)).toBe(true);
+    expect(buscarEjercicios('bíceps a un brazo').every((e) => e.uni)).toBe(true);
+  });
+  test('todos se encuentran por su nombre y por cada uno de sus alias', () => {
+    EJERCICIOS.forEach((e) => [e.nombre].concat(e.claves).forEach((k) => expect(buscarEjercicios(k).map((x) => x.id), k).toContain(e.id)));
+  });
+  test('con una errata o un nombre que no está propone los que más se parecen', () => {
+    [['sentadila', 'sentadilla'], ['dominadsa', 'dominadas'], ['press banka', 'pressBanca'], ['burpes', 'burpee']].forEach(([t, id]) => expect(buscarOParecidos(t).lista.map((e) => e.id), t).toContain(id));
+    expect(buscarOParecidos('press banka').parecidos).toBe(true);
+    expect(buscarOParecidos('asdfgh')).toEqual({ lista: [], parecidos: false });
+  });
+  test('hay de sobra para casa y para el parque', () => {
+    const de = (k) => EJERCICIOS.filter((e) => e[k]);
+    expect(de('casa').length).toBeGreaterThan(80);
+    expect(de('calistenia').length).toBeGreaterThan(55);
+    ['pecho', 'espalda', 'espalda_alta', 'hombro', 'biceps', 'triceps', 'cuadriceps', 'gluteo', 'isquios', 'gemelos', 'core', 'lumbar', 'abductores', 'aductores'].forEach((c) => expect(de('casa').some((e) => e.cat === c), c).toBe(true));
+    expect(de('casa').concat(de('calistenia')).filter((e) => /maquina|multipower|polea/.test(e.claves[0])).map((e) => e.id)).toEqual([]);
+  });
+  test('un ejercicio que ahora tiene ficha propia no se queda sin la imagen que salía', () => {
+    [['Dominadas lastradas', 'espalda', 'dominadasLastradas', 'dominadas'], ['Fondos lastrados', 'pecho', 'fondosLastrados', 'fondosPecho'], ['Katana', 'triceps', 'katana', 'tricepsNucaPolea'], ['Remo con barra T', 'espalda_alta', 'remoTBarra', 'remoT'], ['Sit up', 'core', 'sitUp', 'crunch']]
+      .forEach(([name, cat, suya, antes]) => expect(imagenEjercicio('x', { name, cat }), name).toBe(IMG_EJERCICIOS[suya] || IMG_EJERCICIOS[antes]));
+    expect(imagenEjercicio('x', { name: 'Dominadas', cat: 'espalda', lado: 'unilateral' })).toBe(IMG_EJERCICIOS.dominadaUni || IMG_EJERCICIOS.dominadas);
+    expect(parecidosA('Extensión katana en polea', 'triceps')[0].id).toBe('katana');
   });
 });
 
@@ -114,6 +154,36 @@ describe('añadir desde el catálogo', () => {
     expect(n.days[0].ids.slice(0, 2)).toEqual(v.days[0].ids);
     expect(n.exercises[n.days[0].ids[2]]).toMatchObject({ name: 'Cruces en polea alta', cat: 'pecho', history: [] });
     expect(n.exercises.press.currentSets).toEqual(v.exercises.press.currentSets);
+  });
+  test('busca por otro nombre, propone parecidos y filtra los de casa', async () => {
+    localStorage.setItem(A.STORAGE_KEY, JSON.stringify(DEMO_V10()));
+    render(<A.App />); await act(async () => {});
+    await irA('Rutina');
+    if (!screen.queryByText('Press banca')) await click(screen.getByText('Empuje'));
+    await click(screen.getByLabelText('Desbloquear edición'));
+    await click(screen.getByText(/Añadir ejercicio a este día/));
+    const ids = () => Array.from(document.querySelectorAll('[data-ejercicio]')).map((x) => x.dataset.ejercicio);
+    const escribe = (value) => fireEvent.change(screen.getByLabelText('Buscar ejercicio'), { target: { value } });
+    escribe('pull up'); expect(ids()).toContain('dominadas');
+    escribe('sentadila');
+    expect(screen.getByText('Los que más se parecen')).toBeTruthy();
+    expect(ids()).toContain('sentadilla');
+    escribe('saltar a la comba'); expect(screen.getByText(/¿Es cardio\?/)).toBeTruthy();
+    escribe('');
+    await click(screen.getByText('En casa'));
+    expect(ids()).toContain('gomaCurl');
+    expect(ids()).not.toContain('pressBanca');
+    await click(screen.getByText('Calistenia'));
+    expect(ids()).toContain('muscleUp');
+    escribe('prensa inclinada');
+    expect(ids()).toEqual([]);
+    await click(screen.getByText('Quitar el filtro'));
+    expect(ids()).toContain('prensaInclinada');
+    escribe('katana');
+    await click(within(screen.getByTestId('catalogo-ejercicios')).getByText('Extensión de tríceps katana'));
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    const n = JSON.parse(localStorage.getItem(A.STORAGE_KEY));
+    expect(n.exercises[n.days[0].ids[2]]).toMatchObject({ name: 'Extensión de tríceps katana', cat: 'triceps', lado: 'unilateral' });
   });
   test('filtra por músculo y por lado, y cambia un ejercicio con deshacer', async () => {
     const v = DEMO_V10();

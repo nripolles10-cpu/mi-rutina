@@ -71,6 +71,8 @@ export function textoNotasDe(ex) {
 /* ---------- Rango de repeticiones y salto de peso de cada ejercicio ---------- */
 
 const PESADOS = /sentadilla|squat|peso muerto|press (?:de )?banca|press militar|prensa|hack|hip thrust|dominada|remo con barra/;
+// Se llaman parecido, pero van sin peso o con muy poco
+const LIGEROS = /sin peso|con salto|sentadilla (?:con goma|cosaca|camaron)|dominadas escapulares/;
 const ALTAS = ['core', 'gemelos', 'antebrazo'];
 
 // { min, max, fijo, origen: 'tuyo' | 'notas' | 'tipo' }
@@ -80,7 +82,7 @@ export function rangoDe(ex) {
   const n = leerNotas(textoNotasDe(ex));
   if (n.max !== null) return { min: n.min, max: n.max, fijo: n.fijo, origen: 'notas' };
   const nombre = stripAcc((ex && ex.name) || '').toLowerCase();
-  if (!nombre || PESADOS.test(nombre)) return { ...RANGO_REPS, fijo: false, origen: 'tipo' };
+  if (!nombre || (PESADOS.test(nombre) && !LIGEROS.test(nombre))) return { ...RANGO_REPS, fijo: false, origen: 'tipo' };
   if (ALTAS.includes(ex.cat)) return { min: 10, max: 15, fijo: false, origen: 'tipo' };
   return { min: 8, max: 12, fijo: false, origen: 'tipo' };
 }

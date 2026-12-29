@@ -16,12 +16,13 @@ const FRASES = [
   [/\bmulti ?power\b|\bsmith\b/g, ' multipower '],
   [/\bpull ?over\b/g, ' pullover '], [/\bface ?pulls?\b/g, ' facepull '], [/\bhip ?th?rus?ts?\b/g, ' hipthrust '],
   [/\bz ?bar\b|\bbarra (?:ez|w)\b/g, ' barra z '], [/\bbanco scott\b|\bscott\b/g, ' predicador '],
+  [/\b(?:en|la) y\b/g, ' enlay '], [/\b(?:banda|goma|cinta)s? (?:elastica|de resistencia)s?\b/g, ' goma '], [/\bpesas? rusas?\b/g, ' kettlebell '],
 ];
 
 const IGUALES = {
   maq: 'maquina', machine: 'maquina', multi: 'multipower', manc: 'mancuerna', manco: 'mancuerna', dumbbell: 'mancuerna', barbell: 'barra', cable: 'polea',
   cuad: 'cuadricep', quad: 'cuadricep', isquio: 'femoral', isquiotibial: 'femoral', pantorrilla: 'gemelo', dorsale: 'dorsal', pectoral: 'pecho',
-  abdomen: 'abdominal', acostado: 'tumbado', parado: 'pie', unilateral: 'uni', pata: 'pierna', agarre: '', tipo: '', ejercicio: '', maquinas: 'maquina',
+  abdomen: 'abdominal', acostado: 'tumbado', parado: 'pie', unilateral: 'uni', pata: 'pierna', agarre: '', tipo: '', ejercicio: '', maquinas: 'maquina', soga: 'cuerda', banda: 'goma', elastica: 'goma', elastico: 'goma', liga: 'goma', trx: 'anilla',
   inversa: 'inverso', inclinada: 'inclinado', declinada: 'declinado', supina: 'supino', supinado: 'supino', prona: 'prono', sentada: 'sentado', tumbada: 'tumbado', alterna: 'alterno', adductor: 'aductor',
 };
 // Palabras que solo dicen el músculo: sobran si el ejercicio ya está puesto en ese músculo
@@ -124,6 +125,8 @@ export function crearParecidos(ejercicios) {
       e = casar(l.filter((p) => p !== 'uni' && p !== 'bi'), cat);
       lado = e ? (l.includes('uni') ? 'unilateral' : 'bilateral') : null;
     }
+    // «Press banca con banda»: si con goma no hay ninguno, el de siempre
+    if (!e && l.includes('goma')) { const x = casar(l.filter((p) => p !== 'goma'), cat); e = x && mismoMusculo(cat, x.cat) ? x : null; }
     const r = e ? { e, lado } : null;
     if (memoria.size > 400) memoria.clear();
     memoria.set(k, r);

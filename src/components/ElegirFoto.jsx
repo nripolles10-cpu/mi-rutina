@@ -4,7 +4,7 @@ import { Icono } from './Icono.jsx';
 import { CATS, CAT_IDS, catInfo } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
-import { buscarEjercicios, imagenAutomatica, idSegunLado, parecidosA } from '../data/ejercicios.js';
+import { buscarOParecidos, imagenAutomatica, idSegunLado, parecidosA } from '../data/ejercicios.js';
 import { LupaFoto } from './Foto.jsx';
 
 /* =========================================================================
@@ -42,12 +42,14 @@ export function ElegirFoto({ id, onClose }) {
   const nombre = ex ? ex.name : '', cat = ex ? ex.cat : '';
 
   const parecidas = useMemo(() => parecidosA(nombre, cat, 6).filter((e) => IMG_EJERCICIOS[e.id]), [nombre, cat]);
-  const grupos = useMemo(() => {
+  const { grupos, sinNombre } = useMemo(() => {
     const por = {};
+    const r = buscarOParecidos(texto), lista = r.lista.filter((e) => IMG_EJERCICIOS[e.id]);
+    if (r.parecidos) return { grupos: lista.length ? [['parecidas', lista]] : [], sinNombre: true };
     // Si escribes, se busca en todos los músculos
-    buscarEjercicios(texto).filter((e) => IMG_EJERCICIOS[e.id]).forEach((e) => { const c = CATS[e.cat] ? e.cat : 'otros'; if (texto.trim() || musculo === 'todos' || musculo === c) (por[c] = por[c] || []).push(e); });
+    lista.forEach((e) => { const c = CATS[e.cat] ? e.cat : 'otros'; if (texto.trim() || musculo === 'todos' || musculo === c) (por[c] = por[c] || []).push(e); });
     // El músculo del ejercicio, el primero
-    return [cat].concat(CAT_IDS.filter((c) => c !== cat), ['otros']).filter((c) => por[c]).map((c) => [c, por[c]]);
+    return { grupos: [cat].concat(CAT_IDS.filter((c) => c !== cat), ['otros']).filter((c) => por[c]).map((c) => [c, por[c]]), sinNombre: false };
   }, [texto, musculo, cat]);
   if (!ex) return null;
 
@@ -82,7 +84,7 @@ export function ElegirFoto({ id, onClose }) {
         {!grupos.length && <div style={{ color: T.muted, fontSize: 15, lineHeight: 1.5, textAlign: 'center', padding: '28px 12px' }}>{texto.trim() ? 'No hay ninguna así. Prueba con otra palabra.' : 'No hay fotos de este músculo. Mira en «Todo el cuerpo».'}</div>}
         {grupos.map(([c, lista]) => (
           <section key={c}>
-            <Titulo n={lista.length}>{c === 'otros' ? 'Otros' : catInfo(CATS, c).label}</Titulo>
+            <Titulo n={sinNombre ? undefined : lista.length}>{sinNombre ? 'Las que más se parecen' : c === 'otros' ? 'Otros' : catInfo(CATS, c).label}</Titulo>
             <Rejilla lista={lista} puesta={puesta} onElegir={elegir} />
           </section>
         ))}

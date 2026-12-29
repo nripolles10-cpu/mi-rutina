@@ -24,7 +24,7 @@ describe('reconocer el ejercicio por su nombre', () => {
     ['Encogimientos trapecio mancuernas', 'trapecio', 'encogManc'], ['Hip trust', 'gluteo', 'hipThrust'], ['Búlgaras multipower', 'gluteo', 'bulgaraMulti'], ['Abductor máquina', 'abductores', 'abduccion'], ['Adductores', 'aductores', 'aductores'],
   ])('«%s»', (nombre, cat, id) => { expect(auto(nombre, cat)).toBe(id); });
   test('si no está claro no pone la de otro', () => {
-    ['Curl raro', 'Press raro', 'Ejercicio nuevo', 'Remo', 'Rotación externa', ''].forEach((n) => expect(auto(n, 'biceps'), n).toBe(null));
+    ['Curl raro', 'Press raro', 'Ejercicio nuevo', 'Remo', 'Rotación rara', ''].forEach((n) => expect(auto(n, 'biceps'), n).toBe(null));
     expect(auto('Prensa inclinada Technogym', 'pecho')).toBe(null); // el músculo no cuadra
   });
   test('todos los de la lista se reconocen a sí mismos, también con algo añadido al nombre', () => {
@@ -41,7 +41,7 @@ describe('reconocer el ejercicio por su nombre', () => {
   });
   test('propone primero los que más se parecen', () => {
     expect(parecidosA('Remo máquina unilateral agarre neutro', 'espalda').map((e) => e.id)).toContain('remoMaqUni');
-    expect(parecidosA('Press francés mancuernas', 'triceps')[0].id).toBe('francesBarra');
+    expect(parecidosA('Press francés mancuernas', 'triceps')[0].id).toBe('francesManc');
     expect(parecidosA('Tibial', 'gemelos').every((e) => e.cat === 'gemelos')).toBe(true);
     expect(parecidosA('', '')).toEqual([]);
   });
@@ -88,7 +88,7 @@ describe('elegirla en la app', () => {
     if (!screen.queryByText('Invento mío')) await click(screen.getByText('Empuje'));
     await click(screen.getByLabelText('Poner foto a Invento mío'));
     const caja = screen.getByTestId('elegir-foto');
-    expect(caja.querySelectorAll('[data-foto]').length).toBeGreaterThanOrEqual(EJERCICIOS.length); // están todas
+    expect(caja.querySelectorAll('[data-foto]').length).toBeGreaterThanOrEqual(EJERCICIOS.filter((e) => IMG_EJERCICIOS[e.id]).length); // están todas
     fireEvent.change(screen.getByLabelText('Buscar foto'), { target: { value: 'dragon' } });
     expect(Array.from(caja.querySelectorAll('[data-foto]')).map((x) => x.dataset.foto)).toEqual(['dragonFlag']);
     await click(within(caja).getByText('Dragon flag'));

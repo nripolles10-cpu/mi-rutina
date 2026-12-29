@@ -26,6 +26,7 @@ describe('cuándo subir', () => {
   test('en un básico pesado el tope es 10; en gemelo, 15', () => {
     expect(rangoDe({ name: 'Press banca', cat: 'pecho' }).max).toBe(10);
     expect(rangoDe({ name: 'Gemelo de pie', cat: 'gemelos' }).max).toBe(15);
+    expect(rangoDe({ name: 'Sentadilla sin peso', cat: 'cuadriceps' }).max).toBe(12); // no es una sentadilla pesada
   });
   test('mandan tus notas, y por encima el rango que fijes tú', () => {
     expect(sugerenciaProgresion(ej(14, 12, { comentario: '12-15 reps' })).tipo).toBe('mantener');
