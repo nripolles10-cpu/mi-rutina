@@ -392,6 +392,19 @@ const FILAS = [
   ['cuelloExtension', 'Extensión de cuello con disco', 'trapecio', ['Extensión de cuello']],
   ['muertoKettle', 'Peso muerto con kettlebell', 'lumbar'],
   ['pressSvend', 'Press Svend con disco', 'pecho', ['Press con disco', 'Press Svend']],
+  // Hip thrust con torre de placas y más abdominales
+  ['hipThrustPlacas', 'Hip thrust en máquina de placas', 'gluteo', ['Hip thrust de placas', 'Hip thrust con placas']],
+  ['crunchPoleaPie', 'Crunch en polea de pie', 'core', ['Abdominales en polea de pie']],
+  ['crunchPoleaOblicuo', 'Crunch oblicuo en polea', 'core', ['Crunch en polea con giro'], 'uni'],
+  ['crunchDisco', 'Crunch con disco', 'core', ['Crunch con peso', 'Abdominales con disco']],
+  ['crunchFitball', 'Crunch en fitball', 'core', ['Crunch en pelota', 'Abdominales en fitball']],
+  ['crunchPiernas', 'Crunch con piernas en alto', 'core', ['Crunch con piernas elevadas']],
+  ['piernasBanco', 'Elevación de piernas en banco inclinado', 'core', ['Elevaciones de piernas en banco']],
+  ['rodillasOblicuo', 'Elevación de rodillas lateral colgado', 'core', ['Oblicuos colgado']],
+  ['inclinacionPolea', 'Inclinación lateral en polea', 'core', ['Inclinaciones laterales en polea'], 'uni'],
+  ['oblicuosRomana', 'Oblicuos en banco de hiperextensiones', 'core', ['Hiperextensión lateral', 'Oblicuos en banco romano'], 'uni'],
+  ['planchaDisco', 'Plancha con peso', 'core', ['Plancha con disco', 'Plancha lastrada']],
+  ['planchaSpiderman', 'Plancha con rodilla al codo', 'core', ['Plancha spiderman']],
 ];
 
 // Otros nombres con los que se conocen en el gimnasio. Solo ayudan a reconocer la imagen
@@ -405,7 +418,7 @@ const OTROS_NOMBRES = {
   femoralTumbado: ['Femoral tumbado en máquina', 'Curl femoral en máquina', 'Curl femoral tumbado en máquina', 'Femoral', 'Curl femoral', 'Femoral en máquina', 'Leg curl', 'Curl de pierna tumbado', 'Lying leg curl'], femoralSentadoA: ['Femoral sentado en máquina', 'Curl femoral sentado en máquina', 'Seated leg curl', 'Curl de pierna sentado'],
   rumano: ['RDL', 'Peso muerto rumano con barra', 'Peso muerto piernas rígidas'], rumanoManc: ['Peso muerto con mancuernas', 'Rumano con mancuernas'], pesoMuerto: ['Deadlift', 'Peso muerto con barra'],
   buenosDias: ['Good morning'], nordico: ['Nordic curl', 'Femoral nórdico'], gluteHam: ['GHR'], lumbarBanco: ['Lumbares', 'Lumbar', 'Hiperextensión de espalda', 'Back extension'],
-  hipThrustMaq: ['Glúteo en máquina'], puente: ['Puente de glúteo con barra', 'Glute bridge', 'Elevación de pelvis', 'Elevación de caderas'], patadaGluteo: ['Glúteo en polea', 'Kickback de glúteo', 'Patada trasera en polea'], patadaGluteoMaq: ['Kickback en máquina', 'Multicadera'],
+  hipThrustMaq: ['Glúteo en máquina', 'Hip thrust en máquina de discos', 'Hip thrust en máquina con discos'], puente: ['Puente de glúteo con barra', 'Glute bridge', 'Elevación de pelvis', 'Elevación de caderas'], patadaGluteo: ['Glúteo en polea', 'Kickback de glúteo', 'Patada trasera en polea'], patadaGluteoMaq: ['Kickback en máquina', 'Multicadera'],
   abduccion: ['Abductor', 'Abductores en máquina', 'Máquina de abductores', 'Abducción', 'Abducción en máquina'], aductores: ['Aductor', 'Aductores en máquina', 'Máquina de aductores', 'Aducción', 'Aducción en máquina'],
   gemelo: ['Gemelo', 'Elevación de talones', 'Elevación de gemelos', 'Gemelo de pie en máquina', 'Calf raise'], gemeloSentado: ['Sóleo', 'Sóleo sentado', 'Gemelo sentado en máquina', 'Elevación de talones sentado'],
   pressMaq: ['Press hammer', 'Chest press', 'Press banca en máquina', 'Press plano en máquina', 'Press convergente', 'Press de pecho convergente', 'Máquina de pecho'], pressIncMaq: ['Press superior en máquina', 'Press inclinado convergente', 'Pecho superior en máquina'],
@@ -442,19 +455,22 @@ const OTROS_NOMBRES = {
   flexPino: ['HSPU'],
   crunchInverso: ['Abdominal inferior', 'Abdominales inferiores', 'Reverse crunch'],
   femoralPieUni: ['Standing leg curl'],
+  hipThrustPlacas: ['Máquina de hip thrust de placas', 'Glúteo en máquina de placas', 'Hip thrust máquina con selector'], crunchPoleaPie: ['Standing cable crunch', 'Crunch de pie en polea'], crunchPoleaOblicuo: ['Oblique cable crunch', 'Oblicuos en polea alta'],
+  crunchDisco: ['Weighted crunch', 'Abdominales con peso'], crunchFitball: ['Crunch en balón suizo', 'Stability ball crunch', 'Crunch en pelota de pilates'], crunchPiernas: ['Crunch con pies en alto', 'Crunch con piernas a 90 grados'], piernasBanco: ['Incline leg raise', 'Elevación de piernas en banco declinado'],
+  rodillasOblicuo: ['Hanging oblique raise', 'Rodillas a los lados colgado', 'Oblicuos en barra'], inclinacionPolea: ['Cable side bend', 'Oblicuos en polea baja'], oblicuosRomana: ['Oblicuos en silla romana', 'Side bend en banco'], planchaDisco: ['Weighted plank'], planchaSpiderman: ['Spiderman plank', 'Plancha con rodillas al codo'],
 };
 
 // Los que se pueden hacer en casa (con tu cuerpo, una goma, una silla o una pared) y los de barra, paralelas, anillas o suelo de un parque
 const EN_CASA = new Set(('flexiones flexInclinadas flexDiamante flexDeclinadas flexArquero flexUni flexPseudo flexPica flexPino flexPalmada flexRodillas flexPared flexAbiertas fondosBanco remoMesa '
   + 'sentadillaAire sentadillaSalto zancadaSalto cosaca shrimp pistol nordicoInverso nordico sissy pared splitSquat zancadas zancadaAtras zancadaLateral zancadaCruzada bulgara stepDown cajon '
   + 'puente puenteUni hipThrustUni patadaSuelo hidrante almeja abduccionSuelo femoralDeslizante gemeloEscalon gemeloUni tibial superman '
-  + 'plancha planchaLateral planchaCopenhague planchaToques crunch crunchInverso crunchOblicuo bicicleta hollow deadBug birdDog escaladores vacio planchaInversa rodillasSentado puenteRana patinador piernasTumbado sitUp vUp tijeras talones dragonFlag lSit '
+  + 'plancha planchaLateral planchaCopenhague planchaToques crunch crunchInverso crunchOblicuo bicicleta hollow deadBug birdDog escaladores vacio planchaInversa rodillasSentado puenteRana patinador piernasTumbado sitUp vUp tijeras talones dragonFlag lSit crunchPiernas planchaSpiderman '
   + 'oso burpee jumpingJack rodillasAltas pinoPared pino cuervo plancheInclinada plancheTuck planche '
   + 'gomaRemo gomaJalon gomaPecho gomaHombro gomaCurl gomaTriceps gomaLateral gomaAperturas gomaSentadilla gomaPasos gomaPatada').split(' '));
 const CALISTENIA = new Set(('muscleUp muscleUpAnillas dominadas dominadasSup dominadasNeutras dominadasLastradas dominadasPecho dominadasArquero dominadaUni dominadasL dominadasEscap dominadasComando dominadasAsist remoInvertido remoAnillas '
-  + 'fondosPecho fondosLastrados fondosRecta fondosAnillas fondosBanco tricepsCorporal frontLeverTuck frontLever backLever skinCat banderaHumana piesBarra limpiaparabrisas piernasColgado rodillasParal colgarse dragonFlag lSit hollow '
+  + 'fondosPecho fondosLastrados fondosRecta fondosAnillas fondosBanco tricepsCorporal frontLeverTuck frontLever backLever skinCat banderaHumana piesBarra limpiaparabrisas piernasColgado rodillasParal rodillasOblicuo colgarse dragonFlag lSit hollow '
   + 'flexiones flexInclinadas flexDiamante flexDeclinadas flexArquero flexUni flexPseudo flexPica flexPino flexPalmada flexAbiertas pinoPared pino cuervo plancheInclinada plancheTuck planche '
-  + 'pistol shrimp cosaca nordico nordicoInverso sissy saltoCajon sentadillaAire sentadillaSalto zancadaSalto plancha planchaLateral burpee').split(' '));
+  + 'pistol shrimp cosaca nordico nordicoInverso sissy saltoCajon sentadillaAire sentadillaSalto zancadaSalto plancha planchaLateral planchaSpiderman burpee').split(' '));
 
 export const EJERCICIOS = FILAS.map(([id, nombre, cat, alias, lado]) => ({ id, nombre, cat, uni: lado === 'uni', casa: EN_CASA.has(id), calistenia: CALISTENIA.has(id), claves: [nombre].concat(alias || []).map(limpio) }));
 
@@ -492,7 +508,7 @@ const PAREJAS = [
 const A_UNO = {}, A_DOS = {};
 PAREJAS.forEach(([dos, uno]) => { A_UNO[dos] = uno; if (!A_DOS[uno]) A_DOS[uno] = dos; });
 // Mientras un ejercicio nuevo no tiene su imagen, sigue saliendo la que salía hasta ahora
-const DE_MOMENTO = { remoTBarra: 'remoT', sitUp: 'crunch' };
+const DE_MOMENTO = { remoTBarra: 'remoT', sitUp: 'crunch', hipThrustPlacas: 'hipThrustMaq', crunchFitball: 'crunch', crunchPiernas: 'crunch', crunchPoleaOblicuo: 'crunchPolea', planchaSpiderman: 'plancha' };
 const imagenDe = (id) => IMG_EJERCICIOS[id] || IMG_EJERCICIOS[DE_MOMENTO[id]] || IMG_EJERCICIOS[A_DOS[id]] || null;
 // La imagen según cómo lo tengas puesto («Bilateral» o «Unilateral»). Si no has dicho nada, la del ejercicio
 function segunLado(id, lado) {

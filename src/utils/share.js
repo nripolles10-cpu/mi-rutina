@@ -1,6 +1,6 @@
 import LZString from 'lz-string';
 import { APP_VERSION, MUSCULOS_POR_DEFECTO, normalizarMusculos } from '../data/catalog.js';
-import { MUSCULOS_VERSION, anadirRecetasNuevas, anadirRecetasV10, ejerciciosV2, estadosV2, migrateState, musculosV2 } from '../state/migrate.js';
+import { MUSCULOS_VERSION, anadirRecetasNuevas, anadirRecetasV10, ejerciciosV2, estadosV2, migrateState, musculosConAbdominales, musculosV2 } from '../state/migrate.js';
 import { diasDe, gimDe, gimnasioDe, hayGimnasios, normalizarGimnasios } from './gimnasios.js';
 import { uid, ymd } from './format.js';
 
@@ -137,7 +137,7 @@ export function applyImport(prev, codigo, mode, gym) {
   // Músculos: con "todo" se usan los del código; con "solo la rutina" se añaden los que te falten (por id)
   const mios = normalizarMusculos(prev.musculos);
   if (Array.isArray(obj.musculos) && obj.musculos.length) {
-    const suyos = normalizarMusculos(obj.musculos);
+    const suyos = musculosConAbdominales(normalizarMusculos(obj.musculos));
     if (mode === 'todo') next.musculos = suyos;
     else next.musculos = mios.concat(suyos.filter((m) => !mios.some((x) => x.id === m.id)));
   } else if (mode === 'todo') {

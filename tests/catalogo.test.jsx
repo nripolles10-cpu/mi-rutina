@@ -58,7 +58,7 @@ describe('catálogo', () => {
   });
   test('busca sin tildes y por trozos', () => {
     expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
-    expect(EJERCICIOS.length).toBe(351);
+    expect(EJERCICIOS.length).toBe(363);
     expect(EJERCICIOS.slice(0, 207).filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // los de antes tienen todos su imagen
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
     expect(buscarEjercicios('  ')).toBe(EJERCICIOS);
@@ -88,6 +88,18 @@ describe('catálogo', () => {
     [['sentadila', 'sentadilla'], ['dominadsa', 'dominadas'], ['press banka', 'pressBanca'], ['burpes', 'burpee']].forEach(([t, id]) => expect(buscarOParecidos(t).lista.map((e) => e.id), t).toContain(id));
     expect(buscarOParecidos('press banka').parecidos).toBe(true);
     expect(buscarOParecidos('asdfgh')).toEqual({ lista: [], parecidos: false });
+  });
+  test('Abdominales es un músculo más, con todos dentro, y el hip thrust de placas no es el de discos', () => {
+    const abs = EJERCICIOS.filter((e) => e.cat === 'core').map((e) => e.id);
+    expect(abs.length).toBeGreaterThan(50);
+    ['crunchPolea', 'crunchPoleaPie', 'crunchPoleaOblicuo', 'crunchDisco', 'absMaquinaB', 'plancha', 'rueda', 'piernasColgado'].forEach((id) => expect(abs, id).toContain(id));
+    expect(buscarEjercicios('abdominales').map((e) => e.id).sort()).toEqual(expect.arrayContaining(abs));
+    expect(MUSCULOS_POR_DEFECTO.find((m) => m.id === 'core').label).toBe('Abdominales');
+    expect(ejercicioDe('Hip thrust en máquina').id).toBe('hipThrustMaq');
+    expect(ejercicioDe('Hip thrust en máquina de placas').id).toBe('hipThrustPlacas');
+    expect(buscarEjercicios('hip thrust placas').map((e) => e.id)).toEqual(['hipThrustPlacas']);
+    expect(buscarEjercicios('hip thrust discos').map((e) => e.id)).toEqual(['hipThrustMaq']);
+    expect(ejercicioDe('Crunch en polea').id).toBe('crunchPolea');
   });
   test('hay de sobra para casa y para el parque', () => {
     const de = (k) => EJERCICIOS.filter((e) => e[k]);
@@ -170,6 +182,13 @@ describe('añadir desde el catálogo', () => {
     expect(ids()).toContain('sentadilla');
     escribe('saltar a la comba'); expect(screen.getByText(/¿Es cardio\?/)).toBeTruthy();
     escribe('');
+    const musculos = Array.from(screen.getByRole('group', { name: 'Músculo' }).querySelectorAll('button')).map((b) => b.textContent);
+    expect(musculos.slice(musculos.indexOf('Tríceps'), musculos.indexOf('Tríceps') + 2)).toEqual(['Tríceps', 'Abdominales']);
+    await click(within(screen.getByRole('group', { name: 'Músculo' })).getByText('Abdominales'));
+    expect(ids()).toContain('crunchPolea');
+    expect(ids()).toContain('crunchPoleaPie');
+    expect(ids()).not.toContain('hipThrustPlacas');
+    await click(screen.getByText('Todo el cuerpo'));
     await click(screen.getByText('En casa'));
     expect(ids()).toContain('gomaCurl');
     expect(ids()).not.toContain('pressBanca');

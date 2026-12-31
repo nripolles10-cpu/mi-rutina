@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Chip, Label, Modal, useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
-import { CATS, CAT_IDS, catInfo } from '../data/catalog.js';
+import { CATS, CAT_IDS, catInfo, idsParaElegir } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
 import { buscarOParecidos, ejercicioDe } from '../data/ejercicios.js';
@@ -41,7 +41,7 @@ export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onEle
     const por = {};
     // Si escribes, se busca en todos los músculos. Los de un músculo que borraste de tu lista van a "Otros".
     lista.forEach((e) => { const c = CATS[e.cat] ? e.cat : 'otros'; if (texto.trim() || musculo === 'todos' || musculo === c) (por[c] = por[c] || []).push(e); });
-    return { grupos: CAT_IDS.concat(['otros']).filter((c) => por[c]).map((c) => [c, por[c]]), parecidos: false };
+    return { grupos: idsParaElegir().concat(['otros']).filter((c) => por[c]).map((c) => [c, por[c]]), parecidos: false };
   }, [menos, state.exercises, texto, musculo, filtro]);
   const esCardio = (parecidos || !grupos.length) && CARDIO.test(plano(texto));
 
@@ -62,7 +62,7 @@ export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onEle
         {!texto.trim() && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '8px -16px 0', padding: '0 16px' }} className="sin-barra" role="group" aria-label="Músculo">
             <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo</Chip>
-            {CAT_IDS.map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
+            {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
           </div>
         )}
         <button type="button" onClick={() => setAMano(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 12 }}>Crear uno que no está en la lista</button>
@@ -116,7 +116,7 @@ function AMano({ nombreInicial, catInicial, boton, onElegir }) {
       <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="ej. Press militar" className="font-body inp" style={{ marginBottom: 14, fontSize: 16 }} />
       <Label>Músculo (el ejercicio cuenta solo para este)</Label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {CAT_IDS.map((k) => <Chip key={k} active={cat === k} onClick={() => setCat(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
+        {idsParaElegir().map((k) => <Chip key={k} active={cat === k} onClick={() => setCat(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
       </div>
       <Label>Cómo se hace</Label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>

@@ -56,7 +56,7 @@ const TIPOS = { topset: 'top', top: 'top', backoff: 'backoff', restpause: 'rp', 
 function musculoDe(txt, cats) {
   const n = norm(txt);
   if (!n) return null;
-  const id = Object.keys(cats).find((k) => norm(k) === n || norm(cats[k].label) === n);
+  const id = Object.keys(cats).find((k) => norm(k) === n || norm(cats[k].label) === n) || (cats.core && /^(abdomen|abdominal|abs)$/.test(n) ? 'core' : undefined);
   return id || null;
 }
 const lista = (v) => String(v === null || v === undefined ? '' : v).split(/[·|/]/).map((x) => x.trim()).filter((x) => x !== '');

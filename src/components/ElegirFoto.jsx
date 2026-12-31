@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Chip, Modal, useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
-import { CATS, CAT_IDS, catInfo } from '../data/catalog.js';
+import { CATS, CAT_IDS, catInfo, idsParaElegir } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
 import { buscarOParecidos, imagenAutomatica, idSegunLado, parecidosA } from '../data/ejercicios.js';
@@ -77,7 +77,7 @@ export function ElegirFoto({ id, onClose }) {
             <Titulo>Todas las fotos</Titulo>
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -16px', padding: '0 16px' }} className="sin-barra" role="group" aria-label="Músculo">
               <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo</Chip>
-              {CAT_IDS.map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
+              {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
             </div>
           </>
         )}

@@ -155,6 +155,12 @@ export function aplicarMusculosV2(s) {
   };
 }
 
+// «Core» pasa a llamarse «Abdominales» (una sola vez, y solo si conserva el nombre de serie y no tienes ya otro que se llame así)
+export function musculosConAbdominales(lista) {
+  if ((lista || []).some((m) => m.id !== 'core' && String(m.label).trim().toLowerCase() === 'abdominales')) return lista;
+  return (lista || []).map((m) => (m.id === 'core' && m.label === 'Core' ? { ...m, label: 'Abdominales' } : m));
+}
+
 export const SECCIONES_PROGRESO_IDS = ['analisis', 'cuerpo', 'logros']; // el calendario ya está siempre a la vista
 
 export const TEMAS = ['cian', 'azul', 'violeta', 'verde', 'fuego'];
@@ -267,7 +273,7 @@ export function buildInitialState() {
     entrenosHechos: {},
     entrenosAuto: {},
     entrenosNo: {},
-    meta: { activeTab: 'hoy', activeDay: 'piernaA', editMode: false, progresoSec: 'analisis', entrenoSec: 'rutina', comidaSec: 'hoy', musculosVersion: MUSCULOS_VERSION },
+    meta: { activeTab: 'hoy', activeDay: 'piernaA', editMode: false, progresoSec: 'analisis', entrenoSec: 'rutina', comidaSec: 'hoy', musculosVersion: MUSCULOS_VERSION, abdominales: true },
   });
 }
 
@@ -279,6 +285,7 @@ export function normalizeCurrent(loaded, seed, appVersion) {
   const next = { ...seed, ...loaded, version: isFinite(lv) && lv > objetivo ? lv : objetivo };
   // Catálogo de músculos del usuario (los datos antiguos, sin catálogo propio, cargan el de serie)
   next.musculos = normalizarMusculos(loaded.musculos);
+  if (!(loaded.meta && loaded.meta.abdominales)) next.musculos = musculosConAbdominales(next.musculos);
   const cats = mapaMusculos(next.musculos);
   const rawEx = loaded.exercises && typeof loaded.exercises === 'object' ? loaded.exercises : seed.exercises;
   const exercises = {};

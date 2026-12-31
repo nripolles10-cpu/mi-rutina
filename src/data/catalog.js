@@ -22,7 +22,7 @@ export const MUSCULOS_POR_DEFECTO = [
   { id: 'isquios',    label: 'Isquios',     color: '#A3E635', emoji: '🦵', region: 'isquios' },
   { id: 'gluteo',     label: 'Glúteo',      color: '#EC4899', emoji: '🍑', region: 'gluteo' },
   { id: 'gemelos',    label: 'Gemelos',     color: '#22C55E', emoji: '🦵', region: 'gemelos' },
-  { id: 'core',       label: 'Core',        color: '#94A3B8', emoji: '🧘', region: 'core' },
+  { id: 'core',       label: 'Abdominales', color: '#94A3B8', emoji: '🧘', region: 'core' },
   { id: 'antebrazo',  label: 'Antebrazo',   color: '#FDBA74', emoji: '💪', region: 'antebrazo' },
   { id: 'trapecio',   label: 'Trapecio superior', color: '#3B82F6', emoji: '🎯', region: 'trapecio' },
   { id: 'lumbar',     label: 'Lumbar',      color: '#C084FC', emoji: '🎯', region: 'lumbar' },
@@ -79,12 +79,20 @@ export function aplicarCatalogo(list) {
 }
 aplicarCatalogo(MUSCULOS_POR_DEFECTO);
 
+// Los músculos en el orden en que se eligen: Abdominales va con el torso, a la vista, y no detrás de toda la pierna
+export function idsParaElegir() {
+  const ids = CAT_IDS.filter((k) => k !== 'core');
+  if (!CATS.core) return ids;
+  const i = Math.max(ids.indexOf('triceps'), ids.indexOf('biceps'), -1);
+  return i === -1 ? CAT_IDS.slice() : ids.slice(0, i + 1).concat(['core'], ids.slice(i + 1));
+}
+
 // Catálogo de un estado concreto (para funciones que reciben el estado: exportaciones, cálculos…)
 export function catsDe(state) { return state && Array.isArray(state.musculos) ? mapaMusculos(state.musculos) : CATS; }
 export function catIdsDe(state) { return state && Array.isArray(state.musculos) ? state.musculos.map((m) => m.id) : CAT_IDS.slice(); }
 // Datos de un músculo; si no existe (no debería pasar), uno neutro para no romper la pantalla
 export function catInfo(cats, id) { return (cats && cats[id]) || { id, label: 'Sin músculo', color: '#94A3B8', emoji: '🎯', region: null }; }
-// Músculo de reserva cuando uno no existe: Core si sigue en tu lista; si no, el primero
+// Músculo de reserva cuando uno no existe: Abdominales si sigue en tu lista; si no, el primero
 export function catReserva(cats) { return cats.core ? 'core' : Object.keys(cats)[0]; }
 
 // Tipos de serie. Back-off ya no usa 📉 (ahora 📐) y Calentamiento pasa a gris neutro (sin color propio).

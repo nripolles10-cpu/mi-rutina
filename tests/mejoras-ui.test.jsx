@@ -190,7 +190,7 @@ describe('3) músculos personalizables', () => {
     expect(g.musculos.some((m) => m.id === 'pecho')).toBe(true);
     expect(g.exercises.aperturasMaq.cat).toBe('pecho');
     // renombrar
-    const input = screen.getByLabelText('Nombre de Core');
+    const input = screen.getByLabelText('Nombre de Abdominales');
     await type(input, 'Abdomen');
     fireEvent.blur(input); await tick();
     await flush();

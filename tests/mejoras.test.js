@@ -251,7 +251,7 @@ describe('catálogo de músculos editable', () => {
     expect(res.musculos.length).toBe(19);
   });
 
-  test('un ejercicio con un músculo que ya no existe pasa a Core (o al primero) al cargar, sin romper', () => {
+  test('un ejercicio con un músculo que ya no existe pasa a Abdominales (o al primero) al cargar, sin romper', () => {
     const st = A.buildInitialState();
     st.exercises.gemelo.cat = 'no_existe';
     const m = A.migrateState(JSON.parse(JSON.stringify(st)));
@@ -259,6 +259,28 @@ describe('catálogo de músculos editable', () => {
     const sinCore = A.borrarMusculo(A.buildInitialState(), 'core', 'espalda').state;
     sinCore.exercises.gemelo.cat = 'no_existe';
     expect(A.migrateState(JSON.parse(JSON.stringify(sinCore))).exercises.gemelo.cat).toBe(sinCore.musculos[0].id); // el primero
+  });
+
+  test('«Core» pasa a llamarse «Abdominales» sin tocar nada más, y respeta el nombre que le pongas tú', () => {
+    const antes = (label) => {
+      const s = JSON.parse(JSON.stringify(A.buildInitialState()));
+      delete s.meta.abdominales; s.musculos.find((m) => m.id === 'core').label = label;
+      return s;
+    };
+    const nombre = (s) => s.musculos.find((m) => m.id === 'core').label;
+    const v = antes('Core'); const n = A.migrateState(JSON.parse(JSON.stringify(v)));
+    expect(nombre(n)).toBe('Abdominales');
+    expect(n.musculos.map((m) => ({ ...m, label: '' }))).toEqual(v.musculos.map((m) => ({ ...m, label: '' }))); // mismo orden, color y zona
+    Object.keys(v.exercises).forEach((id) => expect(n.exercises[id].cat, id).toBe(v.exercises[id].cat));
+    expect(Object.keys(n.exercises)).toEqual(Object.keys(v.exercises));
+    expect(A.migrateState(JSON.parse(JSON.stringify(n)))).toEqual(n);
+    expect(nombre(A.migrateState(antes('Tripa')))).toBe('Tripa');
+    // Si luego lo llamas tú «Core», se queda «Core»
+    expect(nombre(A.migrateState(JSON.parse(JSON.stringify(A.renombrarMusculo(n, 'core', 'Core').state))))).toBe('Core');
+    // Si ya tenías otro que se llama así, no se repite el nombre
+    const doble = A.crearMusculo(A.renombrarMusculo(A.buildInitialState(), 'core', 'Core').state, 'Abdominales', 'core').state;
+    delete doble.meta.abdominales;
+    expect(A.migrateState(JSON.parse(JSON.stringify(doble))).musculos.filter((m) => m.label === 'Abdominales')).toHaveLength(1);
   });
 
   test('importar CSV reconoce tus músculos propios por el nombre', () => {
