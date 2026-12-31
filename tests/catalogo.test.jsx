@@ -59,7 +59,7 @@ describe('catálogo', () => {
   test('busca sin tildes y por trozos', () => {
     expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
     expect(EJERCICIOS.length).toBe(367);
-    expect(EJERCICIOS.slice(0, 207).filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // los de antes tienen todos su imagen
+    expect(EJERCICIOS.filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // todos tienen su imagen
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
     expect(buscarEjercicios('  ')).toBe(EJERCICIOS);
   });
