@@ -58,7 +58,7 @@ describe('catálogo', () => {
   });
   test('busca sin tildes y por trozos', () => {
     expect(buscarEjercicios('BÚLG').map((e) => e.id)).toEqual(['bulgara', 'bulgaraMulti']);
-    expect(EJERCICIOS.length).toBe(363);
+    expect(EJERCICIOS.length).toBe(367);
     expect(EJERCICIOS.slice(0, 207).filter((e) => !IMG_EJERCICIOS[e.id]).map((e) => e.id)).toEqual([]); // los de antes tienen todos su imagen
     expect(ejercicioDe('Sentadilla Búlgara').id).toBe('bulgara');
     expect(buscarEjercicios('  ')).toBe(EJERCICIOS);
@@ -182,7 +182,14 @@ describe('añadir desde el catálogo', () => {
     expect(ids()).toContain('sentadilla');
     escribe('saltar a la comba'); expect(screen.getByText(/¿Es cardio\?/)).toBeTruthy();
     escribe('');
-    const musculos = Array.from(screen.getByRole('group', { name: 'Músculo' }).querySelectorAll('button')).map((b) => b.textContent);
+    // Cada músculo y cada filtro dicen cuántos ejercicios tienen, y la suma es el total de la app
+    const botones = () => Array.from(screen.getByRole('group', { name: 'Músculo' }).querySelectorAll('button')).map((b) => b.textContent);
+    const suma = () => botones().slice(1).reduce((t, x) => t + Number(x.match(/\d+$/)[0]), 0);
+    expect(screen.getByTestId('total-ejercicios').textContent).toBe(EJERCICIOS.length + ' ejercicios en la app');
+    expect(botones()[0]).toBe('Todo el cuerpo' + EJERCICIOS.length);
+    expect(suma()).toBe(EJERCICIOS.length);
+    expect(botones()).toContain('Abdominales' + EJERCICIOS.filter((e) => e.cat === 'core').length);
+    const musculos = botones().map((x) => x.replace(/\d+$/, ''));
     expect(musculos.slice(musculos.indexOf('Tríceps'), musculos.indexOf('Tríceps') + 2)).toEqual(['Tríceps', 'Abdominales']);
     await click(within(screen.getByRole('group', { name: 'Músculo' })).getByText('Abdominales'));
     expect(ids()).toContain('crunchPolea');
@@ -192,6 +199,7 @@ describe('añadir desde el catálogo', () => {
     await click(screen.getByText('En casa'));
     expect(ids()).toContain('gomaCurl');
     expect(ids()).not.toContain('pressBanca');
+    expect(suma()).toBe(EJERCICIOS.filter((e) => e.casa).length); // con un filtro, los números son los de ese filtro
     await click(screen.getByText('Calistenia'));
     expect(ids()).toContain('muscleUp');
     escribe('prensa inclinada');

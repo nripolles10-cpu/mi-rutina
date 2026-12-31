@@ -4,6 +4,7 @@ import { Icono } from '../components/Icono.jsx';
 import { useBackHandler } from '../native/back.js';
 import { AutoAjustesCard, ComidaAutoCard, CopiaAutoCard, mayus } from '../components/AutoEntreno.jsx';
 import { ACTIVIDADES } from '../data/catalog.js';
+import { EJERCICIOS } from '../data/ejercicios.js';
 import { ESCALAS_LETRA, T, TEMAS_COLOR } from '../data/theme.js';
 import { Native, esIOS, esWebInstalada } from '../native/index.js';
 import { RECOVERY_PREFIX, listRescueKeys } from '../state/storage.js';
@@ -639,6 +640,7 @@ export function AjustesScreen({ onClose }) {
             <Icono n="papelera" size={18} />Restablecer todos los datos
           </button>
           {VERSION && <div className="font-body num" style={{ color: T.muted, fontSize: 13.5, textAlign: 'center', marginTop: 16 }}>Mi Rutina, versión {VERSION}</div>}
+          <div data-testid="total-ejercicios" className="font-body num" style={{ color: T.muted, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>{EJERCICIOS.length} ejercicios en la app</div>
         </>
       ) : (
         <>

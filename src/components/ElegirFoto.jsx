@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Chip, Modal, useGym } from './ui.jsx';
+import { Chip, Cuantos, Modal, useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
 import { CATS, CAT_IDS, catInfo, idsParaElegir } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
-import { buscarOParecidos, imagenAutomatica, idSegunLado, parecidosA } from '../data/ejercicios.js';
+import { EJERCICIOS, buscarOParecidos, imagenAutomatica, idSegunLado, parecidosA } from '../data/ejercicios.js';
 import { LupaFoto } from './Foto.jsx';
 
 /* =========================================================================
@@ -33,6 +33,8 @@ function Rejilla({ lista, puesta, onElegir }) {
 }
 
 const Titulo = ({ children, n }) => <h3 style={{ margin: '22px 0 10px', fontSize: 18, fontWeight: 750, letterSpacing: '-0.01em', lineHeight: 1.25 }}>{children}{n !== undefined && <span className="num" style={{ color: T.muted, fontSize: 14, fontWeight: 600, marginLeft: 8 }}>{n}</span>}</h3>;
+
+const CON_FOTO = EJERCICIOS.filter((e) => IMG_EJERCICIOS[e.id]);
 
 export function ElegirFoto({ id, onClose }) {
   const { state, fotos, ponerImagen } = useGym();
@@ -76,8 +78,8 @@ export function ElegirFoto({ id, onClose }) {
           <>
             <Titulo>Todas las fotos</Titulo>
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -16px', padding: '0 16px' }} className="sin-barra" role="group" aria-label="Músculo">
-              <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo</Chip>
-              {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
+              <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo<Cuantos n={CON_FOTO.length} /></Chip>
+              {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}<Cuantos n={CON_FOTO.filter((e) => e.cat === k).length} /></Chip>)}
             </div>
           </>
         )}

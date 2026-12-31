@@ -25,6 +25,9 @@ export function Chip({ active, onClick, children, accent, style }) {
   );
 }
 
+// El número que va detrás del texto de un botón: «Abdominales 42»
+export const Cuantos = ({ n }) => <span className="num" style={{ marginLeft: 6, opacity: 0.7, fontWeight: 600 }}>{n}</span>;
+
 export function Toast({ toast }) {
   if (!toast) return null;
   const bg = toast.kind === 'pr' ? '#5EE6A5' : toast.kind === 'warn' ? '#F5B54A' : '#F4F8F6';

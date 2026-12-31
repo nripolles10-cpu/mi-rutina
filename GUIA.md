@@ -87,8 +87,9 @@ Te pedirá una contraseña y unos datos (pon lo que quieras). Luego, para el Sec
 1. **Actions** → **APK de Android** → **Run workflow** → **Run workflow** (rama `main`).
    (También se lanza solo cada vez que se sube un cambio a `main`.)
 2. Tarda unos 6–10 minutos. Cuando tenga la ✓ verde, entra en la ejecución.
-3. Abajo, en **Artifacts**, descarga **mi-rutina**. Es un .zip con el APK dentro
-   (`mi-rutina-1.N.apk`, donde N es el número de versión). El archivo se guarda 30 días.
+3. Abre este enlace en el móvil: <https://github.com/nripolles10-cpu/mi-rutina/releases/latest/download/mi-rutina.apk>.
+   Siempre baja la última versión publicada, sin cuenta de GitHub y sin .zip. Luego sigue en el punto 2 del paso 5.
+   (También queda abajo de la ejecución, en **Artifacts**, 30 días y dentro de un .zip.)
 
 ## Paso 5. Instalar en el móvil
 
@@ -239,7 +240,7 @@ Cinco pestañas abajo: **Hoy · Entreno · Comida · Progreso · Más**. Arriba,
 
 Con el candado abierto, dentro de un día:
 
-- *Añadir ejercicio a este día* abre el listado completo: 363 ejercicios por músculo, con *Abdominales* como un músculo más. El buscador entiende cualquiera de sus nombres (*pull up*, *katana*, *tríceps con soga*, *pecho en casa*) y, si te equivocas al escribir, propone los que más se parecen. Arriba puedes ver solo los de *En casa*, *Calistenia*, los dos lados o un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
+- *Añadir ejercicio a este día* abre el listado completo: 367 ejercicios por músculo (cada músculo dice cuántos tiene), con *Abdominales* como un músculo más. El buscador entiende cualquiera de sus nombres (*pull up*, *katana*, *tríceps con soga*, *pecho en casa*) y, si te equivocas al escribir, propone los que más se parecen. Arriba puedes ver solo los de *En casa*, *Calistenia*, los dos lados o un brazo o una pierna. Si falta alguno, *Crear uno que no está en la lista*.
 - **El mismo ejercicio más de una vez:** los que ya están en ese día salen marcados y se pueden volver a poner las veces que quieras, en el mismo día o en otros. Cada vez lleva sus series, su peso y su historial (por ejemplo, series normales al principio y rest-pause al final) y se distinguen con *2.ª vez*. *Repetirlo en este día*, al final de cada ejercicio, lo pone otra vez con las mismas series para que cambies las que quieras.
 - *Cambiar por otro ejercicio*, al final de cada ejercicio, pone el nuevo en su sitio. El anterior no se borra: si vuelves a elegirlo, vuelve con su historial, sus pesos y sus notas.
 - *Tipo: bilateral o unilateral* cambia también la imagen: a una pierna o un brazo, o a los dos lados.

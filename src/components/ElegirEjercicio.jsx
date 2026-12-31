@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Chip, Label, Modal, useGym } from './ui.jsx';
+import { Chip, Cuantos, Label, Modal, useGym } from './ui.jsx';
 import { Icono } from './Icono.jsx';
 import { CATS, CAT_IDS, catInfo, idsParaElegir } from '../data/catalog.js';
 import { T } from '../data/theme.js';
 import { IMG_EJERCICIOS } from '../data/imagenes.js';
-import { buscarOParecidos, ejercicioDe } from '../data/ejercicios.js';
+import { EJERCICIOS, buscarOParecidos, ejercicioDe } from '../data/ejercicios.js';
 import { plano } from '../data/buscador.js';
 import { LupaFoto } from './Foto.jsx';
 
@@ -19,6 +19,8 @@ const FILTROS = [
   ['todos', 'Todos', () => true], ['casa', 'En casa', (e) => e.casa], ['calistenia', 'Calistenia', (e) => e.calistenia],
   ['dos', LADOS.dos, (e) => !e.uni], ['uno', LADOS.uno, (e) => e.uni],
 ];
+// Cuántos hay con cada filtro y, dentro de un filtro, en cada músculo
+const cuantosCon = (k) => EJERCICIOS.filter(FILTROS.find((f) => f[0] === k)[2]);
 const CARDIO = /\b(?:cardio|comba|saltar|correr|carrera|trotar|cinta|caminadora|bici|bicicleta estatica|spinning|eliptica|escaladora|natacion|nadar|andar|caminar|caminata)\b/;
 
 export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onElegir, onClose }) {
@@ -43,6 +45,8 @@ export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onEle
     lista.forEach((e) => { const c = CATS[e.cat] ? e.cat : 'otros'; if (texto.trim() || musculo === 'todos' || musculo === c) (por[c] = por[c] || []).push(e); });
     return { grupos: idsParaElegir().concat(['otros']).filter((c) => por[c]).map((c) => [c, por[c]]), parecidos: false };
   }, [menos, state.exercises, texto, musculo, filtro]);
+  const conFiltro = useMemo(() => cuantosCon(filtro), [filtro]);
+  const deMusculo = (k) => conFiltro.filter((e) => e.cat === k).length;
   const esCardio = (parecidos || !grupos.length) && CARDIO.test(plano(texto));
 
   if (aMano) {
@@ -57,14 +61,15 @@ export function ElegirEjercicio({ titulo, boton, dayId, menos, catInicial, onEle
       <div data-testid="catalogo-ejercicios">
         <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar: press, jalón, búlgara…" aria-label="Buscar ejercicio" className="font-body inp" style={{ fontSize: 16, minHeight: 50 }} />
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '12px -16px 0', padding: '0 16px' }} className="sin-barra">
-          {FILTROS.map(([k, t]) => <Chip key={k} active={filtro === k} onClick={() => setFiltro(k)}>{t}</Chip>)}
+          {FILTROS.map(([k, t]) => <Chip key={k} active={filtro === k} onClick={() => setFiltro(k)}>{t}<Cuantos n={cuantosCon(k).length} /></Chip>)}
         </div>
         {!texto.trim() && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '8px -16px 0', padding: '0 16px' }} className="sin-barra" role="group" aria-label="Músculo">
-            <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo</Chip>
-            {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}</Chip>)}
+            <Chip active={musculo === 'todos'} onClick={() => setMusculo('todos')}>Todo el cuerpo<Cuantos n={conFiltro.length} /></Chip>
+            {idsParaElegir().map((k) => <Chip key={k} active={musculo === k} onClick={() => setMusculo(k)} accent={catInfo(CATS, k).color}>{catInfo(CATS, k).label}<Cuantos n={deMusculo(k)} /></Chip>)}
           </div>
         )}
+        {!texto.trim() && <p data-testid="total-ejercicios" style={{ color: T.muted, fontSize: 15, lineHeight: 1.4, margin: '12px 0 0' }}><b className="num" style={{ color: T.text }}>{EJERCICIOS.length}</b> ejercicios en la app</p>}
         <button type="button" onClick={() => setAMano(true)} className="font-body btn btn-ghost" style={{ width: '100%', marginTop: 12 }}>Crear uno que no está en la lista</button>
         {esCardio && <div style={{ color: T.text, fontSize: 15, lineHeight: 1.5, background: 'var(--caja)', borderRadius: 18, padding: '14px 16px', marginTop: 14 }}>¿Es cardio? Se lleva aparte, en <b>Entreno → Cardio</b>.</div>}
         {!grupos.length && !esCardio && (
