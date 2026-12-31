@@ -1,5 +1,7 @@
 # Compila el APK de Mi Rutina cada vez que se sube algo a "main" (o a mano desde la pestaña Actions).
-# Resultado: un archivo "mi-rutina" en la parte de abajo de la ejecución, con el APK dentro.
+# Resultado: un enlace directo al APK, que se abre en el móvil sin cuenta de GitHub y sin zip:
+#   https://github.com/nripolles10-cpu/mi-rutina/releases/latest/download/mi-rutina.apk
+# (y, como antes, un archivo "mi-rutina" en la parte de abajo de la ejecución).
 name: APK de Android
 
 on:
@@ -19,6 +21,8 @@ jobs:
     name: Pruebas y APK
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Descargar el código
         uses: actions/checkout@v5
@@ -54,8 +58,10 @@ jobs:
         run: npx cap sync android
 
       - name: Número de versión
+        id: version
         run: |
           N=$(git rev-list --count HEAD)
+          echo "version=1.$N" >> "$GITHUB_OUTPUT"
           echo "MIRUTINA_VERSION_CODE=$N" >> "$GITHUB_ENV"
           echo "Versión 1.$N (código $N)"
 
@@ -129,3 +135,35 @@ jobs:
       - name: Borrar la llave del servidor
         if: always()
         run: rm -f "$RUNNER_TEMP/mirutina.jks"
+
+  # Aparte, para que lo único que pueda escribir en el repositorio sea este paso, que no ve la llave.
+  enlace:
+    name: Enlace directo para descargar
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Recoger el APK
+        uses: actions/download-artifact@v5
+        with:
+          name: mi-rutina
+          path: salida
+
+      - name: Publicar el enlace
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.apk.outputs.version }}
+          # Solo lo que sale de "main" es la versión oficial; lo demás se marca como prueba.
+          TIPO: ${{ github.ref == 'refs/heads/main' && '--latest' || '--prerelease' }}
+        run: |
+          mv salida/*.apk mi-rutina.apk
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" mi-rutina.apk --clobber
+          else
+            gh release create "v$VERSION" mi-rutina.apk --target "$GITHUB_SHA" --title "Mi Rutina $VERSION" "$TIPO" \
+              --notes "Descarga mi-rutina.apk e instálalo encima de la app que ya tienes, sin desinstalarla."
+          fi
+          echo "::notice title=Descarga directa::https://github.com/$GH_REPO/releases/download/v$VERSION/mi-rutina.apk"
