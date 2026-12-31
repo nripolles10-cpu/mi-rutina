@@ -507,9 +507,7 @@ const PAREJAS = [
 ];
 const A_UNO = {}, A_DOS = {};
 PAREJAS.forEach(([dos, uno]) => { A_UNO[dos] = uno; if (!A_DOS[uno]) A_DOS[uno] = dos; });
-// Mientras un ejercicio nuevo no tiene su imagen, sigue saliendo la que salía hasta ahora
-const DE_MOMENTO = { hipThrustMulti: 'hipThrust' };
-const imagenDe = (id) => IMG_EJERCICIOS[id] || IMG_EJERCICIOS[DE_MOMENTO[id]] || IMG_EJERCICIOS[A_DOS[id]] || null;
+const imagenDe = (id) => IMG_EJERCICIOS[id] || IMG_EJERCICIOS[A_DOS[id]] || null;
 // La imagen según cómo lo tengas puesto («Bilateral» o «Unilateral»). Si no has dicho nada, la del ejercicio
 function segunLado(id, lado) {
   return imagenDe(idSegunLado(id, lado));
