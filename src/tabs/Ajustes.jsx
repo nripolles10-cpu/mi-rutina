@@ -640,7 +640,7 @@ export function AjustesScreen({ onClose }) {
             <Icono n="papelera" size={18} />Restablecer todos los datos
           </button>
           {VERSION && <div className="font-body num" style={{ color: T.muted, fontSize: 13.5, textAlign: 'center', marginTop: 16 }}>Mi Rutina, versión {VERSION}</div>}
-          <div data-testid="total-ejercicios" className="font-body num" style={{ color: T.muted, fontSize: 13.5, textAlign: 'center', marginTop: 4 }}>{EJERCICIOS.length} ejercicios en la app</div>
+          <div data-testid="total-ejercicios" className="font-body num" style={{ color: T.muted, fontSize: 13.5, textAlign: 'center', marginTop: VERSION ? 4 : 16 }}>{EJERCICIOS.length} ejercicios en la app</div>
         </>
       ) : (
         <>
