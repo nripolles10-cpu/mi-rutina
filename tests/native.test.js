@@ -17,6 +17,7 @@ function reiniciarSimulacion() {
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, convertFileSrc: (u) => 'https://localhost/_capacitor_file_' + u.replace('file://', '') },
+  registerPlugin: () => sim.enlace,
   SystemBars: { setStyle: async () => {} },
   SystemBarsStyle: { Dark: 'DARK' },
 }));

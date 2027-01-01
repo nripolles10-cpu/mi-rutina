@@ -3,6 +3,7 @@ import { Card, CheckRow, Chip, DescansoPicker, Interruptor, Label, LabeledNum, M
 import { Icono } from '../components/Icono.jsx';
 import { useBackHandler } from '../native/back.js';
 import { AutoAjustesCard, ComidaAutoCard, CopiaAutoCard, mayus } from '../components/AutoEntreno.jsx';
+import { ConectarClaudeCard, estadoClaudeTexto } from '../components/ConectarClaude.jsx';
 import { ACTIVIDADES } from '../data/catalog.js';
 import { EJERCICIOS } from '../data/ejercicios.js';
 import { ESCALAS_LETRA, T, TEMAS_COLOR } from '../data/theme.js';
@@ -574,7 +575,7 @@ function FilaAjuste({ icono, color, titulo, estado, aviso, onClick }) {
 const hace = (dias) => (dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + dias + ' días');
 
 export function AjustesScreen({ onClose }) {
-  const { state, askConfirm, resetAll, restoreBackup, hasBackup } = useGym();
+  const { state, askConfirm, resetAll, restoreBackup, hasBackup, claude } = useGym();
   const [modal, setModal] = useState(null);
   const [sec, setSec] = useState(null);
   const raiz = useRef(null);
@@ -605,6 +606,7 @@ export function AjustesScreen({ onClose }) {
       ['auto', 'varita', '#5EE6A5', 'Registro del entreno', !auto.activo ? 'Apagado' : ['Se guarda solo', auto.subir ? 'y sube pesos' : null].filter(Boolean).join(' ')],
       ['comida', 'comida', '#F5B54A', 'Registro de la comida', comida.activo ? 'El menú pasa solo al diario' : 'Apagado'],
       ...(nativo ? [['copiaauto', 'copia', '#7FB4FF', 'Copia automática', copiaAuto.activa === false ? 'Apagada' : copiaAuto.error ? 'La última no se pudo guardar' : copiaAuto.ultima ? 'Cada semana, la última ' + hace(diasAuto) : 'Cada semana', !!copiaAuto.error]] : []),
+      ...(nativo ? [['claude', 'rayo', '#C4A7FF', 'Conectar con Claude', estadoClaudeTexto(claude), !!(claude && claude.conectado && claude.fallo)]] : []),
     ]],
     ['Entreno y avisos', [
       ['entreno', 'pesa', '#2BD9C6', 'Descanso, racha y descarga', mayus(textoDescanso(p.descanso || 90)) + ', ' + (p.objetivoDiasSemana || 3) + (p.objetivoDiasSemana === 1 ? ' día' : ' días') + ' por semana'],
@@ -651,6 +653,7 @@ export function AjustesScreen({ onClose }) {
           {sec === 'auto' && <AutoAjustesCard />}
           {sec === 'comida' && <ComidaAutoCard />}
           {sec === 'copiaauto' && <CopiaAutoCard />}
+          {sec === 'claude' && <ConectarClaudeCard />}
           {sec === 'entreno' && <EntrenoAjustesCard />}
           {sec === 'recordatorios' && <RecordatoriosCard />}
           {sec === 'avisos' && <PantallaAvisosCard />}
