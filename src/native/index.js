@@ -4,7 +4,7 @@
    usa las alternativas web (localStorage, descargas, Web Audio…), sin errores.
    ========================================================================= */
 
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { App as CapApp } from '@capacitor/app';
 import { Camera, MediaTypeSelection } from '@capacitor/camera';
@@ -21,6 +21,8 @@ import { ATAQUE_DESCANSO, DURACION_DESCANSO, NOTAS_DESCANSO, TIMBRE_DESCANSO } f
 import { copyText } from '../utils/clipboard.js';
 import { safeUrl } from '../utils/format.js';
 import { elegirCopia, idbGuardar, idbLeer } from '../state/espejoIdb.js';
+
+const Enlace = registerPlugin('Enlace'); // android/…/EnlacePlugin.java
 
 export const STORAGE_KEY = 'gymtracker_nacho_v2';
 const STAMP_KEY = STORAGE_KEY + '_hora'; // cuándo se guardó cada copia (para elegir la más reciente al arrancar)
@@ -579,6 +581,26 @@ export const Native = {
     if (!isNative()) return;
     const i = String(ruta).indexOf(':');
     try { await Filesystem.deleteFile({ directory: ruta.slice(0, i), path: ruta.slice(i + 1) }); } catch (e) { /* ya no está */ }
+  },
+
+  /* ---------- Conectar con Claude (utils/resumenClaude.js) ----------
+     Un archivo de texto en el Google Drive del usuario, que elige él una vez. Todo devuelve { conectado, cuando, huella, fallo }.
+     conectarClaude devuelve además { error } si no se pudo: 'cancelado', 'no-drive', 'otro-archivo', 'sin-selector' o 'no-escribe'. */
+  async estadoClaude() {
+    if (!isNative()) return { conectado: false };
+    try { return await Enlace.estado(); } catch (e) { return { conectado: false }; }
+  },
+  async conectarClaude(nombre, texto, huella) {
+    if (!isNative()) return { conectado: false, error: 'web' };
+    try { return await Enlace.conectar({ nombre, texto, huella }); } catch (e) { return { ...(await Native.estadoClaude()), error: String((e && e.message) || e) }; }
+  },
+  async escribirClaude(texto, huella) {
+    if (!isNative()) return { conectado: false };
+    try { return await Enlace.escribir({ texto, huella }); } catch (e) { return Native.estadoClaude(); }
+  },
+  async desconectarClaude() {
+    if (!isNative()) return { conectado: false };
+    try { return await Enlace.desconectar(); } catch (e) { return Native.estadoClaude(); }
   },
 
   async cancelNotification(id) { // NATIVE-HOOK

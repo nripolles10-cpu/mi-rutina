@@ -34,7 +34,8 @@ import { confirmarComidas, quitarComidas, revisarComidas } from './utils/comidaA
 import { revisarMenu } from './utils/menu.js';
 import { aplicarSubidas } from './utils/subidas.js';
 import { marcaCopia, textoCopia, tocaCopia } from './utils/copias.js';
-import { applyImport } from './utils/share.js';
+import { NOMBRE_RESUMEN, cuerpoResumen, resumenParaClaude } from './utils/resumenClaude.js';
+import { applyImport, hashStr } from './utils/share.js';
 import { bestSerie1, computeScore, normalizeSet, serieUno } from './utils/training.js';
 
 const NOTIF_DESCANSO = { id: NOTIF_ID_DESCANSO, title: 'Descanso terminado', body: 'Empieza la siguiente serie' };
@@ -555,6 +556,37 @@ export function App() {
     return () => { clearTimeout(t); quitar(); };
   }, [!!ejercicios, hacerCopiaAuto]);
 
+  /* ---------- Conectar con Claude: un resumen en tu Google Drive, al abrir la app y al salir ----------
+     Solo lee el estado: lo que se recuerda del enlace lo guarda Android aparte, así que tus datos no cambian. */
+  const [claude, setClaude] = useState(null); // { conectado, cuando, huella, fallo }, o null mientras no se sabe
+  const claudeRef = useRef(null);
+  const ponerClaude = useCallback((e) => { claudeRef.current = e; setClaude(e); return e; }, []);
+  const enviarAClaude = useCallback(async (forzar) => {
+    const st = stateRef.current, e = claudeRef.current;
+    if (!st || !e || !e.conectado || noSaveRef.current) return e;
+    const ahora = new Date();
+    const huella = hashStr(cuerpoResumen(st, ahora));
+    if (!forzar && !e.fallo && e.huella === huella) return e; // nada nuevo que contar
+    return ponerClaude(await Native.escribirClaude(resumenParaClaude(st, ahora), huella));
+  }, [ponerClaude]);
+  const conectarClaude = useCallback(async () => {
+    const st = stateRef.current, ahora = new Date();
+    const r = await Native.conectarClaude(NOMBRE_RESUMEN, resumenParaClaude(st, ahora), hashStr(cuerpoResumen(st, ahora)));
+    ponerClaude(r);
+    return r;
+  }, [ponerClaude]);
+  const desconectarClaude = useCallback(async () => ponerClaude(await Native.desconectarClaude()), [ponerClaude]);
+  useEffect(() => {
+    if (!ejercicios || !Native.isNative()) return undefined;
+    let t = setTimeout(async () => { ponerClaude(await Native.estadoClaude()); enviarAClaude(false); }, 3000);
+    const quitar = Native.onAppStateChange((activa) => {
+      clearTimeout(t);
+      if (activa) t = setTimeout(async () => { if (!claudeRef.current) ponerClaude(await Native.estadoClaude()); enviarAClaude(false); }, 3000);
+      else enviarAClaude(false);
+    });
+    return () => { clearTimeout(t); quitar(); };
+  }, [!!ejercicios, enviarAClaude, ponerClaude]);
+
   const logPeso = useCallback((kg) => {
     const prevState = stateRef.current;
     const p = prevState.peso;
@@ -820,7 +852,7 @@ export function App() {
     duplicarDia, duplicarEjercicio, setRegistroDia, addMedida, editMedida, delMedida, addZonaMedida, renombrarZonaMedida, quitarZonaMedida, editRegistroEjercicio, borrarRegistroEjercicio, addFotoProgreso, delFotoProgreso, editFotoProgreso, programarRecordatorios,
     timer, nowMs, startTimer, addTimer, stopTimer, hoy: ymd(new Date()),
     dentroDia, setDentroDia, gimVisto: gimVista && gimDe(state, { gym: gimVista }) === gimVista ? gimVista : gimnasioDe(state, ymd(new Date())), setGimVista,
-    crearGimnasio, renombrarGimnasio, quitarGimnasio, copiarDiaAqui, elegirEntreno, entrenarEn, heEntrenado, hiceOtro, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
+    crearGimnasio, renombrarGimnasio, quitarGimnasio, copiarDiaAqui, elegirEntreno, entrenarEn, heEntrenado, hiceOtro, noHeIdo, alternarSaltado, verApuntados, noLoComi, reprogramarAvisos, hacerCopiaAuto, claude, enviarAClaude, conectarClaude, desconectarClaude, abrirRecurso, revisarAhora: revisar, abrirAjustes: () => setScreen('settings'), abrirDescanso: () => setTimerOpen(true),
   };
 
   const TABS = [

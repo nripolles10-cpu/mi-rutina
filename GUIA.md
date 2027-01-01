@@ -275,6 +275,16 @@ Cuando llegas al tope de repeticiones: 10 en los básicos pesados, 12 en el rest
 
 Elige recetas en **Quiero cocinar** y se suman los ingredientes por pasillos, junto con el menú de la semana si quieres. También puedes escribir cosas sueltas ("leche 2 L"). Con los tres puntos cambias algo de pasillo y se acuerda.
 
+### Conectar con Claude
+
+En **Ajustes → Conectar con Claude**. Se hace una vez: pulsas el botón, abres el menú ☰, eliges **Google Drive → Mi unidad** y pulsas **Guardar**.
+
+- La app guarda en tu Drive un archivo de texto, **Mi Rutina para Claude.txt**, y lo pone al día al abrirla y al salir, si hay algo nuevo.
+- Lleva el entreno, el peso, la comida, la compra y los suplementos. No lleva fotos ni tus notas de los ejercicios. Con *Ver lo que lee Claude* lo ves entero.
+- Solo sale: Claude lo lee, pero no puede cambiar nada de la app. Sin conectar, no se guarda nada fuera del móvil.
+- La app solo puede escribir en ese archivo, no ve el resto de tu Drive. No cambies el archivo de sitio ni lo borres; si pasa, Ajustes te pide volver a conectarlo.
+- Si cambias de móvil, hay que conectarlo otra vez.
+
 ## Paso 13. Probar la app sin instalarla (un solo archivo HTML)
 
 En el ordenador, dentro de la carpeta de la app: `npm run prueba`. Sale **mi-rutina-prueba.html** con la app entera dentro.

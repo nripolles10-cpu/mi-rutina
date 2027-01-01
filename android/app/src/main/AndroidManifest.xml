@@ -49,7 +49,8 @@
     </queries>
 
     <!-- Permisos. La app funciona sin internet; INTERNET es el que trae la plantilla de Capacitor
-         y no se usa para enviar datos a ningún sitio (la app no tiene servidor). -->
+         y no se usa para enviar datos a ningún sitio (la app no tiene servidor). Si conectas con Claude, la app
+         deja un resumen en un archivo de tu Google Drive que eliges tú, y de subirlo se encarga la app de Drive. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Micrófono: solo para "Apuntar hablando" con Gemini (lo pide la primera vez que lo usas). -->
